@@ -2,7 +2,7 @@
 
 A 105-minute, terminal-first workshop for Kubernetes users. Deploy a small Qwen model on CPU, add inference-aware request routing, compare gang schedulers, and allocate a mock device with DRA. The local cluster uses kind and has two workers.
 
-Open [`slides.html`](slides.html) in a browser from your local checkout. Use the arrow keys to advance and the browser print dialog to export the complete deck as a PDF.
+Open [`slides.html`](slides.html) in a browser from your local checkout. Use the arrow keys to advance. Select any resource in an object graph to jump to its YAML excerpt. The [PDF deck](slides.pdf) includes the diagrams and the complete YAML reference.
 
 ## Table of contents
 
@@ -32,5 +32,6 @@ Expect three Ready nodes and `podgroups` in `scheduling.k8s.io/v1beta1`. Open an
 - [Kubernetes gang scheduling](labs/30-gang/README.md) shows the placement difference with one slot available and two candidate pods.
 - [KAI Scheduler](labs/40-kai/README.md) repeats the exercise with a queue and a minimum gang size.
 - [Dynamic Resource Allocation](labs/50-dra/README.md) follows device inventory, matching, allocation and container injection, then contrasts an unsatisfiable request.
+- [Inspect controller hierarchies](labs/60-hierarchies/README.md) walks down the live LWS, DisaggregatedSet and Grove object trees to Pods.
 
 To remove the workshop cluster after the labs, run `kind delete cluster --name kube-ai-workshop` with the workshop kubeconfig still selected.

@@ -52,7 +52,26 @@
   .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2cqw; }
   .grid3 > div { border-top: .18cqw solid #69e1ca; padding-top: 1cqw; }
   .chapter { margin-bottom: .75cqw; color: #69e1ca; font-size: 1.35cqw; font-weight: 650; }
-  .tree { font-size: 1.48cqw; }
+  .object-graph { position: relative; aspect-ratio: 1120 / 480; }
+  .object-graph canvas { display: block; width: 100%; height: 100%; }
+  .graph-node { position: absolute; transform: translate(-50%, -50%); display: grid; align-content: center; gap: .14cqw; padding: 0 .58cqw; background: #19313e; border: 1px solid #6f98ab; color: #eef5f8; text-align: center; text-decoration: none; }
+  .graph-node strong { font-size: 1.22cqw; line-height: 1.11; }
+  .graph-node small { color: #c1d9e3; font-size: .99cqw; line-height: 1.12; }
+  .graph-node small:empty { display: none; }
+  .graph-node:is(a):focus-visible, .graph-node:is(a):hover { outline: .18cqw solid #69e1ca; background: #22504a; }
+  .graph-legend { display: flex; flex-wrap: wrap; column-gap: 1.35cqw; row-gap: .3cqw; font-size: 1.05cqw; margin-top: .55cqw; }
+  .graph-legend span[data-edge-type]::before { content: ''; display: inline-block; vertical-align: middle; width: 1.45cqw; border-top: 2px solid currentColor; margin-right: .38cqw; }
+  .graph-legend [data-edge-type='own'] { color: #70ddc9; }
+  .graph-legend [data-edge-type='ref'] { color: #a9cbff; }
+  .graph-legend [data-edge-type='act'] { color: #ffcb79; }
+  .graph-legend [data-edge-type='data'] { color: #f0f7f9; }
+  .graph-legend [data-edge-type='ref']::before, .graph-legend [data-edge-type='data']::before { border-top-style: dashed; }
+  .graph-legend [data-edge-type='act']::before { border-top-style: dotted; }
+  .yaml-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25cqw 2cqw; }
+  .yaml-grid h3 { font-size: 1.55cqw; margin-bottom: .42cqw; }
+  .yaml-grid pre { font-size: 1.16cqw; line-height: 1.24; padding: .67cqw .92cqw; }
+  .yaml-card.highlight pre { outline: .15cqw solid #ffcb79; }
+  .yaml-note { margin-top: 1cqw; font-size: 1.12cqw; }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: .75cqw 1.1cqw .75cqw 0; border-bottom: .1cqw solid #3b5263; }
   th { color: #a9cbff; font-weight: 600; }
@@ -63,11 +82,15 @@
   @page { size: 13.33333in 7.5in; margin: 0; }
   @media print {
     body { display: block; background: #101c27; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-    main { width: 100%; }
+    main { width: 13.33333in; }
     nav { display: none; }
-    section, section[hidden] { display: block; break-after: page; break-inside: avoid; }
+    section, section[hidden] { display: block; height: 7.5in; aspect-ratio: auto; padding: 3.7cqw 5.2cqw; break-after: page; break-inside: avoid; }
     section.cover { display: grid; }
     section:last-child { break-after: auto; }
+    h2 { margin-bottom: 1.7cqw; }
+    .object-graph { height: 36.5cqw; aspect-ratio: auto; }
+    .yaml-grid { row-gap: 1cqw; }
+    .yaml-grid pre { font-size: 1.08cqw; }
   }
 </style>
 <main>
@@ -177,26 +200,17 @@ spec:
 
   <section id="kserve-objects">
     <h2>KServe and llm-d down to the pods</h2>
-    <div class="split">
-      <pre class="tree"><code>LLMInferenceService qwen
-├─ Deployment qwen-kserve
-│  └─ ReplicaSet → vLLM Pods
-├─ Service qwen-kserve-workload-svc
-├─ HTTPRoute qwen-kserve-route
-├─ InferencePool qwen-inference-pool
-├─ Service qwen-epp-service
-├─ Deployment qwen-kserve-router-scheduler
-│  └─ ReplicaSet → EPP Pod
-├─ Service qwen-tokenizer
-├─ TLS Secret and EPP ServiceAccount
-└─ Deployment qwen-tokenizer
-   └─ ReplicaSet → tokenizer Pod</code></pre>
-      <div class="stack">
-        <p><strong class="accent">Gateway infrastructure</strong><br>Envoy Gateway reconciles the configured Gateway into an Envoy Service and Deployment, with its own ReplicaSet and Pods.</p>
-        <p><strong class="accent">References across the tree</strong><br>The HTTPRoute attaches to Gateway and points to InferencePool. The pool selects vLLM pods and references the EPP Service. Services use EndpointSlices to publish endpoints.</p>
-        <p class="small"><a href="https://kserve.github.io/website/docs/concepts/architecture/control-plane-llmisvc">KServe resource architecture</a></p>
-      </div>
-    </div>
+    <figure><div class="object-graph" data-object-graph="serving" aria-label="KServe workload ownership and endpoint references"></div></figure>
+  </section>
+
+  <section id="gateway-objects">
+    <h2>Gateway, route, pool and endpoint selection</h2>
+    <figure><div class="object-graph" data-object-graph="gateway" aria-label="Gateway API references and the llm-d request path"></div></figure>
+  </section>
+
+  <section id="picker-objects">
+    <h2>Endpoint Picker and tokenizer workloads</h2>
+    <figure><div class="object-graph" data-object-graph="picker" aria-label="Endpoint Picker and tokenizer Deployments, ReplicaSets, Pods and Services"></div></figure>
   </section>
 
   <section id="capacity">
@@ -236,28 +250,7 @@ spec:
 
   <section id="workload-objects">
     <h2>Workload templates and running PodGroups</h2>
-    <div class="split">
-      <pre class="tree"><code>Job  (WorkloadWithJob enabled)
-├─ Workload
-│  └─ spec.podGroupTemplates[]
-├─ PodGroup  (runtime instance)
-├─ Pod A
-└─ Pod B
-
-Pod.spec.schedulingGroup.podGroupName
-  → PodGroup
-PodGroup.spec.workloadRef
-  → Workload template</code></pre>
-      <div class="stack">
-        <p>The Job controller owns the generated objects. The scheduler evaluates the group and binds its member pods.</p>
-        <p>The core lab applies a PodGroup directly. The Job integration adds a template and manages the group lifecycle.</p>
-        <p class="small">The optional CompositePodGroup API adds nested group policies above leaf PodGroups.</p>
-        <pre><code>kubectl -n workshop get \
-  workloads.scheduling.k8s.io,\
-podgroups.scheduling.k8s.io,pods</code></pre>
-        <p class="small"><a href="https://kubernetes.io/docs/concepts/workloads/workload-api/">Kubernetes Workload API</a></p>
-      </div>
-    </div>
+    <figure><div class="object-graph" data-object-graph="native" aria-label="Job ownership, Workload template references, PodGroup membership and node binding"></div></figure>
   </section>
 
   <section id="kai">
@@ -285,6 +278,11 @@ spec:
     </div>
   </section>
 
+  <section id="kai-objects">
+    <h2>KAI queue admission and pod binding</h2>
+    <figure><div class="object-graph" data-object-graph="kai" aria-label="KAI Job, PodGroup, Queue, BindRequest and binding path"></div></figure>
+  </section>
+
   <section id="dra-inventory">
     <p class="chapter">Dynamic Resource Allocation</p>
     <h2>Discover devices before making a claim</h2>
@@ -302,24 +300,7 @@ spec:
   <section id="dra-allocation">
     <p class="chapter">Dynamic Resource Allocation</p>
     <h2>Follow a claim into the container</h2>
-    <div class="split">
-      <pre><code># Pod excerpt
-spec:
-  resourceClaims:
-    - name: model-device
-      resourceClaimTemplateName: demo-device
-  containers:
-    - name: client
-      resources:
-        claims:
-          - name: model-device</code></pre>
-      <div class="stack">
-        <div class="box">Resource claim controller<span>Creates a per-pod ResourceClaim from the template</span></div>
-        <div class="box good">Scheduler<span>Finds a node and device and records the allocation</span></div>
-        <div class="box">Kubelet and DRA driver<span>Prepare the allocation and pass device injection to the runtime</span></div>
-      </div>
-    </div>
-    <p class="small" style="margin-top: 1.6cqw">The container's claim name matches a Pod-level entry. An explicit ResourceClaim can also outlive a pod and be referenced directly.</p>
+    <figure><div class="object-graph" data-object-graph="dra" aria-label="DRA inventory, claim ownership, device matching, node preparation and CDI injection"></div></figure>
   </section>
 
   <section id="dra-lab">
@@ -339,65 +320,17 @@ kubectl -n workshop describe pod dra-no-match</code></pre>
 
   <section id="lws-objects">
     <h2>LeaderWorkerSet down to the pods</h2>
-    <div class="split">
-      <pre class="tree"><code>LeaderWorkerSet engine
-  replicas: 2    size: 2
-├─ Leader StatefulSet engine
-│  ├─ Pod engine-0   (leader)
-│  └─ Pod engine-1   (leader)
-├─ Worker StatefulSet for group 0
-│  └─ Pod engine-0-1 (worker)
-├─ Worker StatefulSet for group 1
-│  └─ Pod engine-1-1 (worker)
-└─ Headless Service(s) for peer DNS</code></pre>
-      <div class="stack">
-        <p><code>replicas</code> counts groups. <code>leaderWorkerTemplate.size</code> counts pods per group, including the leader.</p>
-        <p>Ordinals and the headless Service give the backend stable names for rendezvous.</p>
-        <p>Optional native gang integration adds scheduling objects for each replica group.</p>
-        <p class="small"><a href="https://lws.sigs.k8s.io/main/docs/concepts/leaderworkerset/">LeaderWorkerSet composition · default ordinal mode</a></p>
-      </div>
-    </div>
+    <figure><div class="object-graph" data-object-graph="lws" aria-label="LeaderWorkerSet ordinal-mode ownership and peer discovery"></div></figure>
   </section>
 
   <section id="disaggregatedset-objects">
     <h2>DisaggregatedSet down to the pods</h2>
-    <div class="split">
-      <pre class="tree"><code>DisaggregatedSet inference
-└─ slice 0, current revision (logical)
-   ├─ LeaderWorkerSet …-prefill
-   │  ├─ Leader StatefulSet → leader Pods
-   │  └─ Worker StatefulSets → worker Pods
-   ├─ LeaderWorkerSet …-decode
-   │  ├─ Leader StatefulSet → leader Pods
-   │  └─ Worker StatefulSets → worker Pods
-   └─ Revision-aware role Services</code></pre>
-      <div class="stack">
-        <p>Each role maps to a child LWS for each slice and revision. A second slice duplicates the whole role layout.</p>
-        <p>Old and new revisions can overlap during rollout. Externally scaled roles get a stable RoleScaler across child LWS replacements.</p>
-        <p class="small"><a href="https://lws.sigs.k8s.io/stable/docs/concepts/disaggregatedset/">Role and revision lifecycle</a></p>
-      </div>
-    </div>
+    <figure><div class="object-graph" data-object-graph="disagg" aria-label="DisaggregatedSet role and revision ownership with RoleScaler and Service selectors"></div></figure>
   </section>
 
   <section id="grove-objects">
     <h2>Grove down to the pods</h2>
-    <div class="split">
-      <pre class="tree"><code>PodCliqueSet inference
-├─ PodClique frontend
-│  └─ frontend Pods
-└─ PodCliqueScalingGroup worker-pair
-   ├─ PodClique leader
-   │  └─ leader Pods
-   └─ PodClique worker
-      └─ worker Pods</code></pre>
-      <div class="stack">
-        <div class="box">PodGangMap describes group composition</div>
-        <div class="box good">PodGang identifies members to place together</div>
-        <div class="box">KAI backend can produce a KAI PodGroup</div>
-        <p>Grove can expose a headless Service for each gang when configured.</p>
-        <p class="small"><a href="https://github.com/ai-dynamo/grove/blob/main/docs/api-reference/operator-api.md">Grove operator API</a></p>
-      </div>
-    </div>
+    <figure><div class="object-graph" data-object-graph="grove" aria-label="Grove PodCliqueSet and PodClique ownership with a separate PodGang and KAI scheduling path"></div></figure>
   </section>
 
   <section id="diagnostics">
@@ -415,29 +348,7 @@ kubectl -n workshop describe pod dra-no-match</code></pre>
 
   <section id="dynamo">
     <h2>From a Dynamo graph to scheduled pods</h2>
-    <div class="stack">
-      <div class="split">
-        <pre><code># Graph excerpt
-apiVersion: nvidia.com/v1beta1
-kind: DynamoGraphDeployment
-spec:
-  backendFramework: vllm
-  components:
-    - name: frontend
-      type: frontend
-    - name: prefill
-      type: prefill
-    - name: decode
-      type: decode</code></pre>
-        <div class="stack">
-          <div class="box">Dynamo operator<span>Reconciles component roles</span></div>
-          <div class="box good">Grove PodCliqueSet<span>When configured as the orchestrator</span></div>
-          <div class="box">Scheduling backend<span>Places the required groups of pods</span></div>
-        </div>
-      </div>
-      <p class="note">A bound group can still wait for ranks to rendezvous, communicate and become ready.</p>
-      <p class="small"><a href="https://docs.nvidia.com/dynamo/dev/kubernetes/model-deployment/deploy-with-dgd">DynamoGraphDeployment roles</a></p>
-    </div>
+    <figure><div class="object-graph" data-object-graph="dynamo" aria-label="DynamoGraphDeployment components and conditional Grove reconciliation"></div></figure>
   </section>
 
   <section id="scaling">
@@ -462,7 +373,11 @@ spec:
   <output id="page" aria-live="polite"></output>
   <button type="button" id="next" aria-label="Next slide">→</button>
 </nav>
+<script src="object-graphs.js"></script>
+<script src="object-yaml.js"></script>
 <script>
+  mountObjectGraphs();
+  mountYamlReference();
   const slides = [...document.querySelectorAll('main section')];
   const previous = document.getElementById('prev');
   const next = document.getElementById('next');
@@ -475,12 +390,17 @@ spec:
     page.value = `${index + 1} / ${slides.length}`;
     previous.disabled = index === 0;
     next.disabled = index === slides.length - 1;
-    if (updateHash) history.replaceState(null, '', `#${slides[index].id}`);
+    if (updateHash) {
+      document.querySelector('.yaml-card.highlight')?.classList.remove('highlight');
+      history.replaceState(null, '', `#${slides[index].id}`);
+    }
   }
 
   function showHash() {
-    const target = slides.findIndex(slide => `#${slide.id}` === location.hash);
-    show(target < 0 ? 0 : target, false);
+    const target = document.getElementById(location.hash.slice(1));
+    show(slides.indexOf(target?.closest('section')), false);
+    document.querySelector('.yaml-card.highlight')?.classList.remove('highlight');
+    if (target?.classList.contains('yaml-card')) target.classList.add('highlight');
   }
 
   previous.addEventListener('click', () => show(index - 1));

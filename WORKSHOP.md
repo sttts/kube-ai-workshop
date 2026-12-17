@@ -12,7 +12,7 @@ Participants should already know Deployments, Services, container resource reque
 | 44–63 | Native gang scheduling | Occupy one placement slot. Submit two independent pods, then two fresh pods in a `PodGroup`. Release capacity while watching placement. | One independently scheduled pod, then zero gang members bound, then both gang members bound. |
 | 63–74 | KAI Scheduler | Repeat the capacity exercise with an explicit queue and a minimum group size of two. | Inspect the generated KAI group and queue, then release capacity. |
 | 74–91 | Dynamic Resource Allocation | Compare the node inventory with a claim template and the resulting claim. Inspect device preparation in the container. Apply a request that cannot match the inventory. | One allocated mock device and a second pod with a failed-scheduling event. |
-| 91–105 | Workload hierarchies and diagnosis | Walk through LWS, DisaggregatedSet and Grove. Relate the trees to the KServe and PodGroup objects already inspected. | Find the controller, references and readiness signals at the relevant layer. |
+| 91–105 | Workload hierarchies and diagnosis | Walk through LWS, DisaggregatedSet and Grove. Trace one `ownerReferences` chain and one Service selector against the graphs. | Find the controller, references and readiness signals at the relevant layer. |
 
 ## Lab sequence
 
@@ -27,6 +27,7 @@ The instructor prepares images and downloads before the session. Apply one numbe
 | 31 | `PodGroup` with `minCount: 2` and two pods referencing it | With one slot left, both `spec.nodeName` fields stay empty. Release the blocker and watch both pods receive node assignments. Check application readiness separately. |
 | 40 | KAI queue and workload with `schedulerName: kai-scheduler` | Compare native `minCount` with KAI `minMember` and inspect the fully qualified KAI `PodGroup` resource. |
 | 50 | Mock DRA driver, `ResourceClaimTemplate` and Pod | Follow `ResourceSlice` inventory and `DeviceClass` selection, the generated claim's allocation, and the injected mock device. Compare a 10 GiB requirement with an unmatched 1 TiB requirement. |
+| 60 | CPU stand-ins for `LeaderWorkerSet`, `DisaggregatedSet` and `PodCliqueSet` | Trace generated StatefulSets, Pods, Services, PodCliqueScalingGroups, PodGangs and the hierarchical KAI PodGroup. Prepare Grove before this block or use the captured graph. |
 
 Use the same placement constraint in the independent and grouped runs. The local demo uses a declared `hostPort` to create one predictable slot per worker. No CPU load or accelerator inventory is needed to reproduce the shortage. The `PodGroup` comparison uses newly created pods because `spec.schedulingGroup` is immutable.
 
@@ -42,22 +43,26 @@ Use the same placement constraint in the independent and grouped runs. The local
 | 6 | Serve a real model on CPU | Model reference, runtime preset and replica count next to the startup sequence. |
 | 7 | Trace the route and the picker callback | Separate arrows for backend selection and the forwarded request. |
 | 8 | Replicas, shards and serving roles | Identical replicas, tensor-parallel ranks and separate prefill/decode pools. |
-| 9 | KServe and llm-d down to the pods | Deployments, ReplicaSets, Services, HTTPRoute, Gateway, InferencePool, EPP and tokenizer. |
-| 10 | What happens with one free slot? | The same two workers before submission, with independent candidates, with the gang, and after slot release. |
-| 11 | The native scheduler places a minimum group | `minCount` and `spec.schedulingGroup` next to the transition from zero to two bound. |
-| 12 | Workload templates and running PodGroups | Job-owned Workload and PodGroup, template reference, and pod membership. |
-| 13 | KAI adds queue policy to placement | Scheduler selection, queue membership and the Job's minimum member count. |
-| 14 | Discover devices before making a claim | Conventional extended GPU resources, ResourceSlice inventory and DeviceClass. |
-| 15 | Follow a claim into the container | Template, generated ResourceClaim, pod/container references, scheduler allocation and node-side preparation. |
-| 16 | Allocate one device and explain a failure | Matching and impossible device requirements on the same kind cluster. |
-| 17 | LeaderWorkerSet down to the pods | Leader and worker StatefulSets, per-group identity and headless DNS. |
-| 18 | DisaggregatedSet down to the pods | Slices, revisions, roles, child LWS, role Services and the RoleScaler. |
-| 19 | Grove down to the pods | PodCliqueSet, PodCliqueScalingGroup and PodClique, with a separate PodGang and backend placement path. |
-| 20 | Find the layer that is waiting | A diagnosis path through node assignment, pod readiness, route status and endpoint selection. |
-| 21 | From a Dynamo graph to scheduled pods | Optional Dynamo/Grove walkthrough with the orchestrator and scheduler boundaries. |
-| 22 | What would KEDA scale? | Optional role-specific scaling exercise with a metric, scale target, readiness and drain. |
+| 9 | KServe and llm-d down to the pods | Model Deployment, ReplicaSet, Pods, preset, Service, EndpointSlice and TLS Secret. |
+| 10 | Gateway, route, pool and endpoint selection | GatewayClass, Gateway, EnvoyProxy, HTTPRoute, InferencePool, Envoy workloads and the request path. |
+| 11 | Endpoint Picker and tokenizer workloads | Deployments, ReplicaSets, Pods, Services and picker ServiceAccount. |
+| 12 | What happens with one free slot? | Two workers before submission, with independent candidates, with the gang, and after slot release. |
+| 13 | The native scheduler places a minimum group | `minCount` and `spec.schedulingGroup` next to the transition from zero to two bound. |
+| 14 | Workload templates and running PodGroups | Job ownership, copied policy, workload reference, pod membership and node binding. |
+| 15 | KAI adds queue policy to placement | Scheduler selection, queue membership and the Job's minimum member count. |
+| 16 | KAI queue admission and pod binding | Queue, PodGroup, BindRequest, binder and selected Node. |
+| 17 | Discover devices before making a claim | Conventional extended GPU resources, ResourceSlice inventory and DeviceClass. |
+| 18 | Follow a claim into the container | Driver, ResourceSlice, DeviceClass, ResourceClaimTemplate, ResourceClaim, Pod, node and CDI preparation. |
+| 19 | Allocate one device and explain a failure | Matching and impossible device requirements on the same kind cluster. |
+| 20 | LeaderWorkerSet down to the pods | Leader and worker StatefulSets, pod ownership and headless DNS. |
+| 21 | DisaggregatedSet down to the pods | Slices, revisions, roles, child LWS, role Services and the RoleScaler. |
+| 22 | Grove down to the pods | PodCliqueSet, PodCliqueScalingGroup, PodClique, PodGangMap, PodGang and the KAI PodGroup. |
+| 23 | Find the layer that is waiting | A diagnosis path through node assignment, pod readiness, route status and endpoint selection. |
+| 24 | From a Dynamo graph to scheduled pods | Optional Dynamo/Grove walkthrough with the orchestrator and scheduler boundaries. |
+| 25 | What would KEDA scale? | Optional role-specific scaling exercise with a metric, scale target, readiness and drain. |
+| 26–42 | YAML reference | Object-level excerpts for the named resources. Every linked object node jumps to its matching excerpt in the HTML deck. |
 
-Slides show the fields that change next to the resource or status those fields affect. Put the full manifest and exact commands in the repository so participants can copy them without transcribing slides.
+Graph edges use distinct styles for ownership, references or selectors, controller actions, and request traffic. Follow the arrow labels to distinguish an `ownerReferences` edge from an `HTTPRoute` reference, a Service selector, or a scheduler action. The YAML reference shows the fields behind those links. Use the lab files for complete manifests and commands.
 
 ## Optional extensions
 
@@ -78,5 +83,10 @@ Slides show the fields that change next to the resource or status those fields a
 - [InferencePool and endpoint selection](https://gateway-api-inference-extension.sigs.k8s.io/api-types/inferencepool/)
 - [vLLM metrics](https://docs.vllm.ai/en/latest/design/metrics/)
 - [Kubernetes v1.37 workload-aware scheduling](https://kubernetes.io/blog/2026/09/08/kubernetes-v1-37-advancing-workload-aware-scheduling/)
+- [Kubernetes DRA inventory and allocation](https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/)
 - [KAI Scheduler batch scheduling](https://github.com/kai-scheduler/KAI-Scheduler/blob/main/docs/batch/README.md)
+- [KAI scheduler and binder responsibilities](https://github.com/kai-scheduler/KAI-Scheduler/blob/main/docs/developer/scheduler-concepts.md)
+- [LeaderWorkerSet default ordinal hierarchy](https://lws.sigs.k8s.io/main/docs/concepts/leaderworkerset/)
+- [DisaggregatedSet role and revision hierarchy](https://lws.sigs.k8s.io/stable/docs/concepts/disaggregatedset/)
+- [Grove object API and gang composition](https://github.com/ai-dynamo/grove/blob/v0.2.2-beta1/docs/api-reference/operator-api.md)
 - [Dynamo orchestration](https://docs.nvidia.com/dynamo/dev/knowledge-base/modular-components/orchestration)
