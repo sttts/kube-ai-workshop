@@ -146,6 +146,7 @@ function mountPrefixDemo() {
   const coldTokens = [...cold.querySelectorAll('.stream-token')];
   const warmQueueLabel = warm.querySelector('[data-metric="queue"]');
   const warmTtftLabel = slide.querySelector('[data-ttft="warm"]');
+  const coldTtftLabel = slide.querySelector('[data-ttft="cold"]');
   const status = slide.querySelector('.demo-status');
   const { queue, warmPrefill, coldPrefill, decode } = inferenceTiming;
   const coldTtft = queue + coldPrefill;
@@ -170,6 +171,8 @@ function mountPrefixDemo() {
       }
     }
     const winner = warmTtft < coldTtft ? 'Pod A' : 'Pod B';
+    warmTtftLabel.value = elapsed < warmTtft ? '—' : `${warmTtft} ms`;
+    coldTtftLabel.value = elapsed < coldTtft ? '—' : `${coldTtft} ms`;
     status.value = elapsed < Math.min(warmTtft, coldTtft)
       ? 'Which pod emits token 1 first? Try adding 600 ms to Pod A’s queue.'
       : `${winner} emits token 1 first. Both runs emit subsequent tokens every ${decode} ms in this example.`;
@@ -180,7 +183,6 @@ function mountPrefixDemo() {
     warmTtft = warmQueue + warmPrefill;
     warm.style.setProperty('--queue-ms', warmQueue);
     warmQueueLabel.textContent = warmQueue;
-    warmTtftLabel.value = `${warmTtft} ms`;
     equal.setAttribute('aria-pressed', String(!busyPodA));
     busy.setAttribute('aria-pressed', String(busyPodA));
     setStages(stages());
@@ -217,7 +219,7 @@ function mountGangDemo() {
     release.disabled = !blocked;
     count.value = `${bound} / 2 bound`;
     status.value = !blocked
-      ? 'Both slots are free. The scheduler binds both pods.'
+      ? 'Both pods now have a node assignment. Check readiness separately.'
       : useGang
         ? 'One slot is free. The group waits until the scheduler can place both members.'
         : 'The scheduler binds Pod A independently. Pod B waits for the occupied slot.';

@@ -12,11 +12,12 @@ Participants should already know Deployments, Services, container resource reque
 | 44–63 | Native gang scheduling | Occupy one placement slot. Submit two independent pods, then two fresh pods in a `PodGroup`. Release capacity while watching placement. | One independently scheduled pod, then zero gang members bound, then both gang members bound. |
 | 63–74 | KAI Scheduler | Repeat the capacity exercise with an explicit queue and a minimum group size of two. | Inspect the generated KAI group and queue, then release capacity. |
 | 74–91 | Dynamic Resource Allocation | Compare the node inventory with a claim template and the resulting claim. Inspect device preparation in the container. Apply a request that cannot match the inventory. | One allocated mock device and a second pod with a failed-scheduling event. |
-| 91–105 | Workload hierarchies and diagnosis | Walk through LWS, DisaggregatedSet and Grove. Trace one `ownerReferences` chain and one Service selector against the graphs. | Find the controller, references and readiness signals at the relevant layer. |
+| 91–102 | One workload hierarchy | Trace the LeaderWorkerSet’s leader and worker Pods, ownership and per-replica Service. | Identify the owner of the worker StatefulSet and confirm the Service selector. |
+| 102–105 | Diagnosis exit check | Pick the first kubectl command for a Pod stuck before binding, after binding, or behind the gateway. | Identify the waiting layer by a concrete status or event. |
 
 ## Lab sequence
 
-The instructor prepares images and downloads before the session. Apply one numbered phase at a time and inspect the checkpoint before moving on. Each live phase should have a complete YAML file, a copyable apply command and a reset or cleanup command. Keep installer manifests versioned and expose waits for CRD establishment, controller availability, and model readiness.
+[Before the clock](README.md#before-the-workshop), prepare the serving bootstrap, model and image cache, the KAI controllers and the DRA inventory. A warmed instructor routing endpoint provides a fallback when a new replica is still downloading weights. The live path includes one hierarchy. Run additional hierarchy labs, Dynamo and KEDA as optional extensions. Apply one numbered phase at a time and inspect the checkpoint before moving on. Each live phase should have a complete YAML file, a copyable apply command and a reset or cleanup command. Keep installer manifests versioned and expose waits for CRD establishment, controller availability, and model readiness.
 
 | Phase | Change in YAML | What to inspect |
 | --- | --- | --- |
@@ -27,7 +28,7 @@ The instructor prepares images and downloads before the session. Apply one numbe
 | 31 | `PodGroup` with `minCount: 2` and two pods referencing it | With one slot left, both `spec.nodeName` fields stay empty. Release the blocker and watch both pods receive node assignments. Check application readiness separately. |
 | 40 | KAI queue and workload with `schedulerName: kai-scheduler` | Compare native `minCount` with KAI `minMember` and inspect the fully qualified KAI `PodGroup` resource. |
 | 50 | Mock DRA driver, `ResourceClaimTemplate` and Pod | Follow `ResourceSlice` inventory and `DeviceClass` selection, the generated claim's allocation, and the injected mock device. Compare a 10 GiB requirement with an unmatched 1 TiB requirement. |
-| 60 | CPU stand-ins for `LeaderWorkerSet`, `DisaggregatedSet` and `PodCliqueSet` | Trace generated StatefulSets, Pods, Services, PodCliqueScalingGroups, PodGangs and the hierarchical KAI PodGroup. Prepare Grove before this block or use the captured graph. |
+| 60 | CPU stand-in for `LeaderWorkerSet` | Trace the leader and worker StatefulSets, Pods and per-replica Services. The additional DisaggregatedSet and Grove exercises are optional. |
 
 Use the same placement constraint in the independent and grouped runs. The local demo uses a declared `hostPort` to create one predictable slot per worker. No CPU load or accelerator inventory is needed to reproduce the shortage. The `PodGroup` comparison uses newly created pods because `spec.schedulingGroup` is immutable.
 
@@ -35,9 +36,9 @@ Use the same placement constraint in the independent and grouped runs. The local
 
 | Slide | Title | Visual and technical content |
 | --- | --- | --- |
-| 1 | Building Distributed AI Workloads on Kubernetes | One model service on a two-worker cluster and the three live outcomes. |
-| 2 | Workshop agenda | Terminal task and observable checkpoint for each block. |
-| 3 | Who makes each decision | Reconciliation, request routing and pod placement in three lanes. |
+| 1 | Building Distributed AI Workloads on Kubernetes | Karaoke cover and workshop title. |
+| 2 | Workshop agenda | Preflight, live checkpoints, optional paths and a three-minute diagnosis. |
+| 3 | Who makes each decision | Workload reconciliation, request routing, Pod placement and vLLM request execution. |
 | 4 | From prompt to streamed tokens | Play one cold request. Watch prefill build KV layer by layer, follow the arrival-to-first-token bracket, and trace how each decode step uses the previous token. |
 | 5 | Same prefix, different questions | Trace how Request 1 warms Pod A. Compare full-block reuse with recomputation for Request 2. Play the warm and cold paths together, then add queueing to Pod A to see which first token arrives sooner. |
 | 6 | Serve a real model on CPU | Model reference, runtime preset and replica count next to the startup sequence. |
@@ -48,22 +49,25 @@ Use the same placement constraint in the independent and grouped runs. The local
 | 11 | Endpoint Picker and tokenizer workloads | Deployments, ReplicaSets, Pods, Services and picker ServiceAccount. |
 | 12 | What happens with one free slot? | Switch from independent pods to a gang and remove the blocker to animate the bindings. |
 | 13 | The native scheduler places a minimum group | `minCount` and `spec.schedulingGroup` next to the transition from zero to two bound. |
-| 14 | Workload templates and running PodGroups | Job ownership, copied policy, workload reference, pod membership and node binding. |
+| 14 | Workload templates and running PodGroups | Optional alpha Job integration. Contrast the controller-generated chain with the manual PodGroup lab. |
 | 15 | KAI adds queue policy to placement | Scheduler selection, queue membership and the Job's minimum member count. |
 | 16 | KAI queue admission and pod binding | Queue, PodGroup, BindRequest, binder and selected Node. |
 | 17 | Discover devices before making a claim | Conventional extended GPU resources, ResourceSlice inventory and DeviceClass. |
-| 18 | Follow a claim into the container | Trace inventory, claim creation, matching and CDI preparation. Try an unmatched 1 TiB requirement. |
+| 18 | Follow a claim into the container | Walk inventory, CEL matching, allocation and reservation, Pod binding and runtime CDI injection. |
 | 19 | Wire a claim to the container | Compare the lab's CEL selector, Pod-level claim reference and container claim name. |
 | 20 | Allocate one device and explain a failure | Matching and impossible device requirements on the same kind cluster. |
-| 21 | LeaderWorkerSet down to the pods | Leader and worker StatefulSets, pod ownership and headless DNS. |
-| 22 | DisaggregatedSet down to the pods | Slices, revisions, roles, child LWS, role Services and the RoleScaler. |
-| 23 | Grove down to the pods | PodCliqueSet, PodCliqueScalingGroup, PodClique, PodGangMap, PodGang and the KAI PodGroup. |
-| 24 | Which unit does each manifest define? | Compare group sizes, role slices and clique scaling using excerpts from the three lab manifests. |
-| 25 | Find the layer that is waiting | A diagnosis path through node assignment, pod readiness, route status and endpoint selection. |
-| 26 | From a Dynamo graph to scheduled pods | Optional Dynamo/Grove walkthrough with the orchestrator and scheduler boundaries. |
-| 27 | What would KEDA scale? | Optional role-specific scaling exercise with a metric, scale target, readiness and drain. |
+| 21 | One allocated GPU reaches a container | Trace DRA node preparation, CDI device IDs and CRI container creation on an NVIDIA node. |
+| 22 | What runs when CUDA launches a kernel? | Trace the inference process, CUDA runtime, user-mode driver, host kernel module and physical GPU. |
+| 23 | Which unit does each manifest define? | Compare group sizes, role slices and clique scaling using excerpts from the three lab manifests. |
+| 24 | LeaderWorkerSet down to the pods | Leader and worker StatefulSets, pod ownership and headless DNS. |
+| 25 | DisaggregatedSet down to the pods | Slices, revisions, roles, child LWS, role Services and the RoleScaler. |
+| 26 | Grove down to the pods | PodCliqueSet, PodCliqueScalingGroup, PodClique, PodGangMap, PodGang and the KAI PodGroup. |
+| 27 | Find the layer that is waiting | Exit exercise with node assignment, pod readiness, route conditions and endpoint selection. |
+| 28 | From a Dynamo graph to scheduled pods | Optional Dynamo v1.7.1 comparison of Grove, component and DisaggregatedSet providers. |
+| 29 | What would KEDA scale? | Optional prefill queue metric → KEDA-managed HPA → RoleScaler → ready role groups. |
 
-Graph edges use distinct styles for ownership, references or selectors, controller actions, and request traffic. Play or step through the highlighted edges to distinguish an `ownerReferences` edge from an `HTTPRoute` reference, a Service selector, or a scheduler action. Select an object to inspect its excerpt while keeping your place on the graph. Use the [YAML reference](YAML-REFERENCE.md) for all object excerpts and the lab files for complete manifests and commands.
+
+Graph edges use distinct styles for ownership, references or selectors, controller actions, and request traffic. Play or step through the highlighted edges to distinguish an `ownerReferences` edge from an `HTTPRoute` reference, a Service selector, or a scheduler action. Select a resource to inspect its labeled YAML excerpt while keeping your place on the graph. Generated names reflect example snapshots; use the lab selectors for your own object names. Use the [YAML reference](YAML-REFERENCE.md) for all object excerpts and the lab files for complete manifests and commands.
 
 ## Optional extensions
 

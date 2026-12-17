@@ -8,7 +8,7 @@
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100dvh; display: grid; align-content: center; justify-items: center; gap: 12px; }
   main { width: min(96vw, calc((100dvh - 78px) * 16 / 9), 1440px); container-type: inline-size; }
-  section { aspect-ratio: 16 / 9; background: #101c27; padding: 4.7cqw 5.2cqw; border-top: .48cqw solid #69e1ca; }
+  section { position: relative; height: 56.25cqw; background: #101c27; padding: 3.9cqw 5.2cqw; border-top: .48cqw solid #69e1ca; }
   section[hidden] { display: none; }
   h1, h2, h3, p, pre, figure { margin: 0; }
   h1 { font-size: 7.5cqw; line-height: .98; letter-spacing: -.05em; max-width: 13em; }
@@ -32,6 +32,8 @@
   .cover-wish { margin-top: 2.2cqw; font-size: 1.5cqw; font-weight: 680; }
   .cover-photo { position: absolute; inset: 14.5% 5.3% 15% 54%; padding: .6cqw; border: .17cqw solid #141831; background: #fffaf0; box-shadow: 1cqw 1cqw #4e38bf; transform: rotate(4deg); }
   .cover-photo img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 93% center; }
+  .sick-note { position: absolute; top: 4.5%; right: 6%; padding: .56cqw .92cqw; border: .16cqw solid #141831; background: #fffaf0; box-shadow: .24cqw .24cqw #141831; font-size: 1.65cqw; font-weight: 780; transform: rotate(-3deg); }
+  .sick-note::after { content: ''; position: absolute; top: calc(100% + .26cqw); left: 1.6cqw; width: 7.5cqw; height: 1.8cqw; background: #141831; clip-path: polygon(0 40%, 79% 40%, 79% 0, 100% 50%, 79% 100%, 79% 60%, 0 60%); transform: rotate(137deg); transform-origin: 0 50%; }
   .microphone { position: absolute; display: grid; place-items: center; right: 3.4%; bottom: 10%; width: 7.5cqw; height: 7.5cqw; border: .18cqw solid #141831; border-radius: 50%; background: #ff9fca; box-shadow: .27cqw .3cqw #141831; font-size: 4.25cqw; line-height: 1; transform: rotate(-12deg); }
   .accent { color: #69e1ca; }
   .gold { color: #ffcd7d; }
@@ -55,6 +57,8 @@
   .slots > p { font-size: 1.5cqw; }
   .slots .box { padding: .75cqw; }
   .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2cqw; align-items: start; }
+  .hierarchy-cards { margin-top: .72cqw; align-items: stretch; grid-template-rows: repeat(4, auto); row-gap: 1cqw; }
+  .hierarchy-cards > div { grid-row: span 4; grid-template-rows: subgrid; }
   .grid3 > div { border-top: .18cqw solid #69e1ca; padding-top: 1cqw; }
   #model-parallelism { padding-block: 3cqw; }
   #model-parallelism h2 { margin-bottom: 1.05cqw; font-size: 4cqw; }
@@ -100,7 +104,7 @@
   .expert-tp-pods .rank-pod strong, .expert-tp-pods .rank-pod span { font-size: 1.06cqw; }
   .expert-pool { display: grid; gap: .26cqw; padding: .28cqw .35cqw .35cqw; border: 1px solid #e2c5ff; background: #241e31; }
   .expert-pool .parallel-caption { color: #e2c5ff; text-align: center; }
-  .parallel-foot { margin-top: .6cqw; }
+  .parallel-foot { margin-top: .4cqw; font-size: 1.26cqw; }
   .rank-pod { display: grid; gap: .35cqw; padding: .56cqw .62cqw; min-width: 0; border: 1px dashed #9caebb; background: #101c27; text-align: center; }
   .rank-pod strong { font-size: 1.27cqw; line-height: 1.14; }
   .rank-pod span { color: #d3e0e5; font-size: 1.2cqw; line-height: 1.14; }
@@ -109,10 +113,39 @@
   .role-bridge strong, .role-bridge span { font-size: 1.27cqw; }
   .role-bridge .role-pool { padding: .33cqw .45cqw; border: 1px solid #69e1ca; background: #183a39; font-weight: 650; }
   .chapter { margin-bottom: .75cqw; color: #69e1ca; font-size: 1.35cqw; font-weight: 650; }
+  .node-stack { display: grid; grid-template-columns: 12.5cqw minmax(0, 1fr) 21cqw; gap: .35cqw .85cqw; align-items: center; }
+  .node-stack > .node-layer { grid-column: 1; }
+  .node-stack > :is(.node-component, .node-exchange, .node-pod) { grid-column: 2; }
+  .node-stack > .node-evidence { grid-column: 3; }
+  .node-layer { color: #a9cbff; font-size: 1.23cqw; font-weight: 700; }
+  .node-component { padding: .53cqw .7cqw; border: 1px solid #688292; background: #19313e; min-width: 0; }
+  .node-component strong { display: block; font-size: 1.5cqw; }
+  .node-component small, .node-evidence { display: block; color: #d3e0e5; font-size: 1.23cqw; line-height: 1.23; }
+  .node-component.driver { border-color: #e2c5ff; background: #332840; }
+  .node-component.device { border-color: #69e1ca; background: #183a39; }
+  .node-link { grid-column: 2; text-align: center; color: #ffcd7d; font-size: 1.24cqw; line-height: 1.19; }
+  .node-exchange { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: .55cqw; align-items: center; }
+  .node-exchange .node-link { grid-column: auto; }
+  .node-pod .node-link { grid-column: auto; }
+  .node-pod { border: 1px dashed #a9cbff; padding: .52cqw; background: #101c27; display: grid; gap: .32cqw; }
+  .node-pod-label { color: #a9cbff; font-size: 1.23cqw; font-weight: 650; }
+  .node-evidence { border-left: 1px solid #536e81; padding-left: .65cqw; }
+  .node-footer { margin-top: .8cqw; }
   .manifest-excerpt { font-size: 1.28cqw; }
-  .object-graph { position: relative; height: 33.2cqw; }
+  .graph-question { font-size: 1.33cqw; color: #d3e0e5; margin: -.8cqw 0 .45cqw; }
+  .object-graph { position: relative; height: 31.7cqw; }
+  .object-graph canvas { background: #101c27; }
+  section:has(.object-graph) h2 { margin-bottom: 1.65cqw; }
+  .field-a, .field-b, .field-c { font-weight: 720; }
+  .field-a { color: #99eedc; }
+  .field-b { color: #ffcd7d; }
+  .field-c { color: #d5bdff; }
+  .manifest-api { font-size: 1.08cqw; white-space: nowrap; }
+  .flow-label { min-width: 7.8cqw; text-align: center; color: #a9cbff; font-size: 1.22cqw; line-height: 1.22; }
+  .print-folio { position: absolute; right: 5.2cqw; bottom: 1.08cqw; color: #b7c8d3; font-size: 1.05cqw; }
+  .karaoke-cover .print-folio { color: #30304a; }
   .object-graph canvas { display: block; width: 100%; height: 100%; }
-  .object-graph .graph-trail { position: absolute; inset: 0; pointer-events: none; }
+  .object-graph .graph-trail { position: absolute; inset: 0; pointer-events: none; background: transparent; }
   .graph-node { position: absolute; transform: translate(-50%, -50%); display: grid; align-content: center; gap: .14cqw; padding: 0 .58cqw; background: #19313e; border: 1px solid #6f98ab; color: #eef5f8; text-align: center; text-decoration: none; }
   .graph-node strong { font-size: 1.22cqw; line-height: 1.11; }
   .graph-node small { color: #c1d9e3; font-size: .99cqw; line-height: 1.12; }
@@ -121,7 +154,7 @@
   .graph-node { transition: background-color 200ms, border-color 200ms, opacity 200ms; }
   .object-graph[data-tracing='true'] .graph-node { opacity: .46; }
   .object-graph[data-tracing='true'] .graph-node:is(.graph-node-active,:focus-visible,:hover) { opacity: 1; background: #22504a; border-color: #69e1ca; }
-  .graph-legend { display: flex; flex-wrap: wrap; column-gap: 1.35cqw; row-gap: .3cqw; font-size: 1.05cqw; margin-top: .35cqw; }
+  .graph-legend { display: flex; flex-wrap: wrap; column-gap: 1.35cqw; row-gap: .3cqw; font-size: 1.17cqw; margin-top: .35cqw; }
   .graph-legend span[data-edge-type]::before { content: ''; display: inline-block; vertical-align: middle; width: 1.45cqw; border-top: 2px solid currentColor; margin-right: .38cqw; }
   .graph-legend [data-edge-type='own'] { color: #70ddc9; }
   .graph-legend [data-edge-type='ref'] { color: #a9cbff; }
@@ -196,6 +229,8 @@
   .prefix-timeline .stream-tick { min-height: 2.15cqw; padding-top: .35cqw; }
   .prefix-timeline .stream-token { padding: .16cqw .22cqw; font-size: 1.18cqw; }
   .prefix-ttft { color: #ffcd7d; font-weight: 700; }
+  .prefix-timeline .stream-token:not([hidden]) { animation: token-enter 100ms ease-out both; }
+  .prefix-timeline .first .stream-token:not([hidden]) { border-width: 2px; }
   .prefix-demo .note { font-size: 1.35cqw; }
   .gang-board { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); min-height: 16cqw; border-block: 1px solid #536e81; }
   .gang-lane { padding: .9cqw; border-inline-start: 1px solid #536e81; }
@@ -252,7 +287,12 @@
     .stream-token { animation: none; }
     .stream-token[data-current='true'] { color: #99eedc; background: #183a39; }
     .stream-tick.first .stream-token[data-current='true'] { color: #ffcd7d; background: #3c3028; }
-    .prefix-timeline { --queue-ms: 120 !important; }
+    .prefix-compare .prefix-timeline { --queue-ms: 120 !important; }
+    .prefix-timeline .stream-token:not([hidden]) { animation: none; }
+    .prefix-print-scenario { display: grid; grid-template-columns: 13cqw 1fr 9cqw; gap: .28cqw .85cqw; align-items: center; }
+    .prefix-print-scenario .time-phase { min-height: 0; }
+    .prefix-print-scenario .prefix-timeline { min-height: 1.6cqw; }
+    .prefix-print-scenario .stream-tick { min-height: 1.6cqw; padding-top: .15cqw; }
     .prefix-demo .note { margin-top: .2cqw; }
     .token-ttft .print-only, .prefix-timeline .print-only { display: inline; }
   }
@@ -262,27 +302,31 @@
     <div class="cover-copy">
       <p class="karaoke-label">Slide karaoke</p>
       <h1 id="cover-title">Building Distributed<br>AI Workloads on<br>Kubernetes</h1>
-      <p class="karaoke-message">Erkan is out sick today.<br>The <span>YAML cover band</span> is filling in.</p>
+      <p class="karaoke-message">The <span>YAML cover band</span> is filling in.</p>
       <p class="cover-wish">Get well soon, Erkan!</p>
     </div>
     <figure class="cover-photo"><img src="assets/erkan-karaoke.jpg" alt="Erkan in a tropical-print shirt"></figure>
+    <p class="sick-note">He is sick today.</p>
     <span class="microphone" aria-hidden="true">🎤</span>
   </section>
 
   <section id="agenda">
     <h2>Workshop agenda</h2>
+    <p class="small"><strong>Before the clock</strong> · Bootstrap KServe, warm Qwen and verify KAI and the mock DRA driver. <a href="README.md#before-the-workshop">Ready check</a></p>
     <table>
       <thead><tr><th>Time</th><th>At the terminal</th><th>Checkpoint</th></tr></thead>
       <tbody>
-        <tr><td>00–10</td><td>Check the kind cluster</td><td>Two workers and the PodGroup API</td></tr>
+        <tr><td>00–10</td><td>Check the kind cluster</td><td>Control plane, two workers and the PodGroup API</td></tr>
         <tr><td>10–26</td><td>Serve one CPU model with KServe</td><td>A real answer from Qwen</td></tr>
         <tr><td>26–44</td><td>Route across replicas with llm-d</td><td>An identifiable backend</td></tr>
         <tr><td>44–63</td><td>Compare independent pods and a gang</td><td>One, zero, then two placements</td></tr>
         <tr><td>63–74</td><td>Repeat the gang with KAI</td><td>Queue and minimum member count</td></tr>
         <tr><td>74–91</td><td>Allocate a mock device with DRA</td><td>One matching claim and one pending pod</td></tr>
-        <tr><td>91–105</td><td>Trace the workload hierarchies</td><td>Find the owner, reference and status</td></tr>
+        <tr><td>91–102</td><td>Trace one workload hierarchy</td><td>Follow a LeaderWorkerSet down to its pods</td></tr>
+        <tr><td>102–105</td><td>Diagnose a stalled workload</td><td>Choose the first kubectl check</td></tr>
       </tbody>
     </table>
+    <p class="small">Optional extensions · Grove live, Dynamo providers and KEDA role scaling.</p>
   </section>
 
   <section id="control-planes">
@@ -290,7 +334,8 @@
     <div class="lanes">
       <div class="lane"><p>Reconciliation</p><div class="flow"><div class="box">LLMInferenceService</div><div class="arrow">→</div><div class="box good">KServe</div><div class="arrow">→</div><div class="box">Deployment and Service</div></div></div>
       <div class="lane"><p>Request routing</p><div class="flow"><div class="box">Incoming chat request</div><div class="arrow">→</div><div class="box good">llm-d Endpoint Picker</div><div class="arrow">→</div><div class="box">Backend selection</div></div></div>
-      <div class="lane"><p>Pod placement</p><div class="flow"><div class="box">Pending pods</div><div class="arrow">→</div><div class="box good">Kubernetes or KAI</div><div class="arrow">→</div><div class="box">Worker nodes</div></div></div>
+      <div class="lane"><p>Pod placement</p><div class="flow"><div class="box">Pending pods</div><div class="arrow">→</div><div class="box good">kube-scheduler or KAI</div><div class="arrow">→</div><div class="box">Pod bound to a node</div></div></div>
+      <div class="lane"><p>Request execution</p><div class="flow"><div class="box">Request at chosen pod</div><div class="arrow">→</div><div class="box good">vLLM</div><div class="arrow">→</div><div class="box">Queues request and checks local KV</div></div></div>
     </div>
   </section>
 
@@ -303,7 +348,7 @@
       <div class="token-diagram">
         <article>
           <h3>Prefill builds the KV cache</h3>
-          <p class="small muted">Process uncached positions in parallel within each prefill chunk. Store attention keys and values (KV) at each layer.</p>
+          <p class="small muted">Process uncached positions in parallel within each prefill chunk. Store attention keys and values (KV) for reuse by later tokens.</p>
           <div class="layer-grid prefill-grid" aria-label="Illustrative prompt positions and their KV state by model layer">
             <span aria-hidden="true"></span>
             <div class="prompt-piece">Prompt token 1</div>
@@ -336,7 +381,7 @@
         <div class="stream-tick"><span class="stream-token" hidden>#2</span></div>
         <div class="stream-tick"><span class="stream-token" hidden>#3</span></div>
         <div class="stream-tick"><span class="stream-token" hidden>#4</span></div>
-        <div class="token-ttft">Example engine TTFT (arrival → token 1) <output class="screen-only" data-metric="ttft">—</output><span class="print-only">810 ms</span></div>
+        <div class="token-ttft">Example time to first token (TTFT) <output class="screen-only" data-metric="ttft">—</output><span class="print-only">810 ms</span></div>
       </div>
       <output class="demo-status screen-only" aria-live="polite"></output>
       <p class="small"><a href="https://docs.vllm.ai/en/v0.31.0/design/metrics/">vLLM latency metrics</a></p>
@@ -366,17 +411,23 @@
           <span class="time-phase"><span class="screen-only" data-metric="queue">120</span><span class="print-only">120</span></span><span class="time-phase">180</span>
           <div class="stream-tick first"><span class="stream-token" hidden>1</span></div><div class="stream-tick"><span class="stream-token" hidden>2</span></div><div class="stream-tick"><span class="stream-token" hidden>3</span></div><div class="stream-tick"><span class="stream-token" hidden>4</span></div>
         </div>
-        <div class="prefix-ttft small"><output class="screen-only" data-ttft="warm">300 ms</output><span class="print-only">300 ms</span></div>
+        <div class="prefix-ttft small"><output class="screen-only" data-ttft="warm">—</output><span class="print-only">300 ms</span></div>
         <h3>Pod B · miss</h3>
         <div class="prefix-work"><span>1<br>Computed</span><span>2<br>Computed</span><span>3<br>Computed</span></div>
         <div class="prefix-timeline" data-route="cold" style="--prefill-ms: 690">
           <span class="time-phase">120</span><span class="time-phase">690</span>
           <div class="stream-tick first"><span class="stream-token" hidden>1</span></div><div class="stream-tick"><span class="stream-token" hidden>2</span></div><div class="stream-tick"><span class="stream-token" hidden>3</span></div><div class="stream-tick"><span class="stream-token" hidden>4</span></div>
         </div>
-        <div class="prefix-ttft small">810 ms</div>
+        <div class="prefix-ttft small"><output class="screen-only" data-ttft="cold">—</output><span class="print-only">810 ms</span></div>
       </div>
       <output class="note demo-status screen-only" aria-live="polite"></output>
-      <p class="note print-only">With equal queues, Pod A emits token 1 first. Add 600 ms to Pod A’s queue and Pod B wins, 810 ms versus 900 ms. Decode cadence is the same in this example.</p>
+      <div class="print-only">
+        <p class="small"><strong>Second scenario</strong> · Add 600 ms to Pod A’s queue. Both bars start at request arrival.</p>
+        <div class="prefix-print-scenario small">
+          <strong>Pod A · hit</strong><div class="prefix-timeline" style="--queue-ms: 720; --prefill-ms: 180"><span class="time-phase">720</span><span class="time-phase">180</span><span class="stream-tick first"><span class="stream-token">1</span></span></div><strong>900 ms</strong>
+          <strong>Pod B · miss</strong><div class="prefix-timeline" style="--prefill-ms: 690"><span class="time-phase">120</span><span class="time-phase">690</span><span class="stream-tick first"><span class="stream-token">1</span></span></div><strong class="gold">810 ms</strong>
+        </div>
+      </div>
       <p class="small muted">Token blocks are schematic. vLLM reuses full matching blocks from the start and prefills the remaining prompt tokens. Timeline values are in ms.</p>
       <p class="small"><a href="https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/">vLLM prefix caching</a> · <a href="labs/20-route/README.md">Run both requests in the routing lab</a></p>
     </div>
@@ -402,6 +453,7 @@ spec:
         <div class="box">Storage initializer downloads model weights</div>
         <div class="box good">vLLM loads the model and reports ready</div>
         <pre><code>kubectl apply -k labs/10-serve</code></pre>
+        <p class="small"><a href="labs/10-serve/README.md#send-a-request-directly-to-the-model">Terminal checkpoint · generate one answer directly</a></p>
       </div>
     </div>
   </section>
@@ -409,8 +461,8 @@ spec:
   <section id="routing">
     <h2>Trace the route and the picker callback</h2>
     <div class="stack">
-      <div class="flow"><div class="box">Chat client</div><div class="arrow">→</div><div class="box good">Envoy gateway<span>HTTPRoute matches the request</span></div><div class="arrow">→</div><div class="box">Selected vLLM pod<span>Checks its local KV cache</span></div></div>
-      <div class="flow"><div class="box good">Envoy gateway</div><div class="arrow blue">⇄</div><div class="box"><strong>llm-d Endpoint Picker</strong><span>Estimates prefix locality and considers load</span></div><div class="arrow blue">←</div><div class="box faint">Ready endpoints and signals</div></div>
+      <div class="flow"><div class="box">Chat client</div><div class="flow-label">⇄<br>HTTP / SSE</div><div class="box good">Envoy gateway<span>HTTPRoute matches the request</span></div><div class="flow-label">⇄<br>HTTP / SSE</div><div class="box">Selected vLLM pod<span>Checks its local KV cache</span></div></div>
+      <div class="flow"><div class="box good">Envoy gateway</div><div class="flow-label">⇄<br>gRPC pick / endpoint</div><div class="box"><strong>llm-d Endpoint Picker</strong><span>Estimates prefix locality and considers load</span></div><div class="arrow blue">←</div><div class="box faint">Ready endpoints and signals</div></div>
       <div class="split">
         <pre><code>apiVersion: serving.kserve.io/v1alpha2
 kind: LLMInferenceService
@@ -420,7 +472,7 @@ spec:
   router:
     route: {}
     scheduler: {}</code></pre>
-        <div class="stack"><p>The workshop overlay also supplies a CPU tokenizer image.</p><pre><code>kubectl -n workshop get \
+        <div class="stack"><p>The full overlay supplies the CPU tokenizer. In the lab, identify the selected Pod and explain the change in its cache-hit counter.</p><pre><code>kubectl -n workshop get \
   httproute,inferencepool,pods -o wide</code></pre></div>
       </div>
       <p class="small"><a href="https://gateway-api-inference-extension.sigs.k8s.io/api-types/inferencepool/">Gateway API Inference Extension</a></p>
@@ -429,7 +481,7 @@ spec:
 
   <section id="model-parallelism">
     <h2>LLM parallelism across Pods</h2>
-    <p class="small">Example GPU placement with one rank per Pod. A multi-GPU Pod can host several ranks.</p>
+    <p class="small">The CPU lab uses DP replicas. These GPU examples place one rank per Pod; a multi-GPU Pod can host several.</p>
     <div class="parallelism-layout" id="workload-shapes">
       <figure class="model-stack" aria-label="One decoder-only LLM. Embeddings travel upward through the layers to produce next-token logits.">
         <h3>One decoder-only LLM</h3>
@@ -472,7 +524,7 @@ spec:
             <span class="parallel-edge"><b aria-hidden="true">↑</b> Activations</span>
             <div class="rank-pod"><strong>Pod A · lower layers</strong><div class="parallel-chips"><span>L1</span><span>L2</span></div></div>
           </div>
-          <p>Each Pod runs a consecutive part of the model stack.</p>
+          <p>Each Pod runs consecutive layers. Different microbatches can occupy different stages.</p>
         </article>
         <article class="parallel-card">
           <h3><span class="parallel-tag ep">EP</span> Expert parallelism</h3>
@@ -483,7 +535,7 @@ spec:
             </div>
             <div class="expert-pool"><span class="parallel-caption">MoE · EP 4 spans the same four Pods</span><div class="parallel-chips"><span class="expert">A · E0</span><span class="expert selected">B · E1</span><span class="expert selected">C · E2</span><span class="expert">D · E3</span></div></div>
           </div>
-          <p>The router can dispatch a token to E1 and E2 across the DP boundary, then combine their results.</p>
+          <p>The model’s MoE router can dispatch a token to E1 and E2 across the DP boundary, then combine their results.</p>
         </article>
       </div>
     </div>
@@ -492,21 +544,24 @@ spec:
       <span class="role-pool">Prefill pool</span><span class="gold">→ KV transfer →</span><span class="role-pool">Decode pool</span>
       <span>Layouts may differ with compatible KV transfer.</span>
     </div>
-    <p class="small parallel-foot"><a href="#lws-objects">LeaderWorkerSet groups Pods</a> · <a href="#disaggregatedset-objects">DisaggregatedSet groups serving roles</a> · <a href="https://docs.vllm.ai/en/v0.31.0/serving/expert_parallel_deployment/">vLLM parallel groups</a></p>
+    <p class="small parallel-foot">A rank is missing. Can the replica serve? · <a href="#lws-objects">LeaderWorkerSet</a> · <a href="#disaggregatedset-objects">Role groups</a> · <a href="https://docs.vllm.ai/en/v0.31.0/serving/expert_parallel_deployment/">vLLM</a></p>
   </section>
 
   <section id="kserve-objects">
     <h2>KServe and llm-d down to the pods</h2>
+    <p class="graph-question">Find one <code>ownerReferences</code> entry and contrast it with <code>baseRefs</code>.</p>
     <figure><div class="object-graph" data-object-graph="serving" aria-label="KServe workload ownership and endpoint references"></div></figure>
   </section>
 
   <section id="gateway-objects">
     <h2>Gateway, route, pool and endpoint selection</h2>
+    <p class="graph-question">Follow one request to its selected Pod. Switch to Object wiring to inspect the configuration.</p>
     <figure><div class="object-graph" data-object-graph="gateway" aria-label="Gateway API references and the llm-d request path"></div></figure>
   </section>
 
   <section id="picker-objects">
     <h2>Endpoint Picker and tokenizer workloads</h2>
+    <p class="graph-question">Debug extension · Which picker profiles use the optional render endpoint?</p>
     <figure><div class="object-graph" data-object-graph="picker" aria-label="Endpoint Picker and tokenizer Deployments, ReplicaSets, Pods and Services"></div></figure>
   </section>
 
@@ -528,14 +583,14 @@ spec:
         <div class="sim-pod box" data-member="b"><strong>Pod B</strong><small></small></div>
       </div>
       <div class="gang-outcome"><output class="bound-count" aria-live="polite"></output><output class="demo-status" aria-live="polite"></output></div>
-      <p class="small">Each policy selection shows a fresh submission. Bound refers to node assignment.</p>
+      <p class="small">Predict the result before releasing the blocker. Verify the <code>NODE</code> column, then check <code>Ready</code>.</p>
     </div>
     <div class="stack print-only">
       <div class="slots"><p></p><h3>Worker A</h3><h3>Worker B</h3></div>
       <div class="slots"><p>Before submission</p><div class="box good">18080 free</div><div class="box wait">Blocker</div></div>
-      <div class="slots"><p>Two independent pods</p><div class="box good">One member</div><div class="box wait">Blocker</div></div>
-      <div class="slots"><p>Two gang members</p><div class="box faint">18080 free</div><div class="box wait">Blocker</div></div>
-      <div class="slots"><p>After slot release</p><div class="box good">First member</div><div class="box good">Second member</div></div>
+      <div class="slots"><p>Two independent pods · <strong>1/2 bound</strong></p><div class="box good">One member</div><div class="box wait">Blocker</div></div>
+      <div class="slots"><p>Two gang members · <strong>0/2 bound</strong></p><div class="box faint">18080 free</div><div class="box wait">Blocker</div></div>
+      <div class="slots"><p>After slot release · <strong>2/2 bound</strong></p><div class="box good">First member</div><div class="box good">Second member</div></div>
       <p class="small">Compare the <code>NODE</code> column with the <code>Ready</code> condition.</p>
     </div>
   </section>
@@ -546,7 +601,7 @@ spec:
       <pre><code>apiVersion: scheduling.k8s.io/v1beta1
 kind: PodGroup
 metadata:
-  name: worker-gang
+  name: <span class="field-a">worker-gang</span>
   namespace: workshop
 spec:
   schedulingPolicy:
@@ -558,8 +613,8 @@ kind: Pod
 # In each member pod
 spec:
   schedulingGroup:
-    podGroupName: worker-gang</code></pre>
-        <p>Watch both pods wait. Delete the blocker and verify both receive node assignments.</p>
+    podGroupName: <span class="field-a">worker-gang</span></code></pre>
+        <p>Watch both pods wait. Release the blocker and verify the node assignments. <code>minCount</code> is an initial placement threshold.</p>
         <p class="small"><a href="labs/30-gang/README.md">Native gang scheduling lab</a></p>
       </div>
     </div>
@@ -567,6 +622,7 @@ spec:
 
   <section id="workload-objects">
     <h2>Workload templates and running PodGroups</h2>
+    <p class="graph-question">Optional Job controller path · <code>WorkloadWithJob</code> (alpha). Lab 30 directly applies the Pods and PodGroup.</p>
     <figure><div class="object-graph" data-object-graph="native" aria-label="Job ownership, Workload template references, PodGroup membership and node binding"></div></figure>
   </section>
 
@@ -578,20 +634,20 @@ kind: Job
 metadata:
   name: kai-gang
   annotations:
-    kai.scheduler/batch-min-member: "2"
+    kai.scheduler/batch-min-member: <span class="field-b">"2"</span>
 spec:
   parallelism: 2
   template:
     metadata:
       labels:
-        kai.scheduler/queue: default-queue
+        kai.scheduler/queue: <span class="field-a">default-queue</span>
     spec:
       schedulerName: kai-scheduler</code></pre>
       <div class="stack">
         <div class="box">Job pod template</div>
-        <div class="box good">KAI PodGroup<span>default-queue · minMember 2</span></div>
+        <div class="box good">KAI PodGroup<div class="small"><strong class="field-a">default-queue</strong> <b class="field-b">minMember 2</b></div></div>
         <div class="box">BindRequest<span>The KAI binder binds the selected pod and node</span></div>
-        <p>Inspect the group event for the one-slot shortage before releasing the blocker.</p>
+        <p class="small">Same placement experiment · Native <code>scheduling.k8s.io</code> uses <code>minCount</code>. KAI <code>scheduling.run.ai</code> uses <code>minMember</code>.</p>
         <p class="small"><a href="labs/40-kai/README.md">KAI Scheduler lab</a></p>
       </div>
     </div>
@@ -599,6 +655,7 @@ spec:
 
   <section id="kai-objects">
     <h2>KAI queue admission and pod binding</h2>
+    <p class="graph-question">Follow Pod membership through the Queue and BindRequest. Observe 1/2 → 0/2 → 2/2 across the two policy runs.</p>
     <figure><div class="object-graph" data-object-graph="kai" aria-label="KAI Job, PodGroup, Queue, BindRequest and binding path"></div></figure>
   </section>
 
@@ -606,19 +663,21 @@ spec:
     <p class="chapter">Dynamic Resource Allocation</p>
     <h2>Discover devices before making a claim</h2>
     <div class="stack">
+      <p class="small"><strong>Predict the match</strong> · Would an advertised 80 GiB GPU meet a 10 GiB minimum? What about 1 TiB?</p>
       <div class="lane"><p>Supply</p><div class="flow"><div class="box">Device driver</div><div class="arrow">→</div><div class="box good">ResourceSlice<span>Pool, devices, node visibility</span></div><div class="arrow">→</div><div class="box">Available capacity and attributes</div></div></div>
       <div class="lane"><p>Demand</p><div class="flow"><div class="box">Application Pod</div><div class="arrow">→</div><div class="box good">ResourceClaim<span>Count, DeviceClass and optional CEL</span></div><div class="arrow">→</div><div class="box">Eligible devices</div></div></div>
       <div class="split">
         <p><strong>Device plugin</strong><br><code>nvidia.com/gpu: 1</code> consumes a unit of an advertised extended resource.</p>
         <p><strong>DRA</strong><br>A DeviceClass narrows the inventory. A claim can request one matching device with at least 10 GiB of advertised memory.</p>
       </div>
-      <p class="small"><a href="https://kubernetes.io/docs/tasks/configure-pod-container/assign-resources/allocate-devices-dra/">Allocating devices with DRA</a></p>
+      <p class="small">A DeviceClass can also back an extended-resource request in Kubernetes v1.37. <a href="https://kubernetes.io/docs/tasks/configure-pod-container/assign-resources/allocate-devices-dra/">DRA allocation</a></p>
     </div>
   </section>
 
   <section id="dra-allocation">
     <p class="chapter">Dynamic Resource Allocation</p>
     <h2>Follow a claim into the container</h2>
+    <p class="graph-question">Inventory → claim → allocation and binding → kubelet preparation and runtime injection.</p>
     <figure><div class="object-graph" data-object-graph="dra" aria-label="DRA inventory, claim ownership, device matching, node preparation and CDI injection"></div></figure>
   </section>
 
@@ -630,12 +689,12 @@ spec:
         <h3>Claim template</h3>
         <pre class="manifest-excerpt"><code>apiVersion: resource.k8s.io/v1
 kind: ResourceClaimTemplate
-metadata: {name: demo-device}
+metadata: {name: <span class="field-a">demo-device</span>}
 spec:
   spec:
     devices:
       requests:
-        - name: gpu
+        - name: <span class="field-c">gpu</span>
           exactly:
             deviceClassName: gpu.example.com
             count: 1
@@ -653,14 +712,14 @@ kind: Pod
 metadata: {name: dra-client}
 spec:
   resourceClaims:
-    - name: model-device
-      resourceClaimTemplateName: demo-device
+    - name: <span class="field-b">model-device</span>
+      resourceClaimTemplateName: <span class="field-a">demo-device</span>
   containers:
     - name: client
       resources:
         claims:
-          - name: model-device</code></pre>
-        <p>The Pod asks for a claim from the template. The container selects that claim by its Pod-local name.</p>
+          - name: <span class="field-b">model-device</span></code></pre>
+        <p><code class="field-c">gpu</code> names a device request. The Pod creates a claim from <code class="field-a">demo-device</code> and the container uses the Pod-local name <code class="field-b">model-device</code>.</p>
         <p class="small"><a href="labs/50-dra/01-claim.yaml">Complete lab manifest</a></p>
       </div>
     </div>
@@ -670,49 +729,91 @@ spec:
     <p class="chapter">Dynamic Resource Allocation</p>
     <h2>Allocate one device and explain a failure</h2>
     <div class="stack">
+      <p class="small"><a href="labs/50-dra/README.md#driver-inventory">Before starting · install and verify the mock driver</a></p>
       <pre><code>kubectl get resourceslices
 kubectl apply -f labs/50-dra/01-claim.yaml
+kubectl -n workshop wait --for=condition=Ready pod/dra-client --timeout=120s
 kubectl -n workshop get resourceclaims -o yaml
+kubectl -n workshop exec dra-client -- env | grep GPU_DEVICE_0
 kubectl apply -f labs/50-dra/02-no-match.yaml
 kubectl -n workshop describe pod dra-no-match</code></pre>
-      <div class="flow"><div class="box good"><strong>Matching claim</strong><span>Inspect status.allocation and the node assignment</span></div><div class="box wait"><strong>Unmatched capacity</strong><span>PodScheduled=False and “cannot allocate all claims”</span></div></div>
+      <div class="flow"><div class="box good"><strong>Matching claim</strong><span>Compare status.allocation, PodScheduled and GPU_DEVICE_0</span></div><div class="box wait"><strong>Unmatched capacity</strong><span>PodScheduled=False and “cannot allocate all claims”</span></div></div>
       <p>With a gang, feasibility also depends on whether enough members can satisfy their device claims together. Shared PodGroup claims use the separate <code>DRAWorkloadResourceClaims</code> feature.</p>
       <p class="small"><a href="labs/50-dra/README.md">DRA terminal lab with mock devices</a></p>
     </div>
   </section>
 
-  <section id="lws-objects">
-    <h2>LeaderWorkerSet down to the pods</h2>
-    <figure><div class="object-graph" data-object-graph="lws" aria-label="LeaderWorkerSet ordinal-mode ownership and peer discovery"></div></figure>
+  <section id="node-device-setup">
+    <p class="chapter">GPU node internals</p>
+    <h2>One allocated GPU reaches a container</h2>
+    <div class="node-stack" aria-label="Device preparation from a bound Pod and allocated claim to the node-local CDI injection">
+      <div class="node-layer">Kubernetes API</div>
+      <div class="node-component"><strong>Bound Pod + allocated ResourceClaim</strong><small>Node assignment and a device in <code>status.allocation</code></small></div>
+      <div class="node-evidence">The scheduler has already chosen the node and device.</div>
+      <div class="node-link">↓ kubelet observes the Pod assignment and reads the claim</div>
+      <div class="node-layer">Node services</div>
+      <div class="node-exchange">
+        <div class="node-component"><strong>kubelet</strong><small>Prepares the allocated claim</small></div>
+        <div class="node-link">→ <code>NodePrepareResources</code><br>← CDI device IDs<br>local gRPC socket</div>
+        <div class="node-component"><strong>DRA driver</strong><small>DaemonSet Pod · node-local plugin</small></div>
+      </div>
+      <div class="node-evidence">The DRA plugin prepares access and returns CDI names. It can publish GPU inventory as ResourceSlices.</div>
+      <div class="node-link">↓ CRI <code>CreateContainer</code> includes the CDI device IDs</div>
+      <div class="node-layer">Container runtime</div>
+      <div class="node-component"><strong>containerd or CRI-O</strong><small>Looks up the CDI spec and applies its device mappings, mounts and other container edits.</small></div>
+      <div class="node-evidence">On NVIDIA nodes the CDI configuration can be supplied by the NVIDIA Container Toolkit.</div>
+      <div class="node-link">↓ OCI container starts with the selected device access</div>
+      <div class="node-layer">Workload</div>
+      <div class="node-pod"><strong class="node-pod-label">GPU Pod</strong><div class="node-component device"><strong>Model container</strong><small>Sees GPU device nodes and applicable host driver libraries.</small></div></div>
+      <div class="node-evidence">When the claim is no longer needed on this node, kubelet calls <code>NodeUnprepareResources</code>.</div>
+    </div>
+    <p class="small node-footer">The kind lab uses a mock device. <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/">Kubernetes DRA</a> · <a href="https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/cdi-support.html">NVIDIA Container Toolkit and CDI</a></p>
   </section>
 
-  <section id="disaggregatedset-objects">
-    <h2>DisaggregatedSet down to the pods</h2>
-    <figure><div class="object-graph" data-object-graph="disagg" aria-label="DisaggregatedSet role and revision ownership with RoleScaler and Service selectors"></div></figure>
-  </section>
-
-  <section id="grove-objects">
-    <h2>Grove down to the pods</h2>
-    <figure><div class="object-graph" data-object-graph="grove" aria-label="Grove PodCliqueSet and PodClique ownership with a separate PodGang and KAI scheduling path"></div></figure>
+  <section id="node-cuda-stack">
+    <p class="chapter">GPU node internals</p>
+    <h2>What runs when CUDA launches a kernel?</h2>
+    <div class="node-stack" aria-label="A CUDA application calls the runtime and user-mode driver, which communicate with the shared kernel driver and GPU">
+      <div class="node-layer">Container<br>user space</div>
+      <div class="node-pod">
+        <strong class="node-pod-label">GPU Pod · model container</strong>
+        <div class="node-component"><strong>Inference process</strong><small>Model runtime, tensor libraries and CUDA kernels</small></div>
+        <div class="node-link">↓ CUDA Runtime API · e.g. <code>cudaMalloc</code>, <code>cudaLaunchKernel</code></div>
+        <div class="node-component"><strong>CUDA runtime · <code>libcudart.so</code></strong><small>Usually comes with the application image or framework. Static linking is also possible.</small></div>
+        <div class="node-link">↓ CUDA Driver API · an application can also call this API directly</div>
+        <div class="node-component driver"><strong>NVIDIA user-mode driver · <code>libcuda.so.1</code></strong><small>The CUDA driver library from the NVIDIA driver stack, visible inside the container.</small></div>
+      </div>
+      <div class="node-evidence"><code>libcudart</code> is an application runtime library. <code>libcuda</code> and the kernel modules are parts of the NVIDIA driver.</div>
+      <div class="node-link">↓ Linux device interfaces · e.g. <code>/dev/nvidiactl</code>, <code>/dev/nvidia0</code>, <code>/dev/nvidia-uvm</code></div>
+      <div class="node-layer">Host kernel</div>
+      <div class="node-component driver"><strong>NVIDIA kernel modules · <code>nvidia.ko</code>, <code>nvidia_uvm.ko</code></strong><small>Manage device access, memory mappings and GPU execution resources.</small></div>
+      <div class="node-evidence">Containers on the node use the same host kernel driver.</div>
+      <div class="node-link">↓ submits GPU work and manages memory</div>
+      <div class="node-layer">Hardware</div>
+      <div class="node-component device"><strong>NVIDIA GPU</strong><small>Streaming multiprocessors execute GPU kernels using device memory.</small></div>
+      <div class="node-evidence">A real CUDA kernel launch requires a GPU-equipped environment.</div>
+    </div>
+    <p class="small node-footer"><a href="https://docs.nvidia.com/deploy/cuda-compatibility/latest/why-cuda-compatibility.html">NVIDIA driver and CUDA runtime</a> · <a href="labs/50-dra/README.md#gpu-node-follow-up">Node and container checks</a></p>
   </section>
 
   <section id="hierarchy-manifests">
     <h2>Which unit does each manifest define?</h2>
-    <div class="grid3">
-      <div class="stack"><h3>LeaderWorkerSet</h3><pre class="manifest-excerpt"><code>apiVersion: leaderworkerset.x-k8s.io/v1
+    <p class="small">The pause containers show reconciliation and peer discovery. Select a hierarchy to trace it.</p>
+    <div class="grid3 hierarchy-cards">
+      <div class="stack"><h3>LeaderWorkerSet</h3><pre class="manifest-excerpt"><code><span class="manifest-api">apiVersion: leaderworkerset.x-k8s.io/v1</span>
 kind: LeaderWorkerSet
 spec:
   replicas: 2
   leaderWorkerTemplate:
-    size: 2</code></pre><p>Two groups with one leader and one worker each.</p><p class="small"><a href="labs/60-hierarchies/01-lws.yaml">LWS manifest</a></p></div>
-      <div class="stack"><h3>DisaggregatedSet</h3><pre class="manifest-excerpt"><code>apiVersion: disaggregatedset.x-k8s.io/v1
+    size: 2</code></pre><p>Two groups with one leader and one worker each.</p><p class="small"><a href="labs/60-hierarchies/01-lws.yaml">LWS manifest</a> · <a href="#lws-objects">Trace</a></p></div>
+      <div class="stack"><h3>DisaggregatedSet</h3><pre class="manifest-excerpt"><code><span class="manifest-api">apiVersion: disaggregatedset.x-k8s.io/v1</span>
 kind: DisaggregatedSet
 spec:
   slices: 1
   roles:
     - name: prefill
-    - name: decode</code></pre><p>One slice carries both named roles.</p><p class="small"><a href="labs/60-hierarchies/02-disaggregatedset.yaml">DisaggregatedSet manifest</a></p></div>
-      <div class="stack"><h3>PodCliqueSet</h3><pre class="manifest-excerpt"><code>apiVersion: grove.io/v1beta1
+    - name: decode</code></pre><p>One slice carries both named roles.</p><p class="small"><a href="labs/60-hierarchies/02-disaggregatedset.yaml">DisaggregatedSet manifest</a> · <a href="#disaggregatedset-objects">Trace</a></p></div>
+      <div class="stack"><h3>PodCliqueSet</h3><pre class="manifest-excerpt"><code><span class="manifest-api">apiVersion: grove.io/v1beta1</span>
 kind: PodCliqueSet
 spec:
   template:
@@ -722,43 +823,67 @@ spec:
           - leader
           - worker
         replicas: 1
-        minAvailable: 1</code></pre><p>Scale the leader and worker cliques as a pair.</p><p class="small"><a href="labs/60-hierarchies/03-grove.yaml">Grove manifest</a></p></div>
+        minAvailable: 1</code></pre><p>Scale the leader and worker cliques as a group. minAvailable counts group replicas.</p><p class="small"><a href="labs/60-hierarchies/03-grove.yaml">Grove manifest</a> · <a href="#grove-objects">Trace</a></p></div>
     </div>
   </section>
 
+  <section id="lws-objects">
+    <h2>LeaderWorkerSet down to the pods</h2>
+    <p class="graph-question">Who owns the worker StatefulSet? Check the Group 0 Service selector against its two Pods.</p>
+    <figure><div class="object-graph" data-object-graph="lws" aria-label="LeaderWorkerSet ordinal-mode ownership and peer discovery"></div></figure>
+  </section>
+
+  <section id="disaggregatedset-objects">
+    <h2>DisaggregatedSet down to the pods</h2>
+    <p class="graph-question">LWS v0.10.0 lab · Which Service selects each role and revision? RoleScaler shows the External variant.</p>
+    <figure><div class="object-graph" data-object-graph="disagg" aria-label="DisaggregatedSet role and revision ownership with RoleScaler and Service selectors"></div></figure>
+  </section>
+
+  <section id="grove-objects">
+    <h2>Grove down to the pods</h2>
+    <p class="graph-question">Optional live lab · Which Grove object names the gang, and which component maps it to KAI?</p>
+    <figure><div class="object-graph" data-object-graph="grove" aria-label="Grove PodCliqueSet and PodClique ownership with a separate PodGang and KAI scheduling path"></div></figure>
+  </section>
+
   <section id="diagnostics">
+    <p class="chapter">Three-minute exit check</p>
     <h2>Find the layer that is waiting</h2>
+    <p class="small">A Pod is Pending with no node assignment. Choose your first command and explain which result would change your diagnosis.</p>
     <table>
       <thead><tr><th>Observation</th><th>Inspect</th><th>Question</th></tr></thead>
       <tbody>
-        <tr><td>Missing node assignment</td><td><code>PodScheduled</code> and group events</td><td>Can the required members fit?</td></tr>
+        <tr><td>Missing node assignment</td><td><code>kubectl describe pod</code>, group events, claim allocation</td><td>Can the members and device claims fit?</td></tr>
         <tr><td>Node assigned, pod unready</td><td>Initializer logs and readiness probe</td><td>Did the runtime load the weights?</td></tr>
-        <tr><td>Direct request succeeds</td><td><code>HTTPRoute</code> and gateway conditions</td><td>Did the route attach and resolve?</td></tr>
-        <tr><td>Route works, endpoint choice surprises</td><td>InferencePool and picker signals</td><td>Which backends were eligible?</td></tr>
+        <tr><td>Direct request succeeds, gateway fails</td><td><code>HTTPRoute</code> Accepted / ResolvedRefs and Gateway Programmed</td><td>Did the route attach and resolve?</td></tr>
+        <tr><td>Route works, endpoint choice surprises</td><td>InferencePool, picker profile and per-pod cache counters</td><td>Which backends were eligible?</td></tr>
       </tbody>
     </table>
   </section>
 
   <section id="dynamo">
+    <p class="chapter">Optional · Dynamo v1.7.1 architecture</p>
     <h2>From a Dynamo graph to scheduled pods</h2>
+    <p class="graph-question">Three alternative providers. Trace one at a time. <a href="https://github.com/ai-dynamo/dynamo/blob/v1.7.1/deploy/operator/internal/controller/dgd_workload_provider.go">Versioned provider selection</a></p>
     <figure><div class="object-graph" data-object-graph="dynamo" aria-label="DynamoGraphDeployment components and conditional Grove reconciliation"></div></figure>
   </section>
 
   <section id="scaling">
+    <p class="chapter">Optional · GPU follow-up</p>
     <h2>What would KEDA scale?</h2>
     <div class="stack">
-      <div class="flow"><div class="box">Watched metric</div><div class="arrow">→</div><div class="box good">KEDA ScaledObject<span>Explicit scaleTargetRef</span></div><div class="arrow">→</div><div class="box">Role capacity<span>Ready endpoints become eligible</span></div></div>
+      <div class="flow"><div class="box">Prefill queue backlog<span>Example Prometheus signal</span></div><div class="arrow">→</div><div class="box good">KEDA + HPA<span>HPA scales from 1 to N</span></div><div class="arrow">→</div><div class="box">Prefill RoleScaler <code>/scale</code></div></div>
       <div class="split">
-        <pre><code>apiVersion: keda.sh/v1alpha1
+        <pre class="manifest-excerpt"><code>apiVersion: keda.sh/v1alpha1
 kind: ScaledObject
+metadata: {name: prefill-queue}
 spec:
   scaleTargetRef:
     apiVersion: disaggregatedset.x-k8s.io/v1
     kind: DisaggregatedSetRoleScaler
-    name: llm-serving-prefill</code></pre>
-        <p>Compare a prompt-heavy workload with a generation-heavy workload. Observe queue time, readiness, route membership and drain.</p>
+    name: inference-prefill</code></pre>
+        <div class="stack"><p>Enable <code>scaling.mode: External</code> for prefill with <code>slices: 1</code>. The DisaggregatedSet controller reconciles the desired LeaderWorkerSet replicas.</p><p class="small">Observe the RoleScaler, ready groups and eligible endpoints. During scale-down, follow endpoint drain before Pods leave.</p></div>
       </div>
-      <p class="small">GPU follow-up · <a href="https://lws.sigs.k8s.io/v0.11/docs/concepts/disaggregatedset/role-scaler/">Independent role autoscaling</a></p>
+      <p class="small"><a href="#disaggregatedset-objects">Trace the role scaler</a> · <a href="https://lws.sigs.k8s.io/v0.11/docs/concepts/disaggregatedset/role-scaler/">Independent role autoscaling</a></p>
     </div>
   </section>
 </main>
@@ -774,6 +899,7 @@ spec:
 </dialog>
 <nav aria-label="Slide navigation">
   <button type="button" id="prev" aria-label="Previous slide">←</button>
+  <output id="nav-chapter"></output>
   <output id="page" aria-live="polite"></output>
   <button type="button" id="next" aria-label="Next slide">→</button>
 </nav>
@@ -790,6 +916,22 @@ spec:
   const previous = document.getElementById('prev');
   const next = document.getElementById('next');
   const page = document.getElementById('page');
+  const chapter = document.getElementById('nav-chapter');
+  const chapterStarts = new Map([
+    ['cover', 'Start'], ['tokens', 'Serving'], ['model-parallelism', 'Parallelism'],
+    ['kserve-objects', 'Serving'], ['capacity', 'Scheduling'], ['dra-inventory', 'DRA'],
+    ['node-device-setup', 'GPU node'], ['hierarchy-manifests', 'Workload APIs'],
+    ['diagnostics', 'Diagnosis'], ['dynamo', 'Optional'],
+  ]);
+  let chapterName = '';
+  const chapters = slides.map((slide, position) => {
+    chapterName = chapterStarts.get(slide.id) ?? chapterName;
+    const folio = document.createElement('span');
+    folio.className = 'print-only print-folio';
+    folio.textContent = `${chapterName} · ${position + 1} / ${slides.length}`;
+    slide.append(folio);
+    return chapterName;
+  });
   let index = 0;
 
   function show(target, updateHash = true) {
@@ -798,6 +940,7 @@ spec:
     index = position;
     for (const [position, slide] of slides.entries()) slide.hidden = position !== index;
     page.value = `${index + 1} / ${slides.length}`;
+    chapter.value = chapters[index];
     previous.disabled = index === 0;
     next.disabled = index === slides.length - 1;
     if (updateHash) history.replaceState(null, '', `#${slides[index].id}`);
