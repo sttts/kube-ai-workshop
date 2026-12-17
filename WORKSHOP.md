@@ -90,7 +90,10 @@ Use the same placement constraint in the independent and grouped runs. The local
 | 47 | Grove down to the pods | PodCliqueSet, PodCliqueScalingGroup, PodClique, PodGangMap, PodGang and the KAI PodGroup. |
 | 48 | Find the layer that is waiting | Exit exercise with node assignment, pod readiness, route conditions and endpoint selection. |
 | 49 | From a Dynamo graph to scheduled pods | Optional Dynamo v1.7.1 comparison of Grove, component and DisaggregatedSet providers. |
-| 50 | How KEDA scales a standalone DisaggregatedSet | Optional prefill queue metric → KEDA-managed HPA → RoleScaler → ready role groups. |
+| 50 | [Which serving role needs capacity?](https://sttts.github.io/kube-ai-workshop/slides.html#scaling) | Relate prefill and decode bottlenecks to metrics. Change the queue and compute HPA’s group recommendation. |
+| 51 | Follow KEDA from the metric to the Pods | Trace the scrape, external metrics API, HPA write, RoleScaler and child workload ownership. |
+| 52 | Wire a ScaledObject to one role | Match the ScaledObject to the generated RoleScaler and set the PromQL query and target. |
+| 53 | When can new groups serve requests? | Observe desired and ready groups, identify stalled scale-up, and separate scale-down stabilization from draining. |
 
 
 Graph edges use distinct styles for ownership, references or selectors, controller actions, and request traffic. Play or step through the highlighted edges to distinguish an `ownerReferences` edge from an `HTTPRoute` reference, a Service selector, or a scheduler action. Select a resource to inspect its labeled YAML excerpt while keeping your place on the graph. Generated names reflect example snapshots; use the lab selectors for your own object names. Use the [YAML reference](YAML-REFERENCE.md) for all object excerpts and the lab files for complete manifests and commands.
@@ -111,7 +114,11 @@ Read a concrete `DynamoGraphDeployment` together with its generated Grove resour
 
 ### KEDA walkthrough
 
-Show the actual metric, the object behind `scaleTargetRef`, which role grows, when the new pods become eligible for traffic, and what happens while old pods drain. A standalone LeaderWorkerSet can expose its own group count through `/scale`. For a role owned by a DisaggregatedSet with external scaling enabled, use the generated `DisaggregatedSetRoleScaler` as the stable target across child revisions. Drive prompt-heavy and generation-heavy request mixes and observe queue time, TTFT and inter-token latency before choosing a scaling signal. This needs a dedicated environment with a tested role-aware route and metrics source. [LeaderWorkerSet autoscaling](https://lws.sigs.k8s.io/v0.11/docs/examples/leaderworkerset/autoscaling/), [DisaggregatedSet role scaling](https://lws.sigs.k8s.io/v0.11/docs/concepts/disaggregatedset/role-scaler/)
+Start with [the prefill queue example](https://sttts.github.io/kube-ai-workshop/slides.html#scaling). At 19 queued requests and a target of 8 per group, the raw HPA recommendation is 3 groups. The example uses a warm floor of 1 and a ceiling of 4. With two Pods per prefill group, 3 groups request 6 Pods. Decode keeps its own replica count. Prometheus needs the `prefill-leaders` scrape job to expose one queue series per group.
+
+Open the [object graph](https://sttts.github.io/kube-ai-workshop/slides.html#keda-objects) and the [ScaledObject YAML](YAML-REFERENCE.md#yaml-scaledobject). This walkthrough assumes KEDA, Prometheus and a serving workload with a role-aware route. For a standalone LeaderWorkerSet, the HPA can target its own `/scale`. When a DisaggregatedSet controls the child LeaderWorkerSet, enable `scaling.mode: External` with `slices: 1` and target the generated RoleScaler. The name survives child revisions. [KEDA custom resources](https://keda.sh/docs/2.19/concepts/scaling-deployments/#scaling-custom-resources) · [DisaggregatedSet role scaling](https://lws.sigs.k8s.io/v0.11/docs/concepts/disaggregatedset/role-scaler/)
+
+Compare HPA desired groups, the RoleScaler target, ready LWS groups and eligible endpoints. To slow reductions above the warm floor, set `spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown` in the ScaledObject. KEDA's `cooldownPeriod` applies to scale-to-zero. The router and application handle draining. [ScaledObject specification](https://keda.sh/docs/2.19/reference/scaledobject-spec/#horizontalpodautoscalerconfigbehavior)
 
 ### Production transfer
 

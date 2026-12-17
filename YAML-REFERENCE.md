@@ -751,7 +751,7 @@ spec:
     disaggregatedset.x-k8s.io/revision: 9726aca6
 ```
 
-## DisaggregatedSet, RoleScaler and scale target
+## DisaggregatedSet role autoscaling with KEDA
 
 <a name="yaml-disagg"></a>
 
@@ -770,40 +770,153 @@ spec:
       spec: {replicas: 1}
 ```
 
+<a name="yaml-keda-disagg"></a>
+
+### DisaggregatedSet with an externally scaled prefill role
+
+```yaml
+apiVersion: disaggregatedset.x-k8s.io/v1
+kind: DisaggregatedSet
+metadata: {name: inference, namespace: hierarchy-lab}
+spec:
+  slices: 1
+  roles:
+    - name: prefill
+      scaling: {mode: External}
+      spec:
+        leaderWorkerTemplate:
+          size: 2 # leader + worker
+          # Pod templates omitted
+    - name: decode
+      spec:
+        replicas: 1 # Static
+        # leaderWorkerTemplate omitted
+```
+
 <a name="yaml-role-scaler"></a>
 
-### Generated RoleScaler
+### Generated RoleScaler · reads and writes through /scale
 
 ```yaml
 apiVersion: disaggregatedset.x-k8s.io/v1
 kind: DisaggregatedSetRoleScaler
-metadata: {name: inference-prefill}
+metadata:
+  name: inference-prefill
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: disaggregatedset.x-k8s.io/v1, kind: DisaggregatedSet, name: inference}
 spec:
-  replicas: 2
+  replicas: 3 # desired LWS groups
+status:
+  replicas: 1 # observed LWS groups, independent of readiness
+  # The controller also reports the leader-only selector here.
 ```
 
 <a name="yaml-scaledobject"></a>
 
-### KEDA ScaledObject target
+### KEDA ScaledObject · Prometheus queue per prefill group
 
 ```yaml
 apiVersion: keda.sh/v1alpha1
 kind: ScaledObject
 metadata: {name: prefill-queue, namespace: hierarchy-lab}
 spec:
-  minReplicaCount: 1
-  maxReplicaCount: 4
   scaleTargetRef:
     apiVersion: disaggregatedset.x-k8s.io/v1
     kind: DisaggregatedSetRoleScaler
     name: inference-prefill
+  minReplicaCount: 1
+  maxReplicaCount: 4
   triggers:
     - type: prometheus
+      metricType: AverageValue
       metadata:
         serverAddress: http://prometheus.monitoring.svc:9090
-        query: sum(prefill_queue_depth)
+        query: >-
+          sum(vllm:num_requests_waiting{
+            job="prefill-leaders"
+          })
         threshold: '8'
-        # Example assumes this metric is exported.
+        ignoreNullValues: 'false'
+```
+
+<a name="yaml-keda-hpa"></a>
+
+### Generated HPA · external metric target
+
+```yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: keda-hpa-prefill-queue
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: keda.sh/v1alpha1, kind: ScaledObject, name: prefill-queue}
+spec:
+  scaleTargetRef:
+    apiVersion: disaggregatedset.x-k8s.io/v1
+    kind: DisaggregatedSetRoleScaler
+    name: inference-prefill
+  minReplicas: 1
+  maxReplicas: 4
+  metrics:
+    - type: External
+      external:
+        metric:
+          name: s0-prometheus # example generated name
+          selector:
+            matchLabels: {scaledobject.keda.sh/name: prefill-queue}
+        target:
+          type: AverageValue
+          averageValue: '8'
+```
+
+<a name="yaml-keda-metrics-api"></a>
+
+### KEDA aggregated metrics API registration
+
+```yaml
+apiVersion: apiregistration.k8s.io/v1
+kind: APIService
+metadata: {name: v1beta1.external.metrics.k8s.io}
+spec:
+  group: external.metrics.k8s.io
+  version: v1beta1
+  service:
+    name: keda-metrics-apiserver
+    namespace: keda
+```
+
+<a name="yaml-keda-operator"></a>
+
+### KEDA operator Deployment · metrics gRPC server
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: keda-operator, namespace: keda}
+spec:
+  template:
+    spec:
+      containers:
+        - name: keda-operator
+          image: ghcr.io/kedacore/keda:2.19.0
+          # The operator serves scaler metrics over gRPC.
+```
+
+<a name="yaml-keda-prometheus-service"></a>
+
+### Example Prometheus Service used by the trigger
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata: {name: prometheus, namespace: monitoring}
+spec:
+  selector: {app: prometheus}
+  ports:
+    - {name: http, port: 9090, targetPort: 9090}
+  # A separate Prometheus scrape job discovers the prefill leaders.
 ```
 
 ## Grove workload objects

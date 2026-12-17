@@ -235,6 +235,29 @@
   .launch-source span { display: block; font-size: 1.13cqw; line-height: 1.23; }
   .apply-boundary { display: grid; grid-template-columns: 1fr auto 1fr; gap: .65cqw; align-items: center; padding-bottom: .65cqw; border-bottom: 1px solid #536e81; }
   .apply-boundary p { font-size: 1.28cqw; line-height: 1.23; }
+  .keda-roles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.25cqw; }
+  .keda-roles h3 { margin-bottom: .45cqw; }
+  .keda-roles p { font-size: 1.53cqw; }
+  .keda-calculator { display: grid; gap: .75cqw; padding: 1.15cqw 1.35cqw; border: 1px solid #536e81; background: #14232f; }
+  .keda-calculator label { display: flex; align-items: center; gap: 1cqw; font-size: 1.34cqw; }
+  .keda-calculator input { width: 23cqw; margin: 0; accent-color: #69e1ca; }
+  .keda-calculator .flow > .box { padding: .68cqw 1.05cqw; }
+  .keda-calculator output { font-weight: 720; font-variant-numeric: tabular-nums; }
+  .keda-yaml { display: grid; grid-template-columns: 1fr 1.1fr; gap: 1.55cqw; align-items: start; }
+  .keda-yaml > div { min-width: 0; }
+  .keda-yaml h3 { font-size: 1.8cqw; margin-bottom: .55cqw; }
+  .keda-yaml pre { font-size: 1.2cqw; line-height: 1.3; padding: .8cqw; }
+  .keda-yaml .small { font-size: 1.23cqw; margin-top: .55cqw; }
+  .keda-capacity { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: stretch; gap: .66cqw; }
+  .keda-capacity .arrow { align-self: center; }
+  .keda-capacity .box { padding: .83cqw; }
+  .keda-capacity h3 { font-size: 1.6cqw; margin-bottom: .5cqw; }
+  .keda-groups { display: grid; grid-template-columns: repeat(3, 1fr); gap: .33cqw; margin-top: .7cqw; }
+  .keda-groups span { margin-top: 0; text-align: center; border: 1px solid #69e1ca; padding: .42cqw .15cqw; background: #183a39; font-size: 1.03cqw; }
+  .keda-groups .keda-loading { color: #ffcd7d; border: 1px dashed #ffcd7d; background: #3c3028; }
+  .keda-groups .keda-absent { color: #b7c8d3; border: 1px dashed #688292; background: #101c27; }
+  .keda-footer { margin-top: .75cqw; }
+  #keda-capacity pre { padding: .82cqw; font-size: 1.24cqw; }
   .flow { display: flex; align-items: center; gap: .75cqw; }
   .flow > .box { flex: 1; }
   .arrow { color: #69e1ca; font-size: 2.5cqw; line-height: 1; flex: none; }
@@ -2136,22 +2159,125 @@ spec:
   </section>
 
   <section id="scaling" hidden>
-    <p class="chapter">Optional · GPU follow-up</p>
-    <h2>How KEDA scales a standalone DisaggregatedSet</h2>
+    <p class="chapter">Optional · KEDA</p>
+    <h2>Which serving role needs capacity?</h2>
     <div class="stack">
-      <div class="flow"><div class="box">Prefill queue backlog<span>Example Prometheus signal</span></div><div class="arrow">→</div><div class="box good">KEDA + HPA<span>HPA scales from 1 to N</span></div><div class="arrow">→</div><div class="box">Prefill RoleScaler <code>/scale</code></div></div>
-      <div class="split">
-        <pre class="manifest-excerpt"><code>apiVersion: keda.sh/v1alpha1
+      <div class="keda-roles">
+        <article class="box wait">
+          <h3>Prefill · prompts waiting</h3>
+          <p>Watch the queue and TTFT. Add prefill groups when prompt processing falls behind.</p>
+        </article>
+        <article class="box">
+          <h3>Decode · active sequences</h3>
+          <p>Watch KV-cache utilization and time between tokens. Size decode capacity for concurrent generations.</p>
+        </article>
+      </div>
+      <figure class="keda-calculator" aria-label="Example HPA calculation for prefill replica groups">
+        <h3>Example · one prefill queue signal</h3>
+        <label class="screen-only" for="keda-queue-depth">Change the total waiting requests
+          <input id="keda-queue-depth" type="range" min="0" max="48" value="19">
+        </label>
+        <div class="flow">
+          <div class="box"><strong><output for="keda-queue-depth" data-keda-pending>19</output> waiting</strong><span>Sum across prefill leaders</span></div>
+          <div class="arrow" aria-hidden="true">÷</div>
+          <div class="box"><strong>8 per group</strong><span><code>AverageValue</code> target</span></div>
+          <div class="arrow" aria-hidden="true">→</div>
+          <div class="box good"><strong><output for="keda-queue-depth" data-keda-groups>3 groups</output></strong><span><output for="keda-queue-depth" data-keda-pods>6</output> Pods at 2 Pods per group</span></div>
+        </div>
+        <figcaption class="small">Round up and clamp to 1–4 groups. Tolerance, stabilization and rate policies can limit the HPA’s next change.</figcaption>
+      </figure>
+      <p class="small"><a href="https://docs.vllm.ai/en/v0.31.0/usage/metrics/">vLLM metrics</a> · <a href="https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/#algorithm-details">HPA algorithm</a></p>
+    </div>
+  </section>
+
+  <section id="keda-objects" hidden>
+    <h2>Follow KEDA from the metric to the Pods</h2>
+    <p class="graph-question">KEDA provides the external metric and manages the HPA. The HPA writes the desired group count to the role’s <code>/scale</code>.</p>
+    <figure><div class="object-graph" data-object-graph="keda" aria-label="Prometheus and the KEDA metrics API feed the HPA, which writes the DisaggregatedSet RoleScaler. The DisaggregatedSet controller adjusts the child LeaderWorkerSet, whose StatefulSets own Pods."></div></figure>
+  </section>
+
+  <section id="keda-yaml" hidden>
+    <h2>Wire a ScaledObject to one role</h2>
+    <div class="keda-yaml">
+      <div>
+        <h3>DisaggregatedSet · opt prefill in</h3>
+        <pre><code>apiVersion: disaggregatedset.x-k8s.io/v1
+kind: DisaggregatedSet
+metadata: {name: <span class="field-a">inference</span>, namespace: hierarchy-lab}
+spec:
+  slices: 1
+  roles:
+    - name: <span class="field-a">prefill</span>
+      scaling: {mode: <span class="field-b">External</span>}
+      spec:
+        leaderWorkerTemplate:
+          size: 2 # leader + worker
+          # Pod templates omitted
+    - name: decode
+      spec:
+        replicas: 1 # Static
+        # leaderWorkerTemplate omitted</code></pre>
+        <p class="small">The controller creates <code class="field-a">inference-prefill</code>. Its name stays stable across child LWS revisions. Decode keeps its own group count.</p>
+      </div>
+      <div>
+        <h3>ScaledObject · choose signal and target</h3>
+        <pre><code>apiVersion: keda.sh/v1alpha1
 kind: ScaledObject
-metadata: {name: prefill-queue}
+metadata: {name: prefill-queue, namespace: hierarchy-lab}
 spec:
   scaleTargetRef:
     apiVersion: disaggregatedset.x-k8s.io/v1
     kind: DisaggregatedSetRoleScaler
-    name: inference-prefill</code></pre>
-        <div class="stack"><p>Set <code>spec.slices: 1</code> and the prefill role’s <code>spec.roles[].scaling.mode: External</code>. The DisaggregatedSet controller reconciles the desired LeaderWorkerSet replicas.</p><p class="small">Observe the RoleScaler, ready groups and eligible endpoints. During scale-down, follow endpoint drain before Pods leave.</p></div>
+    name: <span class="field-a">inference-prefill</span>
+  minReplicaCount: 1
+  maxReplicaCount: 4
+  triggers:
+    - type: prometheus
+      metricType: <span class="field-c">AverageValue</span>
+      metadata:
+        serverAddress: http://prometheus.monitoring.svc:9090
+        query: &gt;-
+          sum(vllm:num_requests_waiting{
+            job="prefill-leaders"
+          })
+        threshold: <span class="field-c">'8'</span>
+        ignoreNullValues: 'false'</code></pre>
+        <p class="small">Configure the scrape job to collect one queue series per prefill group.</p>
       </div>
-      <p class="small"><a href="#disaggregatedset-objects">Trace the role scaler</a> · <a href="https://lws.sigs.k8s.io/v0.11/docs/concepts/disaggregatedset/role-scaler/">Independent role autoscaling</a></p>
+    </div>
+    <p class="small keda-footer"><a href="https://github.com/sttts/kube-ai-workshop/blob/main/YAML-REFERENCE.md#yaml-scaledobject">Complete ScaledObject</a> · <a href="https://keda.sh/docs/2.19/scalers/prometheus/">Prometheus trigger fields</a> · <a href="https://lws.sigs.k8s.io/v0.11/docs/concepts/disaggregatedset/role-scaler/">RoleScaler API</a></p>
+  </section>
+
+  <section id="keda-capacity" hidden>
+    <h2>When can new groups serve requests?</h2>
+    <div class="stack">
+      <figure class="keda-capacity" aria-label="Illustrative scale-up from one serving group to three. HPA raises desired; two groups load their models; all three become eligible for routing.">
+        <div class="box">
+          <h3>Queue grows</h3>
+          <code>desired 1 · ready 1</code>
+          <div class="keda-groups"><span>Serving</span><span class="keda-absent">—</span><span class="keda-absent">—</span></div>
+        </div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="box wait">
+          <h3>HPA writes 3</h3>
+          <code>desired 3 · ready 1</code>
+          <div class="keda-groups"><span>Serving</span><span class="keda-loading">Loading</span><span class="keda-loading">Loading</span></div>
+        </div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="box good">
+          <h3>Groups are eligible</h3>
+          <code>desired 3 · ready 3</code>
+          <div class="keda-groups"><span>Serving</span><span>Serving</span><span>Serving</span></div>
+        </div>
+      </figure>
+      <pre><code>kubectl -n hierarchy-lab describe hpa keda-hpa-prefill-queue
+kubectl -n hierarchy-lab get disaggregatedsetrolescaler inference-prefill -o yaml
+kubectl -n hierarchy-lab get lws,pods -l disaggregatedset.x-k8s.io/role=prefill</code></pre>
+      <div class="keda-roles">
+        <p class="small"><strong>Scale-up.</strong> Check the HPA metric, the RoleScaler target, scheduler events, model readiness and routing eligibility in that order.</p>
+        <p class="small"><strong>Scale-down.</strong> Use HPA stabilization above the warm floor of one group. Route new work away and let the application drain in-flight work before termination.</p>
+      </div>
+      <p class="small"><a href="https://github.com/sttts/kube-ai-workshop/blob/main/WORKSHOP.md#keda-walkthrough">Walkthrough and prerequisites</a> · <a href="https://keda.sh/docs/2.19/reference/scaledobject-spec/#horizontalpodautoscalerconfigbehavior">HPA scale-down behavior in KEDA</a></p>
     </div>
   </section>
 </main>
@@ -2184,7 +2310,7 @@ spec:
     ['model-parallelism', 'Parallelism'], ['cache', 'Inference'], ['vllm-command', 'Parallelism'], ['serving-section', 'KServe'], ['routing-section', 'Routing'],
     ['gang-scheduling', 'Scheduling'], ['dra-section', 'DRA'],
     ['node-device-setup', 'GPU node'], ['workload-section', 'Workload APIs'],
-    ['diagnostics', 'Diagnosis'], ['dynamo', 'Optional'],
+    ['diagnostics', 'Diagnosis'], ['dynamo', 'Optional'], ['scaling', 'KEDA'],
   ]);
   let chapterName = '';
   const chapters = slides.map((slide, position) => {
@@ -2256,13 +2382,13 @@ spec:
   });
   showHash();
 </script>
-<script defer src="slide-interactions.js?v=pd-batch-2"></script>
-<script defer src="object-graphs.js?v=review"></script>
-<script defer src="object-yaml.js?v=review"></script>
+<script defer src="slide-interactions.js?v=keda"></script>
+<script defer src="object-graphs.js?v=keda"></script>
+<script defer src="object-yaml.js?v=keda"></script>
 <script>
   document.addEventListener('DOMContentLoaded', () => {
     const demos = ['mountObjectGraphs', 'mountYamlInspector', 'mountTokenDemo',
-      'mountBatchingDemo', 'mountDisaggregationDemo', 'mountPrefixDemo', 'mountGangDemo'];
+      'mountBatchingDemo', 'mountDisaggregationDemo', 'mountPrefixDemo', 'mountGangDemo', 'mountKedaCalculator'];
     for (const name of demos) {
       const mount = window[name];
       if (typeof mount !== 'function') continue;

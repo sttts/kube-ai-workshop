@@ -290,3 +290,19 @@ function mountGangDemo() {
   reset.addEventListener('click', () => { blocked = true; place(); });
   place();
 }
+
+function mountKedaCalculator() {
+  const slide = document.getElementById('scaling');
+  const queueDepth = slide.querySelector('#keda-queue-depth');
+  const pendingRequests = slide.querySelector('[data-keda-pending]');
+  const desiredGroups = slide.querySelector('[data-keda-groups]');
+  const desiredPods = slide.querySelector('[data-keda-pods]');
+
+  queueDepth.addEventListener('input', () => {
+    const pending = queueDepth.valueAsNumber;
+    const groups = Math.min(4, Math.max(1, Math.ceil(pending / 8)));
+    pendingRequests.value = pending;
+    desiredGroups.value = `${groups} ${groups === 1 ? 'group' : 'groups'}`;
+    desiredPods.value = groups * 2;
+  });
+}
