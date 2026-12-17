@@ -532,8 +532,8 @@ spec:
               - cel:
                   expression: &gt;-
                     device.capacity['gpu.example.com']
-                    .memory.compareTo(quantity('10Gi'))
-                    &gt;= 0</code></pre>
+                    .memory.compareTo(
+                    quantity('10Gi')) &gt;= 0</code></pre>
       </div>
       <div class="stack">
         <h3>Pod and container references</h3>
