@@ -335,6 +335,7 @@ function edgeKey(from, to) {
 
 const graphWidth = 1120;
 const graphHeight = 480;
+const graphBackground = '#101c27';
 const nodeHeight = 54;
 const defaultNodeWidth = 172;
 
@@ -384,7 +385,8 @@ function findLabelPosition(origin, width, obstacles) {
 function drawGraph(canvas, definition, activeEdges, reverse) {
   const context = canvas.getContext('2d');
   context.setTransform(2, 0, 0, 2, 0, 0);
-  context.clearRect(0, 0, graphWidth, graphHeight);
+  context.fillStyle = graphBackground;
+  context.fillRect(0, 0, graphWidth, graphHeight);
   const labels = [];
   const activePaths = [];
   for (const [from, to, type, text, bends = [], label] of definition.edges) {
@@ -433,7 +435,7 @@ function drawGraph(canvas, definition, activeEdges, reverse) {
       context.stroke();
     }
     context.globalAlpha = 1;
-    context.fillStyle = '#101c27';
+    context.fillStyle = graphBackground;
     context.fillRect(x - width / 2, y - 9, width, 18);
     context.globalAlpha = alpha;
     context.fillStyle = color;
@@ -534,8 +536,14 @@ function mountGraphTrace(graph, canvas, definition, nodes) {
     setTrace([...draTrace, ['Keep the pod pending', 'No advertised device has 1 TiB. The scheduler cannot allocate the claim, so node binding and CDI injection wait.', ['claim>class', 'class>slice', 'pod>claim']]], 2);
   });
   slide.addEventListener('slidepause', stopTrail);
-  window.addEventListener('beforeprint', () => drawGraph(canvas, definition));
-  window.addEventListener('afterprint', () => drawGraph(canvas, definition, activeEdges, backwards));
+  window.addEventListener('beforeprint', () => {
+    graph.dataset.tracing = 'false';
+    drawGraph(canvas, definition);
+  });
+  window.addEventListener('afterprint', () => {
+    graph.dataset.tracing = String(Boolean(activeEdges));
+    drawGraph(canvas, definition, activeEdges, backwards);
+  });
 }
 
 function mountObjectGraphs() {
