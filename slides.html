@@ -200,16 +200,35 @@
   .disagg-match { display: grid; grid-template-columns: minmax(0, .86fr) minmax(0, 1fr); gap: 1.5cqw; margin-top: 1cqw; }
   .disagg-match h3 { margin-bottom: .42cqw; font-size: 1.65cqw; }
   .disagg-match pre { padding: .68cqw .85cqw; font-size: 1.17cqw; line-height: 1.26; }
-  .disagg-match-pool pre { border-color: #a9cbff; }
-  .disagg-match-lanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75cqw; }
-  .disagg-match-lane { display: grid; gap: .44cqw; --role-color: #69e1ca; }
-  .disagg-match-lane:first-child { --role-color: #ffcd7d; }
-  .disagg-match-edge { text-align: center; color: #a9cbff; font-size: 1.24cqw; line-height: 1.3; }
-  .disagg-match-edge span { font-size: 1.55cqw; }
-  .disagg-match-pod, .disagg-match-filter { display: grid; gap: .22cqw; border: 1px solid var(--role-color); padding: .48cqw .65cqw; background: #19313e; }
-  .disagg-match-pod strong, .disagg-match-filter strong { font-size: 1.48cqw; }
-  .disagg-match-pod code, .disagg-match-filter code { color: var(--role-color); font-size: 1.29cqw; }
+  .disagg-match-pod { display: grid; gap: .22cqw; border: 1px solid var(--role-color); padding: .48cqw .65cqw; background: #19313e; }
+  .disagg-match-pod strong { font-size: 1.48cqw; }
+  .disagg-match-pod code { color: var(--role-color); font-size: 1.29cqw; }
   .disagg-match-note { margin-top: .63cqw; }
+  .ds-workers { display: grid; align-content: start; gap: .85cqw; }
+  .ds-worker-row { display: grid; grid-template-columns: 6.7cqw minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: .5cqw; }
+  .ds-role-label { align-self: center; font-size: 1.28cqw; font-weight: 720; }
+  .ds-worker-row:first-of-type { --role-color: #ffcd7d; }
+  .ds-worker-row:nth-of-type(2) { --role-color: #69e1ca; }
+  .ds-worker-peer { display: grid; gap: .17cqw; padding: .48cqw .65cqw; border: 1px dashed #688292; color: #c1d9e3; font-size: 1.22cqw; }
+  .ds-worker-peer strong, .ds-worker-row .disagg-match-pod strong { font-size: 1.29cqw; }
+  .ds-worker-row .disagg-match-pod code { font-size: 1.19cqw; }
+  .ds-compatibility { display: grid; grid-template-columns: 1.12fr .88fr; gap: 1.25cqw; margin-top: 1.1cqw; }
+  .ds-pairs { display: grid; gap: .8cqw; align-content: start; }
+  .ds-pairs .flow-label { min-width: 6.5cqw; max-width: 6.5cqw; }
+  .ds-compatibility .box { font-size: 1.63cqw; padding: .75cqw; }
+  .ds-compatibility .box span { font-size: 1.29cqw; }
+  .ds-update { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr); gap: 1.5cqw; align-items: start; margin-top: .9cqw; }
+  .ds-update h3 { font-size: 1.7cqw; margin-bottom: .48cqw; }
+  .ds-update pre { font-size: 1.18cqw; line-height: 1.28; padding: .75cqw; }
+  .ds-steps caption { text-align: left; font-size: 1.26cqw; margin-bottom: .45cqw; color: #c1d9e3; }
+  .ds-steps th, .ds-steps td { font-size: 1.25cqw; padding: .54cqw .55cqw; }
+  .ds-steps td { font-variant-numeric: tabular-nums; }
+  .ds-steps [data-active="true"] { background: #183a39; }
+  .ds-update .demo-controls { margin-top: .65cqw; }
+  .ds-update .demo-status { display: block; margin-top: .45cqw; font-size: 1.23cqw; }
+  .ds-chosen { margin-top: .75cqw; font-size: 1.48cqw; padding: .64cqw; }
+  .ds-chosen span { font-size: 1.2cqw; }
+  .ds-gating .small { font-size: 1.25cqw; }
   .epp-score-example { margin-top: 1.25cqw; }
   .epp-score-example caption { margin-bottom: .35cqw; text-align: left; font-size: 1.57cqw; font-weight: 700; }
   .epp-score-example :is(th, td) { font-size: 1.4cqw; padding-block: .53cqw; font-variant-numeric: tabular-nums; }
@@ -606,6 +625,8 @@
   .section-divider-layout h2 {
     font-size: 6.7cqw; margin-bottom: 1.65cqw; text-wrap: balance;
   }
+  #disaggset-section h2 { font-size: 5.65cqw; }
+  #disaggset-section .section-step { grid-template-columns: 1fr; gap: .24cqw; }
   .section-divider-layout p { font-size: 2.45cqw; color: #d3e0e5; }
   .section-diagram {
     display: grid; gap: .75cqw; padding: 1.5cqw;
@@ -680,6 +701,7 @@
     .screen-only, .object-graph .graph-trail, .yaml-inspector { display: none !important; }
     .print-only { display: block; }
     .print-only.stack { display: grid; }
+    .ds-steps [data-active="true"] { background: transparent; }
     .token-demo .layer-grid .kv-column::before { transform: scaleY(1); animation: none !important; }
     .decode-grid .kv-column[data-state='active'] { border-color: #688292; }
     .pd-card .kv-column::before { transform: scaleY(1); animation: none !important; }
@@ -786,7 +808,7 @@
           </tr>
           <tr>
             <td data-slide-number></td>
-            <td><a href="#disaggregatedset-objects">DisaggregatedSet</a><span class="agenda-checkpoint">Follow the prefill and decode role hierarchies.</span></td>
+            <td><a href="#disaggset-section">DisaggregatedSet</a><span class="agenda-checkpoint">Follow the prefill and decode role hierarchies.</span></td>
             <td><a class="lab-link agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/60-hierarchies/README.md#disaggregatedset" target="_blank" rel="noopener" aria-label="Open the DisaggregatedSet lab" title="Open the DisaggregatedSet lab"></a></td>
           </tr>
           <tr>
@@ -1905,68 +1927,170 @@ kind: EndpointPickerConfig
     </table>
   </section>
 
+  <section id="disaggset-section" hidden>
+    <div class="section-divider-layout">
+      <div>
+        <h2>DisaggregatedSet</h2>
+        <p>How do prefill and decode scale as separate roles and still serve one request during an update?</p>
+      </div>
+      <figure class="section-diagram" aria-label="The workload controller coordinates the prefill and decode groups. The router pairs serving leaders within one revision.">
+        <div class="section-step"><strong>DisaggregatedSet</strong><span>Versions the role templates together</span></div>
+        <div class="section-step-arrow" aria-hidden="true">↓ <span>Rolls both roles</span></div>
+        <div class="section-step"><strong>Prefill + Decode</strong><span>LeaderWorkerSets per revision</span></div>
+        <div class="section-step-arrow" aria-hidden="true">↓ <span>Selects serving leaders</span></div>
+        <div class="section-step"><strong>InferencePool + EPP</strong><span>Keeps each request on one revision</span></div>
+      </figure>
+    </div>
+  </section>
+
   <section id="disaggset-role-matching" hidden>
-    <h2>How EPP finds prefill and decode Pods</h2>
-    <p class="small">A serving example with one LeaderWorkerSet per role, slice and revision. Each role has one serving Pod here.</p>
+    <h2>Which Pods are inference endpoints?</h2>
+    <p class="small">Prefill and decode each have an LWS per slice and revision. In this example, only the leader in each group serves HTTP.</p>
     <div class="disagg-match">
       <div>
-        <h3>DisaggregatedSet · label the Pod templates</h3>
-        <pre><code>apiVersion: disaggregatedset.x-k8s.io/v1
-kind: DisaggregatedSet
-metadata: {name: <span class="blue">qwen-pd</span>}
-spec:
-  slices: 1
-  roles:
-  - name: <span class="gold">prefill</span>
-    spec:
-      replicas: 1
-      leaderWorkerTemplate:
-        size: 1
-        workerTemplate:
-          metadata:
-            labels: {<span class="gold">llm-d.ai/role: prefill</span>}
-          # Pod spec omitted
-  - name: <span class="accent">decode</span>
-    spec:
-      replicas: 1
-      leaderWorkerTemplate:
-        size: 1
-        workerTemplate:
-          metadata:
-            labels: {<span class="accent">llm-d.ai/role: decode</span>}
-          # Pod spec omitted</code></pre>
-      </div>
-      <figure aria-label="An InferencePool matches both Pods by DisaggregatedSet name. EPP filters the candidates by their llm-d role labels.">
-        <div class="disagg-match-pool">
-          <h3>InferencePool · discover both roles</h3>
-          <pre><code>apiVersion: inference.networking.k8s.io/v1
+        <h3>InferencePool · discover serving leaders</h3>
+        <pre><code>apiVersion: inference.networking.k8s.io/v1
 kind: InferencePool
 metadata: {name: qwen-pd}
 spec:
   selector:
     matchLabels:
       <span class="blue">disaggregatedset.x-k8s.io/name: qwen-pd</span>
-  # Ports and picker reference omitted</code></pre>
+      <span class="gold">leaderworkerset.sigs.k8s.io/worker-index: '0'</span>
+  targetPorts: [{number: 8000}]
+  endpointPickerRef:
+    name: qwen-pd-epp
+    port: {number: 9002}</code></pre>
+        <p class="small disagg-match-note">The selector spans both roles and all live revisions. Matching Pods need to meet the gateway’s readiness checks.</p>
+        <p class="small disagg-match-note">The LWS stamps the worker index. DS stamps the name, slice and revision.</p>
+      </div>
+      <figure class="ds-workers" aria-label="Each role has a leader and one worker. Only leaders join the InferencePool. EPP separates the leaders by role.">
+        <h3>One replica group per role shown</h3>
+        <div class="ds-worker-row">
+          <div class="ds-role-label gold">Prefill LWS</div>
+          <div class="disagg-match-pod"><strong>Leader Pod · index 0</strong><code>llm-d.ai/role: prefill</code></div>
+          <div class="ds-worker-peer"><strong>Worker Pod · index 1</strong><span>Peer rank via headless DNS</span></div>
         </div>
-        <div class="disagg-match-lanes">
-          <div class="disagg-match-lane">
-            <div class="disagg-match-edge"><span aria-hidden="true">↓</span> pool selector matches</div>
-            <div class="disagg-match-pod"><strong>Prefill Pod</strong><code>llm-d.ai/role: prefill</code></div>
-            <div class="disagg-match-edge"><span aria-hidden="true">↓</span> stays eligible in</div>
-            <div class="disagg-match-filter"><strong>EPP <code>prefill</code> profile</strong><code>prefill-filter</code></div>
-          </div>
-          <div class="disagg-match-lane">
-            <div class="disagg-match-edge"><span aria-hidden="true">↓</span> pool selector matches</div>
-            <div class="disagg-match-pod"><strong>Decode Pod</strong><code>llm-d.ai/role: decode</code></div>
-            <div class="disagg-match-edge"><span aria-hidden="true">↓</span> stays eligible in</div>
-            <div class="disagg-match-filter"><strong>EPP <code>decode</code> profile</strong><code>decode-filter</code></div>
-          </div>
+        <div class="ds-worker-row">
+          <div class="ds-role-label accent">Decode LWS</div>
+          <div class="disagg-match-pod"><strong>Leader Pod · index 0</strong><code>llm-d.ai/role: decode</code></div>
+          <div class="ds-worker-peer"><strong>Worker Pod · index 1</strong><span>Peer rank via headless DNS</span></div>
         </div>
-        <p class="small disagg-match-note">The name selector includes both roles and all live revisions. Use KV-compatible revisions or separate pools during rollout.</p>
-        <p class="small disagg-match-note">EPP selects decode first. On a split request, the routing sidecar sends prefill first and decode consumes its KV. Fallback must preserve the role.</p>
+        <p class="small">Each role’s <code>leaderTemplate</code> adds its <code>llm-d.ai/role</code> label. The EPP role filters split the selected leaders into prefill and decode candidates.</p>
+        <p class="small">On a split request, the routing sidecar sends prefill first. The decode side consumes the transferred KV.</p>
       </figure>
     </div>
-    <p class="small disagg-match-note"><a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/60-hierarchies/README.md#disaggregatedset">Inspect role and revision labels on kind</a> · Pause containers · <a href="#disaggregatedset-objects">Object graph</a> · <a href="https://github.com/llm-d/llm-d-router/blob/v0.10.0/deploy/config/pd-epp-config.yaml">P/D picker config</a></p>
+    <p class="small disagg-match-note"><a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/60-hierarchies/README.md#disaggregatedset">Inspect the labels on kind</a> · Pause containers · <a href="#disaggregatedset-objects">Object graph</a> · <a href="https://github.com/sttts/kube-ai-workshop/blob/main/YAML-REFERENCE.md#yaml-ds-leader-template">Pod template excerpt</a></p>
+  </section>
+
+  <section id="disaggset-why-coherence" hidden>
+    <h2>Why roll prefill and decode together?</h2>
+    <p class="small">A split request passes a KV cache between engines. Engine, model or connector changes can make the old and new formats incompatible.</p>
+    <div class="ds-compatibility">
+      <figure class="ds-pairs" aria-label="Same-revision pairs are eligible. Cross-revision pairs are excluded.">
+        <div class="flow">
+          <div class="box good">Prefill A<span>Old engine and KV format</span></div>
+          <div class="flow-label">KV →</div>
+          <div class="box good">Decode A<span>Can consume revision A KV</span></div>
+        </div>
+        <div class="flow">
+          <div class="box wait">Prefill A<span>Old engine and KV format</span></div>
+          <div class="flow-label">✕<br>KV may be incompatible</div>
+          <div class="box wait">Decode B<span>New engine or connector</span></div>
+        </div>
+        <div class="flow">
+          <div class="box good">Prefill B<span>New engine and KV format</span></div>
+          <div class="flow-label">KV →</div>
+          <div class="box good">Decode B<span>Can consume revision B KV</span></div>
+        </div>
+      </figure>
+      <div class="stack">
+        <div class="box wait"><strong>Independent rollout</strong><span>Decode B may be Ready while every prefill is still on A. Retiring Decode A can leave zero compatible pairs.</span></div>
+        <div class="box"><strong>One DisaggregatedSet revision</strong><span>A shared revision marks the role templates that move together. The controller coordinates how many groups to add or retire per role.</span></div>
+        <div class="box"><strong>One revision per request</strong><span>The picker keeps both phases on the selected revision while A and B coexist.</span></div>
+      </div>
+    </div>
+    <p class="small disagg-match-note"><a href="https://github.com/kubernetes-sigs/lws/blob/v0.10.0/keps/766-DisaggregatedSet/README.md">DisaggregatedSet design</a> · <a href="#disaggset-revision-gating">See how the picker gates revisions</a></p>
+  </section>
+
+  <section id="disaggset-coherent-updates" hidden>
+    <h2>Advance roles in proportion</h2>
+    <p class="small">LWS v0.10.0 · One slice targets <strong>2 prefill and 4 decode groups</strong>. One group is one full LWS replica.</p>
+    <div class="ds-update">
+      <div>
+        <table class="ds-steps">
+          <caption>Illustrative checkpoints · counts are prefill / decode groups</caption>
+          <thead><tr><th>Step</th><th>A desired</th><th>B desired</th><th>B Ready</th></tr></thead>
+          <tbody>
+            <tr data-ds-stage><th scope="row">A serves</th><td>2 / 4</td><td>0 / 0</td><td>0 / 0</td></tr>
+            <tr data-ds-stage><th scope="row">Start B</th><td>2 / 4</td><td>1 / 2</td><td>0 / 2</td></tr>
+            <tr data-ds-stage><th scope="row">B batch Ready</th><td>2 / 4</td><td>1 / 2</td><td>1 / 2</td></tr>
+            <tr data-ds-stage><th scope="row">Release half of A</th><td>1 / 2</td><td>1 / 2</td><td>1 / 2</td></tr>
+            <tr data-ds-stage><th scope="row">Finish B</th><td>0 / 0</td><td>2 / 4</td><td>2 / 4</td></tr>
+          </tbody>
+        </table>
+        <div class="demo-controls screen-only"></div>
+        <output class="demo-status screen-only" aria-live="polite">Step through the change from revision A to B.</output>
+      </div>
+      <div>
+        <h3>Per-role rollout budgets</h3>
+        <pre><code>apiVersion: disaggregatedset.x-k8s.io/v1
+kind: DisaggregatedSet
+metadata: {name: qwen-pd}
+spec:
+  roles:
+    - name: prefill
+      spec:
+        replicas: 2
+        rolloutStrategy:
+          rollingUpdateConfiguration:
+            <span class="gold">maxSurge: 1</span>
+            <span class="accent">maxUnavailable: 0</span>
+        # leaderWorkerTemplate omitted
+    # Decode: replicas 4, surge 2, unavailable 0.</code></pre>
+        <p class="small disagg-match-note">One new prefill and two new decode groups each add 50% of their role’s target. The controller waits for the current B batch to be Ready before the next step.</p>
+      </div>
+    </div>
+    <p class="small disagg-match-note">Starting B needs room for three extra groups. With two Pods per group, that is six extra Pods before A can shrink. <a href="https://github.com/kubernetes-sigs/lws/blob/v0.10.0/pkg/controllers/disaggregatedset/executor.go">Pinned rollout controller</a></p>
+  </section>
+
+  <section id="disaggset-revision-gating" hidden>
+    <h2>Route each request within one revision</h2>
+    <p class="small">One shared InferencePool and EPP · the screener chooses a revision before the prefill and decode profiles run.</p>
+    <div class="ds-update ds-gating">
+      <div>
+        <table class="ds-steps">
+          <caption>New requests · <code>max-role</code> weights by Ready endpoints</caption>
+          <thead><tr><th>Ready leaders</th><th>A</th><th>B</th><th>Traffic A / B</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">While prefill B loads</th><td>2P / 4D</td><td class="gold">0P / 2D</td><td>100% / 0%</td></tr>
+            <tr><th scope="row">After half of A retires</th><td>1P / 2D</td><td>1P / 2D</td><td class="accent">50% / 50%</td></tr>
+          </tbody>
+        </table>
+        <div class="box ds-chosen good"><strong>Request assigned B</strong><span>Eligible pair: Prefill B → Decode B. Role filters and scorers operate on B’s candidates.</span></div>
+        <p class="small disagg-match-note">Each revision needs a Ready leader in every required role. Decode is the most numerous role in the second row, so its counts set the probabilities.</p>
+        <p class="small disagg-match-note">The screener watches the same leaders as the pool. Peer workers would inflate its Ready counts.</p>
+      </div>
+      <div>
+        <h3>llm-d v0.10.0 · top-level plugin</h3>
+        <pre><code>apiVersion: llm-d.ai/v1alpha1
+kind: EndpointPickerConfig
+plugins:
+  - type: disaggregatedset-rollout-screener
+    name: rollout-screener
+    parameters:
+      scope:
+        labelSelector: &gt;-
+          disaggregatedset.x-k8s.io/name=qwen-pd,
+          leaderworkerset.sigs.k8s.io/worker-index=0
+      revisionGating:
+        mode: max-role
+        requireRoles:
+          values: [prefill, decode]
+# Keep the existing P/D profiles and role filters.</code></pre>
+      </div>
+    </div>
+    <p class="small disagg-match-note">A request needs the role and revision throughout dispatch. A mixed-pool fallback must enforce both. <a href="https://github.com/llm-d/llm-d-router/blob/v0.10.0/pkg/epp/framework/plugins/requestcontrol/screener/disaggregatedsetrollout/README.md">Pinned screener config</a></p>
   </section>
 
   <section id="gang-scheduling" hidden>
@@ -2317,7 +2441,7 @@ spec:
 
   <section id="disaggregatedset-objects" hidden>
     <h2>DisaggregatedSet down to the pods</h2>
-    <p class="graph-question">LWS v0.10.0 lab · Which Service selects each role and revision? RoleScaler shows the External variant.</p>
+    <p class="graph-question">LWS v0.10.0 lab · Which Service selects each role and revision? RoleScaler shows the External variant. <a href="#disaggset-section">Worker selection and updates</a></p>
     <figure><div class="object-graph" data-object-graph="disagg" aria-label="DisaggregatedSet role and revision ownership with RoleScaler and Service selectors"></div></figure>
   </section>
 
@@ -2498,7 +2622,7 @@ kubectl -n hierarchy-lab get lws,pods -l disaggregatedset.x-k8s.io/role=prefill<
   const chapterStarts = new Map([
     ['cover', 'Start'], ['closing', 'Start'], ['foundations-section', 'Foundations'], ['vllm-lab-section', 'Lab 1'], ['inference-section', 'Inference'],
     ['parallelism-section', 'Parallelism'], ['cache', 'Inference'], ['vllm-command', 'Parallelism'], ['serving-section', 'KServe'], ['routing-section', 'Routing'],
-    ['gang-scheduling', 'Scheduling'], ['dra-section', 'DRA'],
+    ['disaggset-section', 'DisaggregatedSet'], ['gang-scheduling', 'Scheduling'], ['dra-section', 'DRA'],
     ['gpu-node-section', 'GPU node'], ['workload-section', 'Workload APIs'],
     ['dynamo', 'Orchestration'], ['keda-section', 'KEDA'],
   ]);
@@ -2572,13 +2696,13 @@ kubectl -n hierarchy-lab get lws,pods -l disaggregatedset.x-k8s.io/role=prefill<
   });
   showHash();
 </script>
-<script defer src="slide-interactions.js?v=keda-tp2-agenda"></script>
+<script defer src="slide-interactions.js?v=disagg-rollout"></script>
 <script defer src="object-graphs.js?v=keda-tp2-agenda"></script>
-<script defer src="object-yaml.js?v=keda-tp2-agenda"></script>
+<script defer src="object-yaml.js?v=disagg-rollout"></script>
 <script>
   document.addEventListener('DOMContentLoaded', () => {
     const demos = ['mountObjectGraphs', 'mountYamlInspector', 'mountTokenDemo',
-      'mountBatchingDemo', 'mountDisaggregationDemo', 'mountPrefixDemo', 'mountGangDemo', 'mountKedaCalculator'];
+      'mountBatchingDemo', 'mountDisaggregationDemo', 'mountPrefixDemo', 'mountGangDemo', 'mountKedaCalculator', 'mountDisaggRollout'];
     for (const name of demos) {
       const mount = window[name];
       if (typeof mount !== 'function') continue;

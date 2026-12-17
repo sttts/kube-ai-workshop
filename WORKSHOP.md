@@ -80,32 +80,36 @@ Use the same placement constraint in the independent and grouped runs. The local
 | 31 | [How an InferencePool wires in the picker](https://sttts.github.io/kube-ai-workshop/slides.html#inference-pool) | Compare the generated InferencePool spec and chat rule backend reference. Follow the Pod selector, model port, EPP Service port and fallback policy. |
 | 32 | How the Endpoint Picker is configured | Read the effective `EndpointPickerConfig`, resolve plugin instances and weights, and trace the policy from KServe to the EPP Pod. |
 | 33 | How EPP scores and picks a backend | Follow the profile handler, four weighted scorers and endpoint picker. Compare two Pods to see when estimated prefix reuse outweighs queue depth. |
-| 34 | [How EPP finds prefill and decode Pods](https://sttts.github.io/kube-ai-workshop/slides.html#disaggset-role-matching) | Follow the DisaggregatedSet Pod templates into one shared InferencePool and two llm-d role filters. |
-| 35 | [Gang scheduling](https://sttts.github.io/kube-ai-workshop/slides.html#gang-scheduling) | Introduce the PodGroup and its minimum size before the one-slot exercise. |
-| 36 | What happens with one free slot? | Switch from independent pods to a gang and remove the blocker to animate the bindings. |
-| 37 | The native scheduler places a minimum group | `minCount` and `spec.schedulingGroup` next to the transition from zero to two bound. |
-| 38 | Workload templates and running PodGroups | Alpha Job integration. Contrast the controller-generated chain with the manual PodGroup lab. |
-| 39 | KAI adds queue policy to placement | Scheduler selection, queue membership and the Job's minimum member count. |
-| 40 | KAI queue admission and pod binding | Queue, PodGroup, BindRequest, binder and selected Node. |
-| 41 | [Dynamic Resource Allocation](https://sttts.github.io/kube-ai-workshop/slides.html#dra-section) | Show how the scheduler matches a ResourceClaim to advertised devices. |
-| 42 | Discover devices before making a claim | Conventional extended GPU resources, ResourceSlice inventory and DeviceClass. |
-| 43 | Follow a claim into the container | Walk inventory, CEL matching, allocation and reservation, Pod binding and runtime CDI injection. |
-| 44 | Wire a claim to the container | Compare the lab's CEL selector, Pod-level claim reference and container claim name. |
-| 45 | Allocate one device and explain a failure | Matching and impossible device requirements on the same kind cluster. |
-| 46 | [Inside a GPU node](https://sttts.github.io/kube-ai-workshop/slides.html#gpu-node-section) | Preview device preparation, CDI injection and the CUDA driver stack. |
-| 47 | One allocated GPU reaches a container | Trace DRA node preparation, CDI device IDs and CRI container creation on an NVIDIA node. |
-| 48 | What runs when CUDA launches a kernel? | Trace the inference process, CUDA runtime, user-mode driver, host kernel module and physical GPU. |
-| 49 | [Workload hierarchies](https://sttts.github.io/kube-ai-workshop/slides.html#workload-section) | Preview the leader ownership chain from a LeaderWorkerSet to a Pod. |
-| 50 | Which unit does each manifest define? | Compare group sizes, role slices and clique scaling. Follow each manifest’s nesting down to its Pod spec. |
-| 51 | LeaderWorkerSet down to the pods | Leader and worker StatefulSets, pod ownership and headless DNS. |
-| 52 | DisaggregatedSet down to the pods | Slices, revisions, roles, child LWS, role Services and the RoleScaler. |
-| 53 | Grove down to the pods | PodCliqueSet, PodCliqueScalingGroup, PodClique, PodGangMap, PodGang and the KAI PodGroup. |
-| 54 | From a Dynamo graph to scheduled pods | Dynamo v1.7.1 comparison of Grove, component and DisaggregatedSet providers. |
-| 55 | [Autoscaling with KEDA](https://sttts.github.io/kube-ai-workshop/slides.html#keda-section) | Preview metric-driven scaling of a single serving role. |
-| 56 | [Which serving role needs capacity?](https://sttts.github.io/kube-ai-workshop/slides.html#scaling) | Relate prefill and decode bottlenecks to metrics. Change the queue and compute HPA’s group recommendation. |
-| 57 | Follow KEDA from the metric to the Pods | Trace the scrape, external metrics API, HPA write, RoleScaler and child workload ownership. |
-| 58 | Wire a ScaledObject to one role | Match the ScaledObject to the generated RoleScaler and set the PromQL query and target. |
-| 59 | When can new groups serve requests? | Observe desired and ready groups, identify stalled scale-up, and separate scale-down stabilization from draining. |
+| 34 | [DisaggregatedSet](https://sttts.github.io/kube-ai-workshop/slides.html#disaggset-section) | Learn why two serving roles need one coordinated update and one revision per request. |
+| 35 | [Which Pods are inference endpoints?](https://sttts.github.io/kube-ai-workshop/slides.html#disaggset-role-matching) | Select HTTP-serving LWS leaders by worker index, then split candidates by role. |
+| 36 | [Why roll prefill and decode together?](https://sttts.github.io/kube-ai-workshop/slides.html#disaggset-why-coherence) | Trace version-matched KV handoff and see how independent rollouts can strand Ready groups. |
+| 37 | [Advance roles in proportion](https://sttts.github.io/kube-ai-workshop/slides.html#disaggset-coherent-updates) | Step through two prefill and four decode groups with readiness and per-role surge budgets. |
+| 38 | [Route each request within one revision](https://sttts.github.io/kube-ai-workshop/slides.html#disaggset-revision-gating) | Configure the llm-d v0.10.0 screener and compare eligible traffic shares. |
+| 39 | [Gang scheduling](https://sttts.github.io/kube-ai-workshop/slides.html#gang-scheduling) | Introduce the PodGroup and its minimum size before the one-slot exercise. |
+| 40 | What happens with one free slot? | Switch from independent pods to a gang and remove the blocker to animate the bindings. |
+| 41 | The native scheduler places a minimum group | `minCount` and `spec.schedulingGroup` next to the transition from zero to two bound. |
+| 42 | Workload templates and running PodGroups | Alpha Job integration. Contrast the controller-generated chain with the manual PodGroup lab. |
+| 43 | KAI adds queue policy to placement | Scheduler selection, queue membership and the Job's minimum member count. |
+| 44 | KAI queue admission and pod binding | Queue, PodGroup, BindRequest, binder and selected Node. |
+| 45 | [Dynamic Resource Allocation](https://sttts.github.io/kube-ai-workshop/slides.html#dra-section) | Show how the scheduler matches a ResourceClaim to advertised devices. |
+| 46 | Discover devices before making a claim | Conventional extended GPU resources, ResourceSlice inventory and DeviceClass. |
+| 47 | Follow a claim into the container | Walk inventory, CEL matching, allocation and reservation, Pod binding and runtime CDI injection. |
+| 48 | Wire a claim to the container | Compare the lab's CEL selector, Pod-level claim reference and container claim name. |
+| 49 | Allocate one device and explain a failure | Matching and impossible device requirements on the same kind cluster. |
+| 50 | [Inside a GPU node](https://sttts.github.io/kube-ai-workshop/slides.html#gpu-node-section) | Preview device preparation, CDI injection and the CUDA driver stack. |
+| 51 | One allocated GPU reaches a container | Trace DRA node preparation, CDI device IDs and CRI container creation on an NVIDIA node. |
+| 52 | What runs when CUDA launches a kernel? | Trace the inference process, CUDA runtime, user-mode driver, host kernel module and physical GPU. |
+| 53 | [Workload hierarchies](https://sttts.github.io/kube-ai-workshop/slides.html#workload-section) | Preview the leader ownership chain from a LeaderWorkerSet to a Pod. |
+| 54 | Which unit does each manifest define? | Compare group sizes, role slices and clique scaling. Follow each manifest’s nesting down to its Pod spec. |
+| 55 | LeaderWorkerSet down to the pods | Leader and worker StatefulSets, pod ownership and headless DNS. |
+| 56 | DisaggregatedSet down to the pods | Slices, revisions, roles, child LWS, role Services and the RoleScaler. |
+| 57 | Grove down to the pods | PodCliqueSet, PodCliqueScalingGroup, PodClique, PodGangMap, PodGang and the KAI PodGroup. |
+| 58 | From a Dynamo graph to scheduled pods | Dynamo v1.7.1 comparison of Grove, component and DisaggregatedSet providers. |
+| 59 | [Autoscaling with KEDA](https://sttts.github.io/kube-ai-workshop/slides.html#keda-section) | Preview metric-driven scaling of a single serving role. |
+| 60 | [Which serving role needs capacity?](https://sttts.github.io/kube-ai-workshop/slides.html#scaling) | Relate prefill and decode bottlenecks to metrics. Change the queue and compute HPA’s group recommendation. |
+| 61 | Follow KEDA from the metric to the Pods | Trace the scrape, external metrics API, HPA write, RoleScaler and child workload ownership. |
+| 62 | Wire a ScaledObject to one role | Match the ScaledObject to the generated RoleScaler and set the PromQL query and target. |
+| 63 | When can new groups serve requests? | Observe desired and ready groups, identify stalled scale-up, and separate scale-down stabilization from draining. |
 
 
 Graph edges use distinct styles for ownership, references or selectors, controller actions, and request traffic. Play or step through the highlighted edges to distinguish an `ownerReferences` edge from an `HTTPRoute` reference, a Service selector, or a scheduler action. Select a resource to inspect its labeled YAML excerpt while keeping your place on the graph. Generated names reflect example snapshots; use the lab selectors for your own object names. Use the [YAML reference](YAML-REFERENCE.md) for all object excerpts and the lab files for complete manifests and commands.

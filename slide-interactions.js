@@ -375,3 +375,21 @@ function mountKedaCalculator() {
     desiredPods.value = groups * 2;
   });
 }
+
+function mountDisaggRollout() {
+  const slide = document.getElementById('disaggset-coherent-updates');
+  const rows = [...slide.querySelectorAll('[data-ds-stage]')];
+  const status = slide.querySelector('.demo-status');
+  const stages = [
+    'Revision A serves with two Prefill and four Decode groups.',
+    'Extra capacity starts half of each role in B. Decode starts faster, but B still has no Ready Prefill.',
+    'Both B roles are Ready for this batch. The controller can plan the next step.',
+    'Retire one Prefill and two Decode groups in A. Half of each role remains on each revision.',
+    'Start the rest of B, wait for the full batch to be Ready, then retire the remaining groups in A.',
+  ];
+
+  mountSlidePlayer(slide, slide.querySelector('.demo-controls'), stages, (message, step, total) => {
+    for (const [index, row] of rows.entries()) row.dataset.active = String(index === step);
+    status.value = message ? `${step + 1}/${total} · ${message}` : 'Step through the change from revision A to B.';
+  }, { name: 'the rollout' });
+}

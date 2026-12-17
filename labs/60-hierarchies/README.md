@@ -40,6 +40,15 @@ kubectl -n hierarchy-lab get disaggregatedset,lws,statefulset,service,pod -o wid
 Trace the two roles to their child LeaderWorkerSets and role Services. Use the labels and selectors to follow each role across revisions.
 
 ```sh
+kubectl -n hierarchy-lab get pods -l disaggregatedset.x-k8s.io/name=inference \
+  -L disaggregatedset.x-k8s.io/role,disaggregatedset.x-k8s.io/revision,leaderworkerset.sigs.k8s.io/worker-index
+kubectl -n hierarchy-lab get pods \
+  -l 'disaggregatedset.x-k8s.io/name=inference,leaderworkerset.sigs.k8s.io/worker-index=0'
+```
+
+The second query shows the leader candidates a serving InferencePool could select. The [rollout and routing slides](https://sttts.github.io/kube-ai-workshop/slides.html#disaggset-section) use a separate serving example. This lab uses pause containers to expose the object and label structure.
+
+```sh
 kubectl delete -f labs/60-hierarchies/02-disaggregatedset.yaml
 ```
 

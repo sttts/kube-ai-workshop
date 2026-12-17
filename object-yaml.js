@@ -447,6 +447,57 @@ spec:
     disaggregatedset.x-k8s.io/slice: '0'
     disaggregatedset.x-k8s.io/revision: 9726aca6`],
   ]],
+  ['ds-updates', 'DisaggregatedSet leaders, rollout budgets and revision screening', [
+    ['ds-leader-template', 'Serving leader and private worker Pod templates', `apiVersion: disaggregatedset.x-k8s.io/v1
+kind: DisaggregatedSet
+metadata: {name: qwen-pd}
+spec:
+  slices: 1
+  roles:
+    - name: prefill
+      spec:
+        replicas: 2
+        leaderWorkerTemplate:
+          size: 2
+          leaderTemplate:
+            metadata:
+              labels: {llm-d.ai/role: prefill}
+            # spec: HTTP-serving leader container and rank 0
+          workerTemplate:
+            # spec: worker container and distributed rendezvous
+        rolloutStrategy:
+          rollingUpdateConfiguration:
+            maxSurge: 1
+            maxUnavailable: 0
+    # Decode uses its own role label, replicas: 4 and maxSurge: 2.`],
+    ['ds-serving-pool', 'InferencePool selects only group leaders', `apiVersion: inference.networking.k8s.io/v1
+kind: InferencePool
+metadata: {name: qwen-pd}
+spec:
+  selector:
+    matchLabels:
+      disaggregatedset.x-k8s.io/name: qwen-pd
+      leaderworkerset.sigs.k8s.io/worker-index: '0'
+  targetPorts: [{number: 8000}]
+  endpointPickerRef:
+    name: qwen-pd-epp
+    port: {number: 9002}`],
+    ['ds-rollout-screener', 'llm-d v0.10.0 top-level rollout screener', `apiVersion: llm-d.ai/v1alpha1
+kind: EndpointPickerConfig
+plugins:
+  - type: disaggregatedset-rollout-screener
+    name: rollout-screener
+    parameters:
+      scope:
+        labelSelector: >-
+          disaggregatedset.x-k8s.io/name=qwen-pd,
+          leaderworkerset.sigs.k8s.io/worker-index=0
+      revisionGating:
+        mode: max-role
+        requireRoles:
+          values: [prefill, decode]
+# Keep the existing P/D profiles and role filters.`],
+  ]],
   ['role-scale', 'DisaggregatedSet role autoscaling with KEDA', [
     ['disagg', 'DisaggregatedSet', `apiVersion: disaggregatedset.x-k8s.io/v1
 kind: DisaggregatedSet
