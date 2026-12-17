@@ -9,7 +9,7 @@
   body { margin: 0; min-height: 100dvh; display: grid; align-content: center; justify-items: center; gap: 12px; }
   main { width: min(96vw, calc((100dvh - 78px) * 16 / 9), 1440px); container-type: inline-size; }
   section { position: relative; height: 56.25cqw; background: #101c27; padding: 3.9cqw 5.2cqw; border-top: .48cqw solid #69e1ca; }
-  section[hidden] { display: none; }
+  section[hidden], nav button[hidden] { display: none; }
   h1, h2, h3, p, pre, figure { margin: 0; }
   h1 { font-size: 7.5cqw; line-height: .98; letter-spacing: -.05em; max-width: 13em; }
   h2 { font-size: 4.3cqw; letter-spacing: -.035em; line-height: 1.08; margin-bottom: 2.4cqw; }
@@ -344,6 +344,9 @@
   nav { display: flex; align-items: center; justify-content: center; gap: 14px; color: #b7c8d3; font-size: 15px; }
   nav button { color: #eef5f8; background: #152431; border: 1px solid #536e81; padding: 5px 10px; font: inherit; cursor: pointer; }
   nav button:disabled { opacity: .4; cursor: default; }
+  @media screen {
+    :fullscreen main { width: min(100vw, calc((100dvh - 44px) * 16 / 9)); }
+  }
   @page { size: 13.33333in 7.5in; margin: 0; }
   @media print {
     body { display: block; background: #101c27; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
@@ -390,7 +393,7 @@
     <span class="microphone" aria-hidden="true">🎤</span>
   </section>
 
-  <section id="agenda">
+  <section id="agenda" hidden>
     <h2>Workshop agenda</h2>
     <p class="small"><strong>Before the clock</strong> · Cache the vLLM image, bootstrap KServe and verify KAI and DRA. <a href="README.md#before-the-workshop">Ready check</a></p>
     <table>
@@ -410,7 +413,7 @@
     <p class="small">Optional extensions · Grove live, Dynamo providers and KEDA role scaling.</p>
   </section>
 
-  <section id="control-planes">
+  <section id="control-planes" hidden>
     <h2>Who makes each decision</h2>
     <div class="lanes">
       <div class="lane"><p>Reconciliation</p><div class="flow"><div class="box">LLMInferenceService</div><div class="arrow">→</div><div class="box good">KServe</div><div class="arrow">→</div><div class="box">Deployment and Service</div></div></div>
@@ -420,7 +423,7 @@
     </div>
   </section>
 
-  <section id="vllm-pod">
+  <section id="vllm-pod" hidden>
     <p class="chapter">Lab 1 · Terminal 1</p>
     <h2>Start vLLM in a Pod</h2>
     <div class="split lab-split">
@@ -458,7 +461,7 @@ kubectl -n workshop wait pod/qwen-direct \
     </div>
   </section>
 
-  <section id="vllm-completion">
+  <section id="vllm-completion" hidden>
     <p class="chapter">Lab 1 · Terminal 2</p>
     <h2>Generate a chat completion</h2>
     <div class="stack">
@@ -496,7 +499,7 @@ kubectl -n workshop wait pod/qwen-direct \
     </div>
   </section>
 
-  <section id="tokens">
+  <section id="tokens" hidden>
     <h2>From prompt to streamed tokens</h2>
     <div class="stack token-demo">
       <div class="demo-controls screen-only">
@@ -545,7 +548,7 @@ kubectl -n workshop wait pod/qwen-direct \
     </div>
   </section>
 
-  <section id="continuous-batching">
+  <section id="continuous-batching" hidden>
     <h2>Continuous batching reshapes each step</h2>
     <div class="stack batching-demo">
       <p>The engine rebuilds the batch each iteration. In this example each decoding request emits one token per step.</p>
@@ -580,7 +583,7 @@ kubectl -n workshop wait pod/qwen-direct \
     </div>
   </section>
 
-  <section id="pd-disaggregation">
+  <section id="pd-disaggregation" hidden>
     <h2>Why separate prefill and decode?</h2>
     <div class="stack pd-demo">
       <div class="demo-controls screen-only">
@@ -622,7 +625,7 @@ kubectl -n workshop wait pod/qwen-direct \
     </div>
   </section>
 
-  <section id="cache">
+  <section id="cache" hidden>
     <h2>Same prefix, different questions</h2>
     <div class="stack prefix-demo">
       <div class="prefix-prompts" aria-label="Two tokenized chat prompts. Their exact shared prefix ends inside block 3.">
@@ -667,7 +670,7 @@ kubectl -n workshop wait pod/qwen-direct \
     </div>
   </section>
 
-  <section id="vllm-command">
+  <section id="vllm-command" hidden>
     <h2>Start vLLM, then add ranks</h2>
     <div class="launch-slide">
       <div class="tight">
@@ -703,7 +706,7 @@ kubectl -n workshop wait pod/qwen-direct \
     </div>
   </section>
 
-  <section id="kserve-overlays">
+  <section id="kserve-overlays" hidden>
     <h2>KServe overlays to vLLM argv</h2>
     <div class="launch-slide">
       <div class="apply-boundary">
@@ -747,7 +750,7 @@ spec:
     </div>
   </section>
 
-  <section id="kserve-template">
+  <section id="kserve-template" hidden>
     <h2>Where the vLLM launch script comes from</h2>
     <div class="launch-slide">
       <p class="small">The bootstrap installs <code>kserve/kserve-config-llm-template</code> from KServe’s runtime-configs Helm chart. The controller selects it for this single-node service, merges the overlays, then runs the Go template.</p>
@@ -792,7 +795,7 @@ spec:
     </div>
   </section>
 
-  <section id="serve">
+  <section id="serve" hidden>
     <h2>Serve a real model on CPU</h2>
     <div class="split">
       <pre><code>apiVersion: serving.kserve.io/v1alpha2
@@ -817,7 +820,7 @@ spec:
     </div>
   </section>
 
-  <section id="routing">
+  <section id="routing" hidden>
     <h2>Trace the route and the picker callback</h2>
     <div class="stack">
       <div class="flow"><div class="box">curl<span>127.0.0.1:18080</span></div><div class="flow-label">→<br>POST</div><div class="box good">Envoy gateway<span>HTTPRoute matches the request</span></div><div class="flow-label">⇄<br>HTTP / SSE</div><div class="box">Selected vLLM pod<span>Checks its local KV cache</span></div></div>
@@ -838,7 +841,7 @@ spec:
     </div>
   </section>
 
-  <section id="model-parallelism">
+  <section id="model-parallelism" hidden>
     <h2>LLM parallelism across Pods</h2>
     <p class="small">The CPU lab uses DP replicas. These GPU examples place one rank per Pod; a multi-GPU Pod can host several.</p>
     <div class="parallelism-layout" id="workload-shapes">
@@ -906,25 +909,25 @@ spec:
     <p class="small parallel-foot">A rank is missing. Can the replica serve? · <a href="#lws-objects">LeaderWorkerSet</a> · <a href="#disaggregatedset-objects">Role groups</a> · <a href="https://docs.vllm.ai/en/v0.31.0/serving/expert_parallel_deployment/">vLLM</a></p>
   </section>
 
-  <section id="kserve-objects">
+  <section id="kserve-objects" hidden>
     <h2>KServe and llm-d down to the pods</h2>
     <p class="graph-question">Find one <code>ownerReferences</code> entry and contrast it with <code>baseRefs</code>.</p>
     <figure><div class="object-graph" data-object-graph="serving" aria-label="KServe workload ownership and endpoint references"></div></figure>
   </section>
 
-  <section id="gateway-objects">
+  <section id="gateway-objects" hidden>
     <h2>Gateway, route, pool and endpoint selection</h2>
     <p class="graph-question">POST <code>http://127.0.0.1:18080/workshop/qwen/v1/chat/completions</code> · <a href="labs/20-route/README.md#send-two-requests-with-a-shared-prefix">Open the Envoy port-forward</a></p>
     <figure><div class="object-graph" data-object-graph="gateway" aria-label="Gateway API references and the llm-d request path"></div></figure>
   </section>
 
-  <section id="picker-objects">
+  <section id="picker-objects" hidden>
     <h2>Endpoint Picker and tokenizer workloads</h2>
     <p class="graph-question">The optional tokenizer has its own Deployment and Service. <a href="#epp-config">Which plugins does this picker actually run?</a></p>
     <figure><div class="object-graph" data-object-graph="picker" aria-label="Endpoint Picker and tokenizer Deployments, ReplicaSets, Pods and Services"></div></figure>
   </section>
 
-  <section id="epp-config">
+  <section id="epp-config" hidden>
     <h2>How the Endpoint Picker is configured</h2>
     <div class="stack">
       <div class="launch-flow" aria-label="KServe reads or generates policy and passes it into the EPP Pod">
@@ -971,7 +974,7 @@ kind: EndpointPickerConfig
     </div>
   </section>
 
-  <section id="capacity">
+  <section id="capacity" hidden>
     <h2>What happens with one free slot?</h2>
     <div class="gang-demo stack screen-only">
       <div class="demo-controls">
@@ -1001,7 +1004,7 @@ kind: EndpointPickerConfig
     </div>
   </section>
 
-  <section id="native">
+  <section id="native" hidden>
     <h2>The native scheduler places a minimum group</h2>
     <div class="split">
       <pre><code>apiVersion: scheduling.k8s.io/v1beta1
@@ -1026,13 +1029,13 @@ spec:
     </div>
   </section>
 
-  <section id="workload-objects">
+  <section id="workload-objects" hidden>
     <h2>Workload templates and running PodGroups</h2>
     <p class="graph-question">Optional Job controller path · <code>WorkloadWithJob</code> (alpha). Lab 30 directly applies the Pods and PodGroup.</p>
     <figure><div class="object-graph" data-object-graph="native" aria-label="Job ownership, Workload template references, PodGroup membership and node binding"></div></figure>
   </section>
 
-  <section id="kai">
+  <section id="kai" hidden>
     <h2>KAI adds queue policy to placement</h2>
     <div class="split">
       <pre><code>apiVersion: batch/v1
@@ -1059,13 +1062,13 @@ spec:
     </div>
   </section>
 
-  <section id="kai-objects">
+  <section id="kai-objects" hidden>
     <h2>KAI queue admission and pod binding</h2>
     <p class="graph-question">Follow Pod membership through the Queue and BindRequest. Observe 1/2 → 0/2 → 2/2 across the two policy runs.</p>
     <figure><div class="object-graph" data-object-graph="kai" aria-label="KAI Job, PodGroup, Queue, BindRequest and binding path"></div></figure>
   </section>
 
-  <section id="dra-inventory">
+  <section id="dra-inventory" hidden>
     <p class="chapter">Dynamic Resource Allocation</p>
     <h2>Discover devices before making a claim</h2>
     <div class="stack">
@@ -1080,14 +1083,14 @@ spec:
     </div>
   </section>
 
-  <section id="dra-allocation">
+  <section id="dra-allocation" hidden>
     <p class="chapter">Dynamic Resource Allocation</p>
     <h2>Follow a claim into the container</h2>
     <p class="graph-question">Inventory → claim → allocation and binding → kubelet preparation and runtime injection.</p>
     <figure><div class="object-graph" data-object-graph="dra" aria-label="DRA inventory, claim ownership, device matching, node preparation and CDI injection"></div></figure>
   </section>
 
-  <section id="dra-manifest">
+  <section id="dra-manifest" hidden>
     <p class="chapter">Dynamic Resource Allocation</p>
     <h2>Wire a claim to the container</h2>
     <div class="split">
@@ -1131,7 +1134,7 @@ spec:
     </div>
   </section>
 
-  <section id="dra-lab">
+  <section id="dra-lab" hidden>
     <p class="chapter">Dynamic Resource Allocation</p>
     <h2>Allocate one device and explain a failure</h2>
     <div class="stack">
@@ -1149,7 +1152,7 @@ kubectl -n workshop describe pod dra-no-match</code></pre>
     </div>
   </section>
 
-  <section id="node-device-setup">
+  <section id="node-device-setup" hidden>
     <p class="chapter">GPU node internals</p>
     <h2>One allocated GPU reaches a container</h2>
     <div class="node-stack" aria-label="Device preparation from a bound Pod and allocated claim to the node-local CDI injection">
@@ -1176,7 +1179,7 @@ kubectl -n workshop describe pod dra-no-match</code></pre>
     <p class="small node-footer">The kind lab uses a mock device. <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/">Kubernetes DRA</a> · <a href="https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/cdi-support.html">NVIDIA Container Toolkit and CDI</a></p>
   </section>
 
-  <section id="node-cuda-stack">
+  <section id="node-cuda-stack" hidden>
     <p class="chapter">GPU node internals</p>
     <h2>What runs when CUDA launches a kernel?</h2>
     <div class="node-stack" aria-label="A CUDA application calls the runtime and user-mode driver, which communicate with the shared kernel driver and GPU">
@@ -1202,7 +1205,7 @@ kubectl -n workshop describe pod dra-no-match</code></pre>
     <p class="small node-footer"><a href="https://docs.nvidia.com/deploy/cuda-compatibility/latest/why-cuda-compatibility.html">NVIDIA driver and CUDA runtime</a> · <a href="labs/50-dra/README.md#gpu-node-follow-up">Node and container checks</a></p>
   </section>
 
-  <section id="hierarchy-manifests">
+  <section id="hierarchy-manifests" hidden>
     <h2>Which unit does each manifest define?</h2>
     <p class="small">The pause containers show reconciliation and peer discovery. Select a hierarchy to trace it.</p>
     <div class="grid3 hierarchy-cards">
@@ -1233,25 +1236,25 @@ spec:
     </div>
   </section>
 
-  <section id="lws-objects">
+  <section id="lws-objects" hidden>
     <h2>LeaderWorkerSet down to the pods</h2>
     <p class="graph-question">Who owns the worker StatefulSet? Check the Group 0 Service selector against its two Pods.</p>
     <figure><div class="object-graph" data-object-graph="lws" aria-label="LeaderWorkerSet ordinal-mode ownership and peer discovery"></div></figure>
   </section>
 
-  <section id="disaggregatedset-objects">
+  <section id="disaggregatedset-objects" hidden>
     <h2>DisaggregatedSet down to the pods</h2>
     <p class="graph-question">LWS v0.10.0 lab · Which Service selects each role and revision? RoleScaler shows the External variant.</p>
     <figure><div class="object-graph" data-object-graph="disagg" aria-label="DisaggregatedSet role and revision ownership with RoleScaler and Service selectors"></div></figure>
   </section>
 
-  <section id="grove-objects">
+  <section id="grove-objects" hidden>
     <h2>Grove down to the pods</h2>
     <p class="graph-question">Optional live lab · Which Grove object names the gang, and which component maps it to KAI?</p>
     <figure><div class="object-graph" data-object-graph="grove" aria-label="Grove PodCliqueSet and PodClique ownership with a separate PodGang and KAI scheduling path"></div></figure>
   </section>
 
-  <section id="diagnostics">
+  <section id="diagnostics" hidden>
     <p class="chapter">Three-minute exit check</p>
     <h2>Find the layer that is waiting</h2>
     <p class="small">A Pod is Pending with no node assignment. Choose your first command and explain which result would change your diagnosis.</p>
@@ -1266,14 +1269,14 @@ spec:
     </table>
   </section>
 
-  <section id="dynamo">
+  <section id="dynamo" hidden>
     <p class="chapter">Optional · Dynamo v1.7.1 architecture</p>
     <h2>From a Dynamo graph to scheduled pods</h2>
     <p class="graph-question">Three alternative providers. Trace one at a time. <a href="https://github.com/ai-dynamo/dynamo/blob/v1.7.1/deploy/operator/internal/controller/dgd_workload_provider.go">Versioned provider selection</a></p>
     <figure><div class="object-graph" data-object-graph="dynamo" aria-label="DynamoGraphDeployment components and conditional Grove reconciliation"></div></figure>
   </section>
 
-  <section id="scaling">
+  <section id="scaling" hidden>
     <p class="chapter">Optional · GPU follow-up</p>
     <h2>What would KEDA scale?</h2>
     <div class="stack">
@@ -1308,23 +1311,15 @@ spec:
   <output id="nav-chapter"></output>
   <output id="page" aria-live="polite"></output>
   <button type="button" id="next" aria-label="Next slide">→</button>
+  <button type="button" id="fullscreen" hidden>Full screen</button>
 </nav>
-<script src="slide-interactions.js"></script>
-<script src="object-graphs.js"></script>
-<script src="object-yaml.js"></script>
 <script>
-  mountObjectGraphs();
-  mountYamlInspector();
-  mountTokenDemo();
-  mountBatchingDemo();
-  mountDisaggregationDemo();
-  mountPrefixDemo();
-  mountGangDemo();
   const slides = [...document.querySelectorAll('main section')];
   const previous = document.getElementById('prev');
   const next = document.getElementById('next');
   const page = document.getElementById('page');
   const chapter = document.getElementById('nav-chapter');
+  const fullscreen = document.getElementById('fullscreen');
   const chapterStarts = new Map([
     ['cover', 'Start'], ['vllm-pod', 'Lab 1'], ['tokens', 'Serving'], ['model-parallelism', 'Parallelism'],
     ['kserve-objects', 'Serving'], ['capacity', 'Scheduling'], ['dra-inventory', 'DRA'],
@@ -1362,6 +1357,20 @@ spec:
   previous.addEventListener('click', () => show(index - 1));
   next.addEventListener('click', () => show(index + 1));
   window.addEventListener('hashchange', showHash);
+  if (document.fullscreenEnabled) {
+    fullscreen.hidden = false;
+    fullscreen.addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      } catch (error) {
+        console.warn('Could not change fullscreen mode.', error);
+      }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      fullscreen.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+    });
+  }
   function pauseCurrentSlide() {
     slides[index].dispatchEvent(new Event('slidepause'));
   }
@@ -1376,5 +1385,23 @@ spec:
     show(targets[event.key]);
   });
   showHash();
+</script>
+<script defer src="slide-interactions.js?v=presentation-1"></script>
+<script defer src="object-graphs.js?v=presentation-1"></script>
+<script defer src="object-yaml.js?v=presentation-1"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const demos = ['mountObjectGraphs', 'mountYamlInspector', 'mountTokenDemo',
+      'mountBatchingDemo', 'mountDisaggregationDemo', 'mountPrefixDemo', 'mountGangDemo'];
+    for (const name of demos) {
+      const mount = window[name];
+      if (typeof mount !== 'function') continue;
+      try {
+        mount();
+      } catch (error) {
+        console.warn(`Could not initialize ${name}.`, error);
+      }
+    }
+  });
 </script>
 </html>

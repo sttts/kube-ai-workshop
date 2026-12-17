@@ -2,7 +2,7 @@
 
 A 105-minute, terminal-first workshop for Kubernetes users. Start a small Qwen model in a vLLM Pod on CPU, deploy the same model with KServe, add inference-aware request routing, compare gang schedulers, and allocate a mock device with DRA. The local cluster uses kind and has two workers.
 
-Open [`slides.html`](slides.html) in a browser from your local checkout. Use the arrow keys to change slides. On the object graphs, step through a trace or play it and select any resource to open its YAML. The token timeline, gang placement board and DRA claim outcomes are browser demos.
+Open the [presentation](https://sttts.github.io/kube-ai-workshop/slides.html) online or [`slides.html`](slides.html) from your local checkout. Use the arrow keys to change slides and **Full screen** to present. On the object graphs, step through a trace or play it and select any resource to open its YAML. The token timeline, gang placement board and DRA claim outcomes are browser demos.
 
 The [PDF deck](slides.pdf) shows the explanations and the short excerpts from the labs. The full [object YAML reference](YAML-REFERENCE.md) lives in the repository. Regenerate it with `node scripts/export-yaml-reference.js` after editing `object-yaml.js`.
 
