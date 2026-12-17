@@ -61,6 +61,26 @@
     border-top: .075em solid currentColor; border-radius: 48% 53% 0 0; transform: rotate(-2deg);
   }
   .microphone { position: absolute; display: grid; place-items: center; right: 3.4%; bottom: 10%; width: 7.5cqw; height: 7.5cqw; border: .18cqw solid #141831; border-radius: 50%; background: #ff9fca; box-shadow: .27cqw .3cqw #141831; font-size: 4.25cqw; line-height: 1; transform: rotate(-12deg); }
+  .karaoke-closer {
+    position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center;
+    padding: 0; border: 0; background: #fff0bd; color: #141831;
+  }
+  .karaoke-closer::before {
+    content: ''; position: absolute; z-index: -1; inset: 0 0 0 57%; background: #b7adff;
+    clip-path: polygon(20% 0, 100% 0, 100% 100%, 0 100%);
+  }
+  .closing-screenshot {
+    display: block; width: auto; height: 85%; max-width: 63%; object-fit: contain;
+    padding: .36cqw; border: .16cqw solid #141831; background: #fffaf0;
+    box-shadow: .65cqw .65cqw #4e38bf;
+  }
+  .closing-reaction {
+    position: absolute; display: grid; place-items: center; width: 10cqw; height: 10cqw;
+    border: .18cqw solid #141831; border-radius: 50%; box-shadow: .3cqw .35cqw #141831;
+    font: 6.7cqw/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  }
+  .closing-reaction--panic { left: 5.3%; top: 27%; transform: rotate(-12deg); background: #b7adff; }
+  .closing-reaction--relief { right: 5.3%; bottom: 23%; transform: rotate(12deg); background: #ff9fca; }
   .accent { color: #69e1ca; }
   .gold { color: #ffcd7d; }
   .blue { color: #a9cbff; }
@@ -253,7 +273,7 @@
   .manifest-api { font-size: 1.08cqw; white-space: nowrap; }
   .flow-label { min-width: 7.8cqw; text-align: center; color: #a9cbff; font-size: 1.22cqw; line-height: 1.22; }
   .print-folio { position: absolute; right: 5.2cqw; bottom: 1.08cqw; color: #b7c8d3; font-size: 1.05cqw; }
-  .karaoke-cover .print-folio { color: #30304a; }
+  :is(.karaoke-cover, .karaoke-closer) .print-folio { color: #30304a; }
   .object-graph canvas { display: block; width: 100%; height: 100%; }
   .object-graph .graph-trail { position: absolute; inset: 0; pointer-events: none; background: transparent; }
   .graph-node { position: absolute; transform: translate(-50%, -50%); display: grid; align-content: center; gap: .14cqw; padding: 0 .58cqw; background: #19313e; border: 1px solid #6f98ab; color: #eef5f8; text-align: center; text-decoration: none; }
@@ -453,6 +473,7 @@
     nav { display: none; }
     section, section[hidden] { display: block; height: 7.5in; aspect-ratio: auto; padding: 3.7cqw 5.2cqw; break-after: page; break-inside: avoid; }
     section:last-child { break-after: auto; }
+    section.karaoke-closer { display: grid; padding: 0; }
     h2 { margin-bottom: 1.7cqw; }
     .object-graph { height: 36.5cqw; }
     .object-graph .graph-node, .object-graph .graph-node:is(:focus-visible,:hover) { opacity: 1; border-color: #6f98ab; background: #19313e; outline: none; transition: none; }
@@ -1508,6 +1529,12 @@ spec:
       <p class="small"><a href="#disaggregatedset-objects">Trace the role scaler</a> · <a href="https://lws.sigs.k8s.io/v0.11/docs/concepts/disaggregatedset/role-scaler/">Independent role autoscaling</a></p>
     </div>
   </section>
+
+  <section id="closing" class="karaoke-closer" aria-label="How the workshop started" hidden>
+    <span class="closing-reaction closing-reaction--panic" role="img" aria-label="Panic">😨</span>
+    <img class="closing-screenshot" width="860" height="706" src="assets/workshop-original-request.png" alt="The original workshop request, sent at 12:39, asking for slides, apply-ready Kubernetes manifests and a small CPU model for that evening.">
+    <span class="closing-reaction closing-reaction--relief" role="img" aria-label="Relief">😅</span>
+  </section>
 </main>
 <dialog class="yaml-inspector" aria-labelledby="yaml-inspector-title">
   <h2 id="yaml-inspector-title"></h2>
@@ -1537,7 +1564,7 @@ spec:
     ['cover', 'Start'], ['vllm-pod', 'Lab 1'], ['tokens', 'Serving'], ['model-parallelism', 'Parallelism'],
     ['kserve-objects', 'Serving'], ['capacity', 'Scheduling'], ['dra-inventory', 'DRA'],
     ['node-device-setup', 'GPU node'], ['hierarchy-manifests', 'Workload APIs'],
-    ['diagnostics', 'Diagnosis'], ['dynamo', 'Optional'],
+    ['diagnostics', 'Diagnosis'], ['dynamo', 'Optional'], ['closing', 'Closing'],
   ]);
   let chapterName = '';
   const chapters = slides.map((slide, position) => {
