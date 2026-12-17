@@ -656,6 +656,12 @@
     <span class="microphone" aria-hidden="true">🎤</span>
   </section>
 
+  <section id="closing" class="karaoke-closer" aria-label="How the workshop started" hidden>
+    <span class="closing-reaction closing-reaction--panic" role="img" aria-label="Panic">😨</span>
+    <img class="closing-screenshot" width="860" height="706" src="assets/workshop-original-request.png" alt="The original workshop request, sent at 12:39, asking for slides, apply-ready Kubernetes manifests and a small CPU model for that evening.">
+    <span class="closing-reaction closing-reaction--relief" role="img" aria-label="Relief">😅</span>
+  </section>
+
   <section id="agenda" hidden>
     <h2>Workshop agenda</h2>
     <p class="small"><strong>Before the clock</strong> · Run <code>scripts/bootstrap-kind.sh</code> for three nodes, controllers, the preloaded Qwen snapshot and mock device inventory.</p>
@@ -2028,12 +2034,6 @@ spec:
       <p class="small"><a href="#disaggregatedset-objects">Trace the role scaler</a> · <a href="https://lws.sigs.k8s.io/v0.11/docs/concepts/disaggregatedset/role-scaler/">Independent role autoscaling</a></p>
     </div>
   </section>
-
-  <section id="closing" class="karaoke-closer" aria-label="How the workshop started" hidden>
-    <span class="closing-reaction closing-reaction--panic" role="img" aria-label="Panic">😨</span>
-    <img class="closing-screenshot" width="860" height="706" src="assets/workshop-original-request.png" alt="The original workshop request, sent at 12:39, asking for slides, apply-ready Kubernetes manifests and a small CPU model for that evening.">
-    <span class="closing-reaction closing-reaction--relief" role="img" aria-label="Relief">😅</span>
-  </section>
 </main>
 <dialog class="yaml-inspector" aria-labelledby="yaml-inspector-title">
   <h2 id="yaml-inspector-title"></h2>
@@ -2064,7 +2064,7 @@ spec:
     ['model-parallelism', 'Parallelism'], ['cache', 'Serving'], ['serve', 'KServe'], ['routing', 'Routing'],
     ['capacity', 'Scheduling'], ['dra-inventory', 'DRA'],
     ['node-device-setup', 'GPU node'], ['hierarchy-manifests', 'Workload APIs'],
-    ['diagnostics', 'Diagnosis'], ['dynamo', 'Optional'], ['closing', 'Closing'],
+    ['diagnostics', 'Diagnosis'], ['dynamo', 'Optional'],
   ]);
   let chapterName = '';
   const chapters = slides.map((slide, position) => {
