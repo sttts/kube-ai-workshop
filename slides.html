@@ -109,6 +109,8 @@
   .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2cqw; align-items: start; }
   .hierarchy-cards { margin-top: .72cqw; align-items: stretch; grid-template-rows: repeat(4, auto); row-gap: 1cqw; }
   .hierarchy-cards > div { grid-row: span 4; grid-template-rows: subgrid; }
+  .hierarchy-cards .manifest-excerpt { padding: .8cqw; font-size: 1.15cqw; line-height: 1.28; }
+  .hierarchy-cards p { font-size: 1.38cqw; }
   .grid3 > div { border-top: .18cqw solid #69e1ca; padding-top: 1cqw; }
   #model-parallelism { padding-block: 3cqw; }
   #model-parallelism h2 { margin-bottom: 1.05cqw; font-size: 4cqw; }
@@ -1257,32 +1259,49 @@ kubectl -n workshop describe pod dra-no-match</code></pre>
 
   <section id="hierarchy-manifests" hidden>
     <h2>Which unit does each manifest define?</h2>
-    <p class="small">The pause containers show reconciliation and peer discovery. Select a hierarchy to trace it.</p>
+    <p class="small">The highlighted fields lead to the Pod specs. Open the full manifests for the pause container images.</p>
     <div class="grid3 hierarchy-cards">
       <div class="stack"><h3>LeaderWorkerSet</h3><pre class="manifest-excerpt"><code><span class="manifest-api">apiVersion: leaderworkerset.x-k8s.io/v1</span>
 kind: LeaderWorkerSet
 spec:
   replicas: 2
   leaderWorkerTemplate:
-    size: 2</code></pre><p>Two groups with one leader and one worker each.</p><p class="small"><a href="labs/60-hierarchies/01-lws.yaml">LWS manifest</a> · <a href="#lws-objects">Trace</a></p></div>
+    size: 2
+    <span class="accent">workerTemplate:</span>
+      spec:
+        containers:
+          - name: engine # …</code></pre><p>Two groups with one leader and one worker each.</p><p class="small"><a href="labs/60-hierarchies/01-lws.yaml">LWS manifest</a> · <a href="#lws-objects">Trace</a></p></div>
       <div class="stack"><h3>DisaggregatedSet</h3><pre class="manifest-excerpt"><code><span class="manifest-api">apiVersion: disaggregatedset.x-k8s.io/v1</span>
 kind: DisaggregatedSet
 spec:
   slices: 1
   roles:
     - name: prefill
-    - name: decode</code></pre><p>One slice carries both named roles.</p><p class="small"><a href="labs/60-hierarchies/02-disaggregatedset.yaml">DisaggregatedSet manifest</a> · <a href="#disaggregatedset-objects">Trace</a></p></div>
+      spec:
+        replicas: 1
+        leaderWorkerTemplate:
+          size: 2
+          <span class="accent">workerTemplate:</span>
+            spec:
+              containers:
+                - name: prefill # …
+    - name: decode # …</code></pre><p>One slice contains both roles. Each role defines its own group.</p><p class="small"><a href="labs/60-hierarchies/02-disaggregatedset.yaml">DisaggregatedSet manifest</a> · <a href="#disaggregatedset-objects">Trace</a></p></div>
       <div class="stack"><h3>PodCliqueSet</h3><pre class="manifest-excerpt"><code><span class="manifest-api">apiVersion: grove.io/v1beta1</span>
 kind: PodCliqueSet
 spec:
   template:
+    cliques:
+      - name: leader
+        spec:
+          <span class="accent">podSpec:</span>
+            containers:
+              - name: leader # …
+      # … worker and frontend cliques
     podCliqueScalingGroups:
       - name: worker-pair
-        cliqueNames:
-          - leader
-          - worker
+        cliqueNames: [leader, worker]
         replicas: 1
-        minAvailable: 1</code></pre><p>Scale the leader and worker cliques as a group. minAvailable counts group replicas.</p><p class="small"><a href="labs/60-hierarchies/03-grove.yaml">Grove manifest</a> · <a href="#grove-objects">Trace</a></p></div>
+        minAvailable: 1</code></pre><p>Scale the leader and worker cliques together. <code>minAvailable</code> counts group replicas.</p><p class="small"><a href="labs/60-hierarchies/03-grove.yaml">Grove manifest</a> · <a href="#grove-objects">Trace</a></p></div>
     </div>
   </section>
 
