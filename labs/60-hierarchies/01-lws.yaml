@@ -1,0 +1,17 @@
+apiVersion: leaderworkerset.x-k8s.io/v1
+kind: LeaderWorkerSet
+metadata:
+  name: engine
+  namespace: hierarchy-lab
+spec:
+  replicas: 2
+  networkConfig:
+    subdomainPolicy: UniquePerReplica
+  leaderWorkerTemplate:
+    size: 2
+    workerTemplate:
+      spec:
+        automountServiceAccountToken: false
+        containers:
+          - name: engine
+            image: registry.k8s.io/pause:3.10.1

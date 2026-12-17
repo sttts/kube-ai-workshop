@@ -1,0 +1,30 @@
+apiVersion: disaggregatedset.x-k8s.io/v1
+kind: DisaggregatedSet
+metadata:
+  name: inference
+  namespace: hierarchy-lab
+spec:
+  slices: 1
+  roles:
+    - name: prefill
+      spec:
+        replicas: 1
+        leaderWorkerTemplate:
+          size: 2
+          workerTemplate:
+            spec:
+              automountServiceAccountToken: false
+              containers:
+                - name: prefill
+                  image: registry.k8s.io/pause:3.10.1
+    - name: decode
+      spec:
+        replicas: 1
+        leaderWorkerTemplate:
+          size: 2
+          workerTemplate:
+            spec:
+              automountServiceAccountToken: false
+              containers:
+                - name: decode
+                  image: registry.k8s.io/pause:3.10.1

@@ -1,0 +1,45 @@
+apiVersion: grove.io/v1beta1
+kind: PodCliqueSet
+metadata:
+  name: inference
+  namespace: hierarchy-lab
+  labels:
+    kai.scheduler/queue: default-queue
+spec:
+  replicas: 1
+  template:
+    headlessServiceConfig:
+      publishNotReadyAddresses: true
+    cliques:
+      - name: frontend
+        spec:
+          roleName: frontend
+          replicas: 1
+          podSpec:
+            automountServiceAccountToken: false
+            containers:
+              - name: frontend
+                image: registry.k8s.io/pause:3.10.1
+      - name: leader
+        spec:
+          roleName: leader
+          replicas: 1
+          podSpec:
+            automountServiceAccountToken: false
+            containers:
+              - name: leader
+                image: registry.k8s.io/pause:3.10.1
+      - name: worker
+        spec:
+          roleName: worker
+          replicas: 1
+          podSpec:
+            automountServiceAccountToken: false
+            containers:
+              - name: worker
+                image: registry.k8s.io/pause:3.10.1
+    podCliqueScalingGroups:
+      - name: worker-pair
+        cliqueNames: [leader, worker]
+        replicas: 1
+        minAvailable: 1
