@@ -22,7 +22,7 @@ The instructor prepares images and downloads before the session. Apply one numbe
 | --- | --- | --- |
 | 00 | kind feature gates, namespaces, serving dependencies | API discovery, controller availability and active kubeconfig. |
 | 10 | CPU model preset and a single `LLMInferenceService` | Requested CR, rendered container spec, pod readiness, and real response. Follow image pull, weight download, load and readiness in order. |
-| 20 | `replicas: 2` and a managed route and picker | Inspect the generated route and pool. Trace the data request separately from the picker callback. Send a shared prompt prefix with two different questions and inspect which endpoints were chosen. |
+| 20 | `replicas: 2` and a managed route and picker | Inspect the generated route, pool and effective picker profile. Stream the two shared-prefix requests from the slides. Identify the selected pods and compare their vLLM cache counters. |
 | 30 | One worker slot blocker and two independent pods | With one slot left, one pod gets a node and its peer waits. Delete the independent pods before the next phase. |
 | 31 | `PodGroup` with `minCount: 2` and two pods referencing it | With one slot left, both `spec.nodeName` fields stay empty. Release the blocker and watch both pods receive node assignments. Check application readiness separately. |
 | 40 | KAI queue and workload with `schedulerName: kai-scheduler` | Compare native `minCount` with KAI `minMember` and inspect the fully qualified KAI `PodGroup` resource. |
@@ -38,10 +38,10 @@ Use the same placement constraint in the independent and grouped runs. The local
 | 1 | Building Distributed AI Workloads on Kubernetes | One model service on a two-worker cluster and the three live outcomes. |
 | 2 | Workshop agenda | Terminal task and observable checkpoint for each block. |
 | 3 | Who makes each decision | Reconciliation, request routing and pod placement in three lanes. |
-| 4 | From prompt to streamed tokens | Watch prefill fill KV across prompt positions layer by layer. The first output marks TTFT, then decode emits subsequent tokens one at a time. Compare an illustrative replay on a cold and a warm replica. |
-| 5 | Same prefix, different questions | Compare the exact shared prefix and the different question in two prompts. Trace which KV blocks Request B reuses on Replica A and what it recomputes on Replica B. Discuss when a shorter queue outweighs the prefill savings. |
+| 4 | From prompt to streamed tokens | Play one cold request. Watch prefill build KV layer by layer, follow the arrival-to-first-token bracket, and trace how each decode step uses the previous token. |
+| 5 | Same prefix, different questions | Trace how Request 1 warms Pod A. Compare full-block reuse with recomputation for Request 2. Play the warm and cold paths together, then add queueing to Pod A to see which first token arrives sooner. |
 | 6 | Serve a real model on CPU | Model reference, runtime preset and replica count next to the startup sequence. |
-| 7 | Trace the route and the picker callback | Separate arrows for backend selection and the forwarded request. |
+| 7 | Trace the route and the picker callback | Trace the picker’s endpoint selection and the model pod’s local KV lookup. Check the effective picker profile and the runtime cache counters in the lab. |
 | 8 | Replicas, shards and serving roles | Identical replicas, tensor-parallel ranks and separate prefill/decode pools. |
 | 9 | KServe and llm-d down to the pods | Model Deployment, ReplicaSet, Pods, preset, Service, EndpointSlice and TLS Secret. |
 | 10 | Gateway, route, pool and endpoint selection | GatewayClass, Gateway, EnvoyProxy, HTTPRoute, InferencePool, Envoy workloads and the request path. |

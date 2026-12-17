@@ -84,48 +84,67 @@
   .demo-controls button:disabled { opacity: .45; cursor: default; }
   .demo-status { display: block; color: #d3e0e5; font-size: 1.25cqw; line-height: 1.32; }
   .print-only { display: none; }
-  .token-demo .demo-controls select { margin-right: .4cqw; }
-  .token-demo .demo-controls .small { order: 1; margin-left: auto; }
-  .inference-flow { display: grid; grid-template-columns: 9cqw 1.12fr .75fr; gap: 1.6cqw; }
-  .inference-flow article { display: grid; gap: .65cqw; align-content: start; }
-  .inference-flow article > .small { min-height: 3.8cqw; }
-  .inference-flow h3 { font-size: 1.85cqw; }
-  .request-queue { color: #b7c8d3; padding-right: .75cqw; border-right: 1px solid #536e81; }
-  .request-queue[data-state='active'] { color: #ffcd7d; border-color: currentColor; }
-  .prefill-grid { display: grid; grid-template-columns: 5.2cqw repeat(3, 1fr); gap: .45cqw; }
-  .prefill-grid .prompt-piece { min-height: 3.75cqw; display: grid; place-items: center; }
-  .prompt-piece { padding: .55cqw .7cqw; border: 1px solid #688292; background: #19313e; font-size: 1.24cqw; line-height: 1.15; }
-  .prompt-piece.shared { border-color: #a9cbff; background: #203450; color: #d7e7ff; }
-  .prefill-layers { align-self: center; color: #b7c8d3; font-size: 1.22cqw; }
-  .kv-column { position: relative; height: 7.3cqw; display: grid; place-items: center; isolation: isolate; overflow: hidden; border: 1px solid #536e81; background: #070e15; }
-  .kv-column::before { content: ''; position: absolute; inset: 0; z-index: -2; background: #286959; transform-origin: top; transform: scaleY(0); }
+  .demo-controls .demo-note { order: 1; margin-left: auto; }
+  .token-diagram { display: grid; grid-template-columns: 1fr 1fr; gap: 2.2cqw; }
+  .token-diagram article { display: grid; align-content: start; gap: .75cqw; }
+  .token-diagram h3 { font-size: 1.94cqw; }
+  .token-diagram .small { min-height: 3.8cqw; }
+  .layer-grid { display: grid; grid-template-columns: 7cqw repeat(3, 1fr); gap: .45cqw; }
+  .layer-grid .prompt-piece { min-height: 2.8cqw; display: grid; place-items: center; }
+  .prompt-piece { padding: .5cqw .65cqw; border: 1px solid #688292; background: #19313e; font-size: 1.3cqw; line-height: 1.15; }
+  .prompt-piece.shared { border-color: #a9cbff; background: #203450; color: #e1ecff; }
+  .prefill-layers { align-self: center; color: #cedce4; font-size: 1.32cqw; }
+  .kv-column { position: relative; height: 6.1cqw; isolation: isolate; overflow: hidden; border: 1px solid #688292; background: #070e15; }
+  .kv-column::before { content: ''; position: absolute; inset: 0; z-index: -2; background: #286959; transform-origin: bottom; transform: scaleY(0); }
   .kv-column::after { content: ''; position: absolute; inset: 0; z-index: -1; background: repeating-linear-gradient(to bottom, transparent 0 calc(25% - 1px), #101c27 0 25%); }
-  .prefill-grid[data-state='active'] .kv-column::before, .prefill-grid[data-state='done'] .kv-column::before { transform: scaleY(1); }
-  .prefill-grid[data-state='active'][data-animated='true'] .kv-column::before { animation: prefill-fill var(--prefill-time) linear both; }
-  .demo-controls[data-playing='false'] ~ .inference-flow .kv-column::before { animation-play-state: paused; }
-  .token-demo[data-warm='true'] .kv-column.shared { background: #304c73; border-color: #a9cbff; }
-  .token-demo[data-warm='true'] .kv-column.shared::before { content: none; }
-  .cached-kv { display: none; padding: .28cqw .4cqw; background: #203450; color: #d7e7ff; font-size: 1.1cqw; }
-  .token-demo[data-warm='true'] .cached-kv { display: block; }
-  .stream { display: grid; grid-template-columns: repeat(4, 1fr); padding: 1.18cqw 0 0; }
-  .stream-tick { position: relative; min-width: 0; border-top: 1px solid #536e81; padding: 1.15cqw 0 .45cqw; color: #b7c8d3; font-size: 1.07cqw; }
-  .stream-tick::before { content: ''; position: absolute; width: 1px; height: .7cqw; top: -.35cqw; left: 0; background: #b7c8d3; }
-  .stream-tick:first-child { color: #ffcd7d; border-color: #ffcd7d; }
-  .stream-token { display: block; width: max-content; margin-bottom: .65cqw; padding: .38cqw .65cqw; border: 1px solid currentColor; color: #99eedc; background: #183a39; font: 1.5cqw/1.1 ui-monospace, monospace; animation: token-enter 180ms ease-out both; }
+  .prefill-grid[data-state='done'] .kv-column::before, .decode-grid .kv-column[data-state='done']::before { transform: scaleY(1); }
+  .prefill-grid[data-animated='true'][data-state='active'] .kv-column::before,
+  .decode-grid[data-animated='true'] .kv-column[data-state='active']::before { animation: layer-fill var(--layer-time) steps(4, end) both; }
+  .decode-grid .kv-column[data-state='active'] { border-color: #69e1ca; }
+  .demo-controls[data-playing='false'] ~ .token-diagram .kv-column::before { animation-play-state: paused; }
+  .token-time { display: grid; grid-template-columns: 120fr 690fr repeat(3, 65fr) 83fr; row-gap: .35cqw; align-items: center; }
+  .time-origin { grid-column: 1 / span 2; font-size: 1.27cqw; font-weight: 650; color: #ffcd7d; }
+  .time-phase { border-block: 1px solid #688292; background: #19313e; padding: .52cqw .6cqw; font-size: 1.25cqw; white-space: nowrap; }
+  .time-phase + .time-phase { border-inline-start: 1px solid #688292; }
+  .time-phase[data-active='true'] { color: #eef5f8; border-color: #69e1ca; background: #22504a; }
+  .stream-tick { position: relative; min-width: 0; min-height: 2.85cqw; border-top: 1px solid #688292; padding-top: .55cqw; }
+  .stream-tick::before { content: ''; position: absolute; width: 1px; height: .75cqw; top: -.35cqw; left: 0; background: #d3e0e5; }
+  .stream-tick.first { border-color: #ffcd7d; }
+  .stream-tick.first::before { background: #ffcd7d; }
+  .stream-token { display: block; width: max-content; padding: .37cqw .6cqw; border: 1px solid currentColor; color: #99eedc; background: #183a39; font: 1.5cqw/1.1 ui-monospace, monospace; }
+  .stream-token[data-current='true'] { animation: token-enter 180ms ease-out both; color: #0c2622; background: #99eedc; }
   .stream-token[hidden] { visibility: hidden; animation: none; }
-  .stream-tick:first-child .stream-token { color: #ffcd7d; background: #3c3028; }
-  .token-ttft { color: #ffcd7d; font-weight: 650; }
-  .token-demo .demo-status { min-height: 2.1cqw; }
-  .prefix-prompts { display: grid; grid-template-columns: 9cqw 1fr 1fr 1.15fr; gap: .45cqw .6cqw; align-items: stretch; }
-  .prefix-prompts strong { align-self: center; font-size: 1.42cqw; }
-  .prefix-prompts .prompt-piece { font-size: 1.5cqw; }
-  .prefix-match { grid-column: 2 / span 2; border: solid #a9cbff; border-width: 1px 1px 0; text-align: center; color: #a9cbff; }
-  .prefix-results { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25cqw; }
-  .prefix-results article { display: grid; gap: .62cqw; align-content: start; padding: 1.1cqw; border: 1px solid #536e81; }
-  .prefix-results h3 { font-size: 1.75cqw; }
-  .prefix-work { display: grid; grid-template-columns: repeat(3, 1fr); gap: .45cqw; }
-  .prefix-work span { padding: .48cqw .3cqw; border: 1px solid #69e1ca; color: #99eedc; background: #183a39; font-size: 1.16cqw; text-align: center; }
-  .prefix-work .reused { border-color: #a9cbff; color: #d7e7ff; background: #203450; }
+  .stream-tick.first .stream-token { color: #ffcd7d; background: #3c3028; }
+  .stream-tick.first .stream-token[data-current='true'] { color: #302006; background: #ffcd7d; }
+  .token-ttft { grid-column: 1 / span 2; border: solid #ffcd7d; border-width: 0 1px 1px; color: #ffcd7d; padding: .28cqw .65cqw; font-size: 1.35cqw; font-weight: 650; align-self: start; }
+  .token-demo .demo-status { min-height: 1.9cqw; }
+  #cache h2 { margin-bottom: 1.5cqw; }
+  .prefix-demo { gap: .8cqw; }
+  .prefix-prompts { display: grid; grid-template-columns: 9.4cqw 1.04fr 1.38fr 1fr 1.15fr; gap: .32cqw; align-items: stretch; }
+  .prefix-prompts strong { align-self: center; font-size: 1.37cqw; }
+  .prefix-prompts .prompt-piece { font-size: 1.27cqw; }
+  .prefix-match { grid-column: 2 / span 3; border: solid #a9cbff; border-width: 1px 1px 0; text-align: center; color: #a9cbff; }
+  .block-label { border-left: 1px dashed #9caebb; padding-inline-start: .55cqw; color: #d3e0e5; font: 1.18cqw/1.3 ui-monospace, monospace; }
+  .block-label.wide { grid-column: span 2; }
+  .prompt-piece.block-end { border-right: 1px dashed #d3e0e5; }
+  .prompt-piece.block-split { border-right: 0; }
+  .prompt-piece.diverged { border-left: 2px solid #ffcd7d; margin-left: -.32cqw; }
+  .prefix-store { display: flex; align-items: center; gap: .62cqw; font-size: 1.35cqw; }
+  .prefix-store .arrow { font-size: 1.6cqw; }
+  .prefix-store .stored { padding: .38cqw .62cqw; background: #203450; border: 1px solid #a9cbff; color: #e1ecff; }
+  .prefix-compare { display: grid; grid-template-columns: 12.5cqw 19.5cqw 1fr 11.6cqw; gap: .5cqw .8cqw; align-items: center; }
+  .prefix-compare h3 { font-size: 1.42cqw; }
+  .prefix-compare .small { font-size: 1.23cqw; }
+  .prefix-work { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35cqw; }
+  .prefix-work span { padding: .32cqw .2cqw; border: 1px solid #69e1ca; color: #b7ffed; background: #183a39; font-size: 1.12cqw; line-height: 1.13; text-align: center; }
+  .prefix-work .reused { border-color: #a9cbff; color: #e1ecff; background: #203450; }
+  .prefix-timeline { display: grid; grid-template-columns: calc(100% * var(--queue-ms, 120) / 1170) calc(100% * var(--prefill-ms) / 1170) repeat(4, calc(100% * 65 / 1170)); align-items: center; min-height: 2.75cqw; }
+  .prefix-timeline .time-phase { min-height: 1.8cqw; padding: .27cqw .24cqw; text-align: center; font-size: 1.04cqw; }
+  .prefix-timeline .time-phase:nth-child(2) { border-color: #69e1ca; background: #183a39; }
+  .prefix-timeline .stream-tick { min-height: 2.15cqw; padding-top: .35cqw; }
+  .prefix-timeline .stream-token { padding: .16cqw .22cqw; font-size: 1.18cqw; }
+  .prefix-ttft { color: #ffcd7d; font-weight: 700; }
+  .prefix-demo .note { font-size: 1.35cqw; }
   .gang-board { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); min-height: 16cqw; border-block: 1px solid #536e81; }
   .gang-lane { padding: .9cqw; border-inline-start: 1px solid #536e81; }
   .gang-lane:first-child { border-inline-start: 0; }
@@ -148,11 +167,12 @@
   .yaml-inspector footer { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 12px; font-size: 14px; }
   .yaml-inspector button { font-size: 14px; min-height: 32px; }
   .yaml-inspector .copy-status { margin-top: 8px; font-size: 13px; }
-  @keyframes prefill-fill { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  @keyframes layer-fill { from { transform: scaleY(0); } to { transform: scaleY(1); } }
   @keyframes token-enter { from { opacity: 0; transform: translateY(28%); } to { opacity: 1; transform: translateY(0); } }
   @media (prefers-reduced-motion: reduce) {
     .graph-node, .sim-pod, .slot-blocker { transition: none; }
-    .prefill-grid[data-state='active'][data-animated='true'] .kv-column::before, .stream-token { animation: none; }
+    .layer-grid .kv-column::before, .stream-token { animation: none !important; }
+    .prefill-grid[data-state='active'] .kv-column::before, .decode-grid .kv-column[data-state='active']::before { transform: scaleY(1); }
   }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: .75cqw 1.1cqw .75cqw 0; border-bottom: .1cqw solid #3b5263; }
@@ -174,11 +194,15 @@
     .screen-only, .object-graph .graph-trail, .yaml-inspector { display: none !important; }
     .print-only { display: block; }
     .print-only.stack { display: grid; }
-    .token-demo[data-warm] .kv-column.shared { background: #070e15; border-color: #536e81; }
-    .token-demo[data-warm] .prefill-grid .kv-column::before { content: ''; transform: scaleY(1); animation: none !important; }
-    .token-demo[data-warm] .cached-kv { display: none; }
-    .token-demo .stream-token[hidden] { visibility: visible; }
-    .token-demo .stream-token { animation: none; }
+    .token-demo .layer-grid .kv-column::before { transform: scaleY(1); animation: none !important; }
+    .decode-grid .kv-column[data-state='active'] { border-color: #688292; }
+    .stream-token[hidden] { visibility: visible; }
+    .stream-token { animation: none; }
+    .stream-token[data-current='true'] { color: #99eedc; background: #183a39; }
+    .stream-tick.first .stream-token[data-current='true'] { color: #ffcd7d; background: #3c3028; }
+    .prefix-timeline { --queue-ms: 120 !important; }
+    .prefix-demo .note { margin-top: .2cqw; }
+    .token-ttft .print-only, .prefix-timeline .print-only { display: inline; }
   }
 </style>
 <main>
@@ -220,89 +244,97 @@
 
   <section id="tokens">
     <h2>From prompt to streamed tokens</h2>
-    <div class="stack token-demo" data-warm="false">
+    <div class="stack token-demo">
       <div class="demo-controls screen-only">
-        <select aria-label="Replica serving request B">
-          <option value="cold">Replica B · cold cache</option>
-          <option value="warm">Replica A · warm prefix</option>
-        </select>
-        <p class="small muted">Illustrative timings · replay at ⅛ speed</p>
+        <p class="small muted demo-note">Illustrative timing · replay at ⅛ speed</p>
       </div>
-      <p class="print-only small muted">Request B on replica B · cold cache · illustrative timings</p>
-      <div class="inference-flow">
-        <article class="request-queue">
-          <h3>Queue</h3>
-          <p class="small">Wait for a slot</p>
-          <p class="small">120 ms <span aria-hidden="true">→</span></p>
-        </article>
+      <div class="token-diagram">
         <article>
-          <h3>Prefill</h3>
-          <p class="small muted">Process prompt positions in parallel at each layer. Store their attention keys and values (KV).</p>
-          <div class="prefill-grid" aria-label="Request B prompt and its KV state by model layer">
+          <h3>Prefill builds the KV cache</h3>
+          <p class="small muted">Process uncached positions in parallel within each prefill chunk. Store attention keys and values (KV) at each layer.</p>
+          <div class="layer-grid prefill-grid" aria-label="Illustrative prompt positions and their KV state by model layer">
             <span aria-hidden="true"></span>
-            <div class="prompt-piece shared">You are a<br>Kubernetes tutor.</div>
-            <div class="prompt-piece shared">Answer in<br>one sentence.</div>
-            <div class="prompt-piece">What is a<br>PodGroup?</div>
-            <span class="prefill-layers">Model<br>layers ↓</span>
-            <div class="kv-column shared"><span class="cached-kv">KV cached</span></div>
-            <div class="kv-column shared"><span class="cached-kv">KV cached</span></div>
-            <div class="kv-column"></div>
+            <div class="prompt-piece">Prompt token 1</div>
+            <div class="prompt-piece">Prompt token 2</div>
+            <div class="prompt-piece">Prompt token n</div>
+            <span class="prefill-layers">Model<br>layers ↑</span>
+            <div class="kv-column"></div><div class="kv-column"></div><div class="kv-column"></div>
           </div>
-          <p class="small screen-only"><output data-metric="prefill">690 ms</output> <span aria-hidden="true">→</span> Sample token 1 from prefill logits</p>
-          <p class="small print-only">690 ms <span aria-hidden="true">→</span> Sample token 1 from prefill logits</p>
         </article>
         <article>
-          <h3>Output stream</h3>
-          <p class="small muted">Each following decode step uses the previous token and extends KV.</p>
-          <div class="stream" aria-label="Output tokens spaced by their arrival time">
-            <div class="stream-tick"><span class="stream-token" hidden>#1</span>TTFT</div>
-            <div class="stream-tick"><span class="stream-token" hidden>#2</span>+65 ms</div>
-            <div class="stream-tick"><span class="stream-token" hidden>#3</span>+130 ms</div>
-            <div class="stream-tick"><span class="stream-token" hidden>#4</span>+195 ms</div>
+          <h3>Decode uses the previous token</h3>
+          <p class="small muted">Prefill supplies the first token. Each standard autoregressive decode step adds the previous token’s KV and predicts the next token.</p>
+          <div class="layer-grid decode-grid" aria-label="Each decode step reads and extends KV while processing one token through the layers">
+            <span aria-hidden="true"></span>
+            <div class="prompt-piece">#1 → #2</div>
+            <div class="prompt-piece">#2 → #3</div>
+            <div class="prompt-piece">#3 → #4</div>
+            <span class="prefill-layers">Model<br>layers ↑</span>
+            <div class="kv-column"></div><div class="kv-column"></div><div class="kv-column"></div>
           </div>
-          <p class="small">One token per decode step</p>
-          <p class="small token-ttft screen-only">Time to first token <output data-metric="ttft">—</output></p>
-          <p class="small token-ttft print-only">Time to first token 810 ms</p>
+          <p class="small"><strong>Example cadence</strong> · 65 ms per decode step. Real gaps vary.</p>
         </article>
+      </div>
+      <div class="token-time" aria-label="Timeline from request arrival through the first and subsequent output tokens">
+        <div class="time-origin">Request arrives · 0 ms</div>
+        <div class="time-origin" style="grid-column: 3 / -1">Output →</div>
+        <div class="time-phase" data-phase="queue">Queue · 120 ms</div>
+        <div class="time-phase" data-phase="prefill">Prefill · 690 ms</div>
+        <div class="stream-tick first"><span class="stream-token" hidden>#1</span></div>
+        <div class="stream-tick"><span class="stream-token" hidden>#2</span></div>
+        <div class="stream-tick"><span class="stream-token" hidden>#3</span></div>
+        <div class="stream-tick"><span class="stream-token" hidden>#4</span></div>
+        <div class="token-ttft">Example engine TTFT (arrival → token 1) <output class="screen-only" data-metric="ttft">—</output><span class="print-only">810 ms</span></div>
       </div>
       <output class="demo-status screen-only" aria-live="polite"></output>
-      <p class="small"><a class="screen-only" href="#cache">Where does the warm prefix come from?</a> <a class="print-only" href="https://docs.vllm.ai/en/latest/design/metrics/">vLLM latency metrics</a></p>
+      <p class="small"><a href="https://docs.vllm.ai/en/v0.31.0/design/metrics/">vLLM latency metrics</a></p>
     </div>
   </section>
 
   <section id="cache">
     <h2>Same prefix, different questions</h2>
-    <div class="stack">
-      <div class="prefix-prompts" aria-label="Two requests with matching first tokens and different suffixes">
-        <div class="prefix-match small">Shared prefix · exact token match</div><div class="small muted">New question</div>
-        <strong>Request A</strong><div class="prompt-piece shared">You are a Kubernetes tutor.</div><div class="prompt-piece shared">Answer in one sentence.</div><div class="prompt-piece">What is a Pod?</div>
-        <strong>Request B</strong><div class="prompt-piece shared">You are a Kubernetes tutor.</div><div class="prompt-piece shared">Answer in one sentence.</div><div class="prompt-piece">What is a PodGroup?</div>
+    <div class="stack prefix-demo">
+      <div class="prefix-prompts" aria-label="Two tokenized chat prompts. Their exact shared prefix ends inside block 3.">
+        <div class="prefix-match small">Exact shared token prefix</div><div class="small gold">First different token ↓</div>
+        <span aria-hidden="true"></span><span class="block-label">Block 1</span><span class="block-label">Block 2</span><span class="block-label wide">Block 3 · prefix ends inside</span>
+        <strong>Request 1</strong><div class="prompt-piece shared block-end">You are a Kubernetes tutor. …</div><div class="prompt-piece shared block-end">Explain how Kubernetes places and runs workloads. …</div><div class="prompt-piece shared block-split">Answer in one sentence. …</div><div class="prompt-piece diverged">What is a Pod?</div>
+        <strong>Request 2</strong><div class="prompt-piece shared block-end">You are a Kubernetes tutor. …</div><div class="prompt-piece shared block-end">Explain how Kubernetes places and runs workloads. …</div><div class="prompt-piece shared block-split">Answer in one sentence. …</div><div class="prompt-piece diverged">How does gang scheduling use a PodGroup?</div>
       </div>
-      <p class="small">Replica A served Request A and still holds its KV blocks. What happens when Request B arrives?</p>
-      <div class="prefix-results">
-        <article>
-          <h3>Send B to Replica A</h3>
-          <p class="small muted">Cache hit · prefill the new question only</p>
-          <div class="prefix-work"><span class="reused">Reuse prefix KV</span><span class="reused">Reuse prefix KV</span><span>Compute suffix KV</span></div>
-          <p class="small screen-only"><a href="#tokens" data-prefix-mode="warm">Open warm replay →</a></p>
-        </article>
-        <article>
-          <h3>Send B to Replica B</h3>
-          <p class="small muted">Cache miss · prefill the entire prompt</p>
-          <div class="prefix-work"><span>Compute prefix KV</span><span>Compute prefix KV</span><span>Compute suffix KV</span></div>
-          <p class="small screen-only"><a href="#tokens" data-prefix-mode="cold">Open cold replay →</a></p>
-        </article>
+      <div class="prefix-store"><strong>Request 1</strong><span class="arrow" aria-hidden="true">→</span> writes KV during prefill <span class="arrow" aria-hidden="true">→</span><span class="stored">Pod A stores blocks 1, 2 and 3</span></div>
+      <div class="demo-controls screen-only">
+        <button type="button" data-load="equal" aria-pressed="true">Equal queues</button>
+        <button type="button" data-load="busy" aria-pressed="false">Pod A +600 ms queue</button>
+        <p class="small muted demo-note">Illustrative timing · replay at ½ speed</p>
       </div>
-      <p>Both replicas generate a fresh answer. A shorter queue can outweigh the prefill savings.</p>
-      <p class="small muted">Block boundaries are schematic. vLLM reuses full cached token blocks from the start of the prompt.</p>
-      <p class="small"><a href="https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/">vLLM automatic prefix caching</a></p>
+      <div class="prefix-compare" aria-label="Request 2 on two pods, with aligned timelines from request arrival">
+        <strong class="small">Request 2 →</strong><strong class="small">Prefill work by block</strong><strong class="small">Queue · prefill · output tokens →</strong><strong class="small gold">Engine TTFT</strong>
+        <h3>Pod A · hit</h3>
+        <div class="prefix-work"><span class="reused">1<br>Reused</span><span class="reused">2<br>Reused</span><span>3<br>Computed</span></div>
+        <div class="prefix-timeline" data-route="warm" style="--prefill-ms: 180">
+          <span class="time-phase"><span class="screen-only" data-metric="queue">120</span><span class="print-only">120</span></span><span class="time-phase">180</span>
+          <div class="stream-tick first"><span class="stream-token" hidden>1</span></div><div class="stream-tick"><span class="stream-token" hidden>2</span></div><div class="stream-tick"><span class="stream-token" hidden>3</span></div><div class="stream-tick"><span class="stream-token" hidden>4</span></div>
+        </div>
+        <div class="prefix-ttft small"><output class="screen-only" data-ttft="warm">300 ms</output><span class="print-only">300 ms</span></div>
+        <h3>Pod B · miss</h3>
+        <div class="prefix-work"><span>1<br>Computed</span><span>2<br>Computed</span><span>3<br>Computed</span></div>
+        <div class="prefix-timeline" data-route="cold" style="--prefill-ms: 690">
+          <span class="time-phase">120</span><span class="time-phase">690</span>
+          <div class="stream-tick first"><span class="stream-token" hidden>1</span></div><div class="stream-tick"><span class="stream-token" hidden>2</span></div><div class="stream-tick"><span class="stream-token" hidden>3</span></div><div class="stream-tick"><span class="stream-token" hidden>4</span></div>
+        </div>
+        <div class="prefix-ttft small">810 ms</div>
+      </div>
+      <output class="note demo-status screen-only" aria-live="polite"></output>
+      <p class="note print-only">With equal queues, Pod A emits token 1 first. Add 600 ms to Pod A’s queue and Pod B wins, 810 ms versus 900 ms. Decode cadence is the same in this example.</p>
+      <p class="small muted">Token blocks are schematic. vLLM reuses full matching blocks from the start and prefills the remaining prompt tokens. Timeline values are in ms.</p>
+      <p class="small"><a href="https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/">vLLM prefix caching</a> · <a href="labs/20-route/README.md">Run both requests in the routing lab</a></p>
     </div>
   </section>
 
   <section id="serve">
     <h2>Serve a real model on CPU</h2>
     <div class="split">
-      <pre><code>kind: LLMInferenceService
+      <pre><code>apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
 metadata:
   name: qwen
   namespace: workshop
@@ -325,10 +357,13 @@ spec:
   <section id="routing">
     <h2>Trace the route and the picker callback</h2>
     <div class="stack">
-      <div class="flow"><div class="box">Chat client</div><div class="arrow">→</div><div class="box good">Envoy gateway<span>HTTPRoute matches the request</span></div><div class="arrow">→</div><div class="box">Selected vLLM pod</div></div>
-      <div class="flow"><div class="box good">Envoy gateway</div><div class="arrow blue">⇄</div><div class="box"><strong>llm-d Endpoint Picker</strong><span>Evaluates the InferencePool</span></div><div class="arrow blue">←</div><div class="box faint">Ready endpoints and signals</div></div>
+      <div class="flow"><div class="box">Chat client</div><div class="arrow">→</div><div class="box good">Envoy gateway<span>HTTPRoute matches the request</span></div><div class="arrow">→</div><div class="box">Selected vLLM pod<span>Checks its local KV cache</span></div></div>
+      <div class="flow"><div class="box good">Envoy gateway</div><div class="arrow blue">⇄</div><div class="box"><strong>llm-d Endpoint Picker</strong><span>Estimates prefix locality and considers load</span></div><div class="arrow blue">←</div><div class="box faint">Ready endpoints and signals</div></div>
       <div class="split">
-        <pre><code>spec:
+        <pre><code>apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata: {name: qwen, namespace: workshop}
+spec:
   replicas: 2
   router:
     route: {}
@@ -407,7 +442,9 @@ spec:
     gang:
       minCount: 2</code></pre>
       <div class="stack">
-        <pre><code># In each member pod
+        <pre><code>apiVersion: v1
+kind: Pod
+# In each member pod
 spec:
   schedulingGroup:
     podGroupName: worker-gang</code></pre>
@@ -425,8 +462,10 @@ spec:
   <section id="kai">
     <h2>KAI adds queue policy to placement</h2>
     <div class="split">
-      <pre><code>kind: Job
+      <pre><code>apiVersion: batch/v1
+kind: Job
 metadata:
+  name: kai-gang
   annotations:
     kai.scheduler/batch-min-member: "2"
 spec:
@@ -478,28 +517,38 @@ spec:
     <div class="split">
       <div class="stack">
         <h3>Claim template</h3>
-        <pre class="manifest-excerpt"><code># spec.spec.devices.requests[0]
-name: gpu
-exactly:
-  deviceClassName: gpu.example.com
-  count: 1
-  selectors:
-    - cel:
-        expression: &gt;-
-          device.capacity['gpu.example.com']
-          .memory.compareTo(quantity('10Gi')) &gt;= 0</code></pre>
+        <pre class="manifest-excerpt"><code>apiVersion: resource.k8s.io/v1
+kind: ResourceClaimTemplate
+metadata: {name: demo-device}
+spec:
+  spec:
+    devices:
+      requests:
+        - name: gpu
+          exactly:
+            deviceClassName: gpu.example.com
+            count: 1
+            selectors:
+              - cel:
+                  expression: &gt;-
+                    device.capacity['gpu.example.com']
+                    .memory.compareTo(quantity('10Gi'))
+                    &gt;= 0</code></pre>
       </div>
       <div class="stack">
         <h3>Pod and container references</h3>
-        <pre class="manifest-excerpt"><code># Pod spec
-resourceClaims:
-  - name: model-device
-    resourceClaimTemplateName: demo-device
-containers:
-  - name: client
-    resources:
-      claims:
-        - name: model-device</code></pre>
+        <pre class="manifest-excerpt"><code>apiVersion: v1
+kind: Pod
+metadata: {name: dra-client}
+spec:
+  resourceClaims:
+    - name: model-device
+      resourceClaimTemplateName: demo-device
+  containers:
+    - name: client
+      resources:
+        claims:
+          - name: model-device</code></pre>
         <p>The Pod asks for a claim from the template. The container selects that claim by its Pod-local name.</p>
         <p class="small"><a href="labs/50-dra/01-claim.yaml">Complete lab manifest</a></p>
       </div>
@@ -539,16 +588,22 @@ kubectl -n workshop describe pod dra-no-match</code></pre>
   <section id="hierarchy-manifests">
     <h2>Which unit does each manifest define?</h2>
     <div class="grid3">
-      <div class="stack"><h3>LeaderWorkerSet</h3><pre><code>spec:
+      <div class="stack"><h3>LeaderWorkerSet</h3><pre class="manifest-excerpt"><code>apiVersion: leaderworkerset.x-k8s.io/v1
+kind: LeaderWorkerSet
+spec:
   replicas: 2
   leaderWorkerTemplate:
     size: 2</code></pre><p>Two groups with one leader and one worker each.</p><p class="small"><a href="labs/60-hierarchies/01-lws.yaml">LWS manifest</a></p></div>
-      <div class="stack"><h3>DisaggregatedSet</h3><pre><code>spec:
+      <div class="stack"><h3>DisaggregatedSet</h3><pre class="manifest-excerpt"><code>apiVersion: disaggregatedset.x-k8s.io/v1
+kind: DisaggregatedSet
+spec:
   slices: 1
   roles:
     - name: prefill
     - name: decode</code></pre><p>One slice carries both named roles.</p><p class="small"><a href="labs/60-hierarchies/02-disaggregatedset.yaml">DisaggregatedSet manifest</a></p></div>
-      <div class="stack"><h3>PodCliqueSet</h3><pre><code>spec:
+      <div class="stack"><h3>PodCliqueSet</h3><pre class="manifest-excerpt"><code>apiVersion: grove.io/v1beta1
+kind: PodCliqueSet
+spec:
   template:
     podCliqueScalingGroups:
       - name: worker-pair
@@ -583,7 +638,8 @@ kubectl -n workshop describe pod dra-no-match</code></pre>
     <div class="stack">
       <div class="flow"><div class="box">Watched metric</div><div class="arrow">→</div><div class="box good">KEDA ScaledObject<span>Explicit scaleTargetRef</span></div><div class="arrow">→</div><div class="box">Role capacity<span>Ready endpoints become eligible</span></div></div>
       <div class="split">
-        <pre><code># DisaggregatedSet example
+        <pre><code>apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
 spec:
   scaleTargetRef:
     apiVersion: disaggregatedset.x-k8s.io/v1
@@ -617,6 +673,7 @@ spec:
   mountObjectGraphs();
   mountYamlInspector();
   mountTokenDemo();
+  mountPrefixDemo();
   mountGangDemo();
   const slides = [...document.querySelectorAll('main section')];
   const previous = document.getElementById('prev');

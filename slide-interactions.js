@@ -89,62 +89,105 @@ function mountSlidePlayer(slide, controls, sequence, render, { name, resetLabel 
   };
 }
 
+const inferenceTiming = { queue: 120, coldPrefill: 690, warmPrefill: 180, decode: 65 };
+
 function mountTokenDemo() {
   const slide = document.getElementById('tokens');
-  const demo = slide.querySelector('.token-demo');
-  const controls = demo.querySelector('.demo-controls');
-  const replica = demo.querySelector('select');
-  const queue = demo.querySelector('.request-queue');
-  const prefillGrid = demo.querySelector('.prefill-grid');
-  const stream = [...demo.querySelectorAll('.stream-token')];
-  const status = demo.querySelector('.demo-status');
-  const ttft = demo.querySelector('[data-metric="ttft"]');
-  const prefillMetric = demo.querySelector('[data-metric="prefill"]');
+  const controls = slide.querySelector('.demo-controls');
+  const prefillGrid = slide.querySelector('.prefill-grid');
+  const decodeGrid = slide.querySelector('.decode-grid');
+  const decodeColumns = [...decodeGrid.querySelectorAll('.kv-column')];
+  const queueBar = slide.querySelector('[data-phase="queue"]');
+  const prefillBar = slide.querySelector('[data-phase="prefill"]');
+  const stream = [...slide.querySelectorAll('.stream-token')];
+  const ttft = slide.querySelector('[data-metric="ttft"]');
+  const status = slide.querySelector('.demo-status');
+  const { queue, coldPrefill, decode } = inferenceTiming;
   const slowdown = 8;
-  const queueMs = 120;
-  const decodeMs = 65;
+  const stages = [
+    { duration: queue, text: 'The request arrives and waits for an execution slot.' },
+    { duration: coldPrefill, text: 'Prefill builds KV for the prompt, layer by layer.' },
+    ...stream.map((_, index) => ({
+      duration: decode,
+      text: index === 0
+        ? 'Token 1 is sampled at the end of prefill. The elapsed time is the engine TTFT in this example.'
+        : `Decode step ${index} uses token ${index}, updates KV and emits token ${index + 1}.`,
+    })),
+  ];
+  prefillGrid.style.setProperty('--layer-time', `${coldPrefill * slowdown}ms`);
+  decodeGrid.style.setProperty('--layer-time', `${decode * slowdown}ms`);
 
-  function stages(warm) {
-    const prefillMs = warm ? 180 : 690;
-    prefillMetric.value = `${prefillMs} ms`;
-    prefillGrid.style.setProperty('--prefill-time', `${prefillMs * slowdown}ms`);
-    return [
-      { duration: queueMs, text: 'Request B waits for an execution slot.' },
-      { duration: prefillMs, text: warm
-        ? 'Request B reuses A’s cached prefix KV at every layer. Only the new question needs prefill.'
-        : 'Request B computes KV for the entire prompt, layer by layer.' },
-      ...stream.map((_, index) => ({
-        duration: decodeMs,
-        ttft: queueMs + prefillMs,
-        text: index === 0
-          ? 'Token 1 arrives when prefill finishes. This marks the time to first token.'
-          : `Decode step ${index} emits token ${index + 1}, 65 ms after the preceding token.`,
-      })),
-    ];
-  }
-
-  const setStages = mountSlidePlayer(slide, controls, stages(false), (stage, step) => {
-    queue.dataset.state = step === 0 ? 'active' : 'idle';
+  mountSlidePlayer(slide, controls, stages, (stage, step) => {
+    queueBar.dataset.active = String(step === 0);
+    prefillBar.dataset.active = String(step === 1);
     prefillGrid.dataset.state = step < 1 ? 'waiting' : step === 1 ? 'active' : 'done';
     prefillGrid.dataset.animated = controls.dataset.playing;
-    for (const [index, token] of stream.entries()) token.hidden = step < index + 2;
-    ttft.value = stage?.ttft ? `${stage.ttft} ms` : '—';
-    status.value = stage?.text ?? 'Choose a replica and play Request B. The diagrams show its prefill work and each output token.';
+    decodeGrid.dataset.animated = controls.dataset.playing;
+    for (const [index, column] of decodeColumns.entries()) {
+      column.dataset.state = step < index + 2 ? 'waiting' : step === index + 2 ? 'active' : 'done';
+    }
+    for (const [index, token] of stream.entries()) {
+      token.hidden = step < index + 2;
+      token.dataset.current = String(step === index + 2);
+    }
+    ttft.value = step >= 2 ? `· ${queue + coldPrefill} ms` : '· —';
+    status.value = stage?.text ?? 'Play one request on a cold model replica.';
   }, { name: 'request', pace: stage => stage.duration * slowdown });
+}
 
-  function selectReplica() {
-    const warm = replica.value === 'warm';
-    demo.dataset.warm = String(warm);
-    setStages(stages(warm));
+function mountPrefixDemo() {
+  const slide = document.getElementById('cache');
+  const controls = slide.querySelector('.demo-controls');
+  const equal = slide.querySelector('[data-load="equal"]');
+  const busy = slide.querySelector('[data-load="busy"]');
+  const warm = slide.querySelector('[data-route="warm"]');
+  const cold = slide.querySelector('[data-route="cold"]');
+  const warmTokens = [...warm.querySelectorAll('.stream-token')];
+  const coldTokens = [...cold.querySelectorAll('.stream-token')];
+  const warmQueueLabel = warm.querySelector('[data-metric="queue"]');
+  const warmTtftLabel = slide.querySelector('[data-ttft="warm"]');
+  const status = slide.querySelector('.demo-status');
+  const { queue, warmPrefill, coldPrefill, decode } = inferenceTiming;
+  const coldTtft = queue + coldPrefill;
+  const extraQueue = 600;
+  const slowdown = 2;
+  let warmTtft = queue + warmPrefill;
+
+  function stages() {
+    const arrivals = [0, ...warmTokens.map((_, index) => warmTtft + index * decode),
+      ...coldTokens.map((_, index) => coldTtft + index * decode)];
+    const times = [...new Set(arrivals)].sort((a, b) => a - b);
+    return times.map((elapsed, index) => ({ elapsed, duration: times[index + 1] - elapsed }));
   }
 
-  replica.addEventListener('change', selectReplica);
-  for (const link of document.querySelectorAll('#cache [data-prefix-mode]')) {
-    link.addEventListener('click', () => {
-      replica.value = link.dataset.prefixMode;
-      selectReplica();
-    });
+  const setStages = mountSlidePlayer(slide, controls, stages(), stage => {
+    const elapsed = stage?.elapsed ?? -1;
+    for (const [tokens, firstTokenAt] of [[warmTokens, warmTtft], [coldTokens, coldTtft]]) {
+      for (const [index, token] of tokens.entries()) {
+        const arrival = firstTokenAt + index * decode;
+        token.hidden = elapsed < arrival;
+        token.dataset.current = String(elapsed === arrival);
+      }
+    }
+    const winner = warmTtft < coldTtft ? 'Pod A' : 'Pod B';
+    status.value = elapsed < Math.min(warmTtft, coldTtft)
+      ? 'Which pod emits token 1 first? Try adding 600 ms to Pod A’s queue.'
+      : `${winner} emits token 1 first. Both runs emit subsequent tokens every ${decode} ms in this example.`;
+  }, { name: 'both routes', pace: stage => stage.duration * slowdown });
+
+  function setLoad(busyPodA) {
+    const warmQueue = queue + (busyPodA ? extraQueue : 0);
+    warmTtft = warmQueue + warmPrefill;
+    warm.style.setProperty('--queue-ms', warmQueue);
+    warmQueueLabel.textContent = warmQueue;
+    warmTtftLabel.value = `${warmTtft} ms`;
+    equal.setAttribute('aria-pressed', String(!busyPodA));
+    busy.setAttribute('aria-pressed', String(busyPodA));
+    setStages(stages());
   }
+
+  equal.addEventListener('click', () => setLoad(false));
+  busy.addEventListener('click', () => setLoad(true));
 }
 
 function mountGangDemo() {
