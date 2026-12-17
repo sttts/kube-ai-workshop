@@ -2,6 +2,18 @@
 
 A 105-minute, terminal-first workshop for Kubernetes users. Start a small Qwen model in a vLLM Pod on CPU, deploy the same model with KServe, add inference-aware request routing, compare gang schedulers, and allocate a mock device with DRA. The local cluster uses kind and has two workers.
 
+## Preload the model before using workshop Wi-Fi
+
+**Download Qwen (~1 GB) before the session.** Run this once from the repository root on each workshop machine with a good connection.
+
+```sh
+bash scripts/prefetch-model.sh
+```
+
+The script verifies the pinned snapshot and saves it in `.workshop-models/`. You can distribute that complete directory to other workshop machines. Bootstrap automatically reuses the downloaded files.
+
+## Workshop material
+
 Open the [presentation](https://sttts.github.io/kube-ai-workshop/slides.html) online or [`slides.html`](slides.html) from your local checkout. Use the arrow keys to change slides and **Full screen** to present. On the object graphs, step through a trace or play it and select any resource to open its YAML. The token timeline, gang placement board and DRA claim outcomes are browser demos.
 
 The [PDF deck](slides.pdf) shows the explanations and the short excerpts from the labs. The full [object YAML reference](YAML-REFERENCE.md) lives in the repository. Regenerate it with `node scripts/export-yaml-reference.js` after editing `object-yaml.js`.
@@ -23,13 +35,10 @@ Use Docker, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/
 bash scripts/bootstrap-kind.sh
 export KUBECONFIG="$PWD/.workshop-kubeconfig"
 kubectl get nodes -o wide
+kubectl api-resources --api-group=scheduling.k8s.io
 ```
 
 Expect one control-plane node, two labeled workers and a `PodGroup` API in `scheduling.k8s.io/v1beta1`. The bootstrap installs the pinned Gateway, KServe, LWS/DisaggregatedSet, KAI and Grove dependencies. It puts the mock DRA driver on both workers, waits for inventory and caches the vLLM CPU image. Rerun the same bootstrap to reconcile an existing workshop cluster. Open each lab terminal with the dedicated kubeconfig.
-
-### Preload the model before using workshop Wi-Fi
-
-Run `bash scripts/prefetch-model.sh` ahead of time. The bootstrap also runs it automatically. It fetches and verifies one pinned Qwen snapshot (about 1 GB) in `.workshop-models/` beside `kind.yaml`. You can copy that complete directory to other checkouts or workstations before running bootstrap.
 
 Both new kind workers bind-mount this same host directory read-only through `extraMounts`. The standalone, TP, PP and KServe model Pods mount the snapshot under `/mnt/models`. The separate llm-d tokenizer mounts it under `/mnt/models/base`. All serving Pods read local files. For an existing cluster without the bind mount, bootstrap copies the snapshot from the host into each worker once. Run bootstrap before reapplying any model manifests. The model weights stay on the workstation when you delete the cluster. Container images and controller packages are separate first-time downloads.
 

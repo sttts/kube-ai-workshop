@@ -99,7 +99,22 @@
   .cpu-rank-lab strong, .cpu-rank-lab code { font-size: 1.34cqw; }
   .cpu-rank-lab .marker-note { font-size: 1.81cqw; }
   .cpu-rank-lab .marker-note::before { transform: rotate(86deg); }
-  #agenda :is(th, td) { padding-block: .62cqw; }
+  #agenda :is(th, td) { padding-block: .53cqw; }
+  #agenda :is(th, td):last-child { width: 4.65cqw; padding-inline: 0; text-align: center; }
+  .agenda-lab-link {
+    display: inline-grid; place-items: center; width: 2.45cqw; height: 2.08cqw; vertical-align: middle;
+    border: 1px solid #536e81; border-radius: .34cqw; background: #19313e;
+  }
+  .agenda-lab-link:is(:hover, :focus-visible) { border-color: currentColor; background: #22504a; }
+  .agenda-chain { display: grid; grid-template-columns: repeat(2, 1fr); align-items: center; transform: rotate(-42deg); }
+  .agenda-chain::before, .agenda-chain::after {
+    content: ''; width: .89cqw; height: .55cqw; border: .13cqw solid currentColor; border-radius: .36cqw;
+  }
+  .agenda-chain::after { margin-left: -.25cqw; }
+  .agenda-extensions { display: flex; flex-wrap: wrap; align-items: center; gap: .45cqw 1cqw; margin-top: .9cqw; }
+  .agenda-extension { display: inline-flex; align-items: center; gap: .24cqw; white-space: nowrap; }
+  .agenda-extension .agenda-lab-link { width: 1.95cqw; height: 1.72cqw; }
+  .preflight-checks { margin-top: 1.2cqw; }
   .epp-policy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .94fr); gap: 1.55cqw; align-items: start; }
   .epp-policy pre { font-size: 1.17cqw; line-height: 1.25; padding: .8cqw 1cqw; }
   .epp-steps { display: grid; gap: .47cqw; }
@@ -471,22 +486,31 @@
 
   <section id="agenda" hidden>
     <h2>Workshop agenda</h2>
-    <p class="small"><strong>Before the clock</strong> · Run <code>scripts/bootstrap-kind.sh</code> for three nodes, controllers, the preloaded Qwen snapshot and mock device inventory. <a href="README.md#before-the-workshop">Ready check</a></p>
+    <p class="small"><strong>Before the clock</strong> · Run <code>scripts/bootstrap-kind.sh</code> for three nodes, controllers, the preloaded Qwen snapshot and mock device inventory.</p>
     <table>
-      <thead><tr><th>Time</th><th>At the terminal</th><th>Checkpoint</th></tr></thead>
+      <thead><tr><th scope="col">Time</th><th scope="col">At the terminal</th><th scope="col">Checkpoint</th><th scope="col">Lab</th></tr></thead>
       <tbody>
-        <tr><td>00–06</td><td>Check the kind cluster</td><td>Control plane, two workers and the PodGroup API</td></tr>
-        <tr><td>06–20</td><td><a href="#vllm-pod">Start a vLLM Pod and send a request</a></td><td>A real answer from Qwen</td></tr>
-        <tr><td>20–33</td><td>Deploy the same model with KServe</td><td>Trace the generated vLLM launch command</td></tr>
-        <tr><td>33–48</td><td>Route across replicas with llm-d</td><td>An identifiable backend</td></tr>
-        <tr><td>48–64</td><td>Compare independent pods and a gang</td><td>One, zero, then two placements</td></tr>
-        <tr><td>64–75</td><td>Repeat the gang with KAI</td><td>Queue and minimum member count</td></tr>
-        <tr><td>75–91</td><td>Allocate a mock device with DRA</td><td>One matching claim and one pending pod</td></tr>
-        <tr><td>91–102</td><td>Trace one workload hierarchy</td><td>Follow a LeaderWorkerSet down to its pods</td></tr>
-        <tr><td>102–105</td><td>Diagnose a stalled workload</td><td>Choose the first kubectl check</td></tr>
+        <tr><td>00–06</td><td><a href="#control-planes">Check the kind cluster</a></td><td>Control plane, two workers and the PodGroup API</td><td><a class="agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/README.md#before-the-workshop" target="_blank" rel="noopener" aria-label="Open the kind preflight checks" title="Open the kind preflight checks"><span class="agenda-chain" aria-hidden="true"></span></a></td></tr>
+        <tr><td>06–20</td><td><a href="#vllm-pod">Start a vLLM Pod and send a request</a></td><td>A real answer from Qwen</td><td><a class="agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/05-vllm/README.md#start-the-pod" target="_blank" rel="noopener" aria-label="Open the standalone vLLM lab" title="Open the standalone vLLM lab"><span class="agenda-chain" aria-hidden="true"></span></a></td></tr>
+        <tr><td>20–33</td><td><a href="#serve">Deploy the same model with KServe</a></td><td>Trace the generated vLLM launch command</td><td><a class="agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/10-serve/README.md#apply-the-service" target="_blank" rel="noopener" aria-label="Open the KServe lab" title="Open the KServe lab"><span class="agenda-chain" aria-hidden="true"></span></a></td></tr>
+        <tr><td>33–48</td><td><a href="#routing">Route across replicas with llm-d</a></td><td>An identifiable backend</td><td><a class="agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/20-route/README.md" target="_blank" rel="noopener" aria-label="Open the llm-d routing lab" title="Open the llm-d routing lab"><span class="agenda-chain" aria-hidden="true"></span></a></td></tr>
+        <tr><td>48–64</td><td><a href="#capacity">Compare independent pods and a gang</a></td><td>One, zero, then two placements</td><td><a class="agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/30-gang/README.md#schedule-two-independent-pods" target="_blank" rel="noopener" aria-label="Open the native gang scheduling lab" title="Open the native gang scheduling lab"><span class="agenda-chain" aria-hidden="true"></span></a></td></tr>
+        <tr><td>64–75</td><td><a href="#kai">Repeat the gang with KAI</a></td><td>Queue and minimum member count</td><td><a class="agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/40-kai/README.md#repeat-the-one-slot-experiment" target="_blank" rel="noopener" aria-label="Open the KAI Scheduler lab" title="Open the KAI Scheduler lab"><span class="agenda-chain" aria-hidden="true"></span></a></td></tr>
+        <tr><td>75–91</td><td><a href="#dra-inventory">Allocate a mock device with DRA</a></td><td>One matching claim and one pending pod</td><td><a class="agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/50-dra/README.md#driver-inventory" target="_blank" rel="noopener" aria-label="Open the DRA driver lab" title="Open the DRA driver lab"><span class="agenda-chain" aria-hidden="true"></span></a></td></tr>
+        <tr><td>91–102</td><td><a href="#lws-objects">Trace one workload hierarchy</a></td><td>Follow a LeaderWorkerSet down to its pods</td><td><a class="agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/60-hierarchies/README.md#leaderworkerset-and-disaggregatedset" target="_blank" rel="noopener" aria-label="Open the LeaderWorkerSet lab" title="Open the LeaderWorkerSet lab"><span class="agenda-chain" aria-hidden="true"></span></a></td></tr>
+        <tr><td>102–105</td><td><a href="#diagnostics">Diagnose a stalled workload</a></td><td>Choose the first kubectl check</td><td><a class="agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/WORKSHOP.md#diagnosis-exercise" target="_blank" rel="noopener" aria-label="Open the diagnosis exercise" title="Open the diagnosis exercise"><span class="agenda-chain" aria-hidden="true"></span></a></td></tr>
       </tbody>
     </table>
-    <p class="small">Optional extensions · Grove live, Dynamo providers and KEDA role scaling.</p>
+    <div class="agenda-extensions small">
+      <strong>Optional</strong>
+      <span class="agenda-extension"><a href="#vllm-command">TP=2</a><a class="agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/06-tp2/README.md#start-two-ranks-and-generate-a-completion" target="_blank" rel="noopener" aria-label="Open the tensor parallelism lab" title="Open the tensor parallelism lab"><span class="agenda-chain" aria-hidden="true"></span></a></span>
+      <span class="agenda-extension"><a href="#vllm-command">PP=2</a><a class="agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/07-pp2/README.md#start-two-stages" target="_blank" rel="noopener" aria-label="Open the pipeline parallelism lab" title="Open the pipeline parallelism lab"><span class="agenda-chain" aria-hidden="true"></span></a></span>
+      <span class="agenda-extension"><a href="#dra-lab">Static DRA</a><a class="agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/50-dra/README.md#static-inventory-without-a-node-plugin" target="_blank" rel="noopener" aria-label="Open the static DRA lab" title="Open the static DRA lab"><span class="agenda-chain" aria-hidden="true"></span></a></span>
+      <span class="agenda-extension"><a href="#disaggregatedset-objects">DisaggregatedSet</a><a class="agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/60-hierarchies/README.md#leaderworkerset-and-disaggregatedset" target="_blank" rel="noopener" aria-label="Open the DisaggregatedSet lab" title="Open the DisaggregatedSet lab"><span class="agenda-chain" aria-hidden="true"></span></a></span>
+      <span class="agenda-extension"><a href="#grove-objects">Grove</a><a class="agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/60-hierarchies/README.md#grove-with-kai" target="_blank" rel="noopener" aria-label="Open the Grove lab" title="Open the Grove lab"><span class="agenda-chain" aria-hidden="true"></span></a></span>
+      <span class="agenda-extension"><a href="#dynamo">Dynamo</a><a class="agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/WORKSHOP.md#dynamo-walkthrough" target="_blank" rel="noopener" aria-label="Open the Dynamo walkthrough" title="Open the Dynamo walkthrough"><span class="agenda-chain" aria-hidden="true"></span></a></span>
+      <span class="agenda-extension"><a href="#scaling">KEDA</a><a class="agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/WORKSHOP.md#keda-walkthrough" target="_blank" rel="noopener" aria-label="Open the KEDA walkthrough" title="Open the KEDA walkthrough"><span class="agenda-chain" aria-hidden="true"></span></a></span>
+    </div>
   </section>
 
   <section id="control-planes" hidden>
@@ -497,6 +521,7 @@
       <div class="lane"><p>Pod placement</p><div class="flow"><div class="box">Pending pods</div><div class="arrow">→</div><div class="box good">kube-scheduler or KAI</div><div class="arrow">→</div><div class="box">Pod bound to a node</div></div></div>
       <div class="lane"><p>Request execution</p><div class="flow"><div class="box">Request at chosen pod</div><div class="arrow">→</div><div class="box good">vLLM</div><div class="arrow">→</div><div class="box">Queues request and checks local KV</div></div></div>
     </div>
+    <p class="small preflight-checks"><strong>Preflight</strong> · <code>kubectl get nodes</code> · <code>kubectl api-resources --api-group=scheduling.k8s.io</code></p>
   </section>
 
   <section id="vllm-pod" hidden>

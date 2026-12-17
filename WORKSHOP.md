@@ -4,17 +4,17 @@ Participants should already know Deployments, Services, container resource reque
 
 ## Agenda
 
-| Time | Block | Terminal task | Checkpoint |
-| --- | --- | --- | --- |
-| 00–06 | Orientation and preflight | Open the workshop kubeconfig, verify nodes and the PodGroup API, and identify the two workers. | Three Ready nodes and a discoverable `PodGroup` API. |
-| 06–20 | Lab 1 · Standalone vLLM on CPU | Apply `pod.yaml`, wait for readiness, port-forward into the Pod, then send `labs/chat.json` with `curl`. | A generated answer from Qwen via `/v1/chat/completions`. |
-| 20–33 | One model with KServe | Apply the CPU preset and single-replica `LLMInferenceService`. Inspect the generated workload and running vLLM arguments. | Trace the manifest fields to the running server and confirm the same API. |
-| 33–48 | Two replicas and request routing | Apply the second serving stage. Compare direct model access with requests through the gateway. Inspect the `HTTPRoute`, `InferencePool`, and llm-d Endpoint Picker. | The gateway accepts the request and a selected backend is observable. |
-| 48–64 | Native gang scheduling | Occupy one placement slot. Submit two independent pods, then two fresh pods in a `PodGroup`. Release capacity while watching placement. | One independently scheduled pod, then zero gang members bound, then both gang members bound. |
-| 64–75 | KAI Scheduler | Repeat the capacity exercise with an explicit queue and a minimum group size of two. | Inspect the generated KAI group and queue, then release capacity. |
-| 75–91 | Dynamic Resource Allocation | Compare the node inventory with a claim template and the resulting claim. Inspect device preparation in the container. Apply a request that cannot match the inventory. | One allocated mock device and a second pod with a failed-scheduling event. |
-| 91–102 | One workload hierarchy | Trace the LeaderWorkerSet’s leader and worker Pods, ownership and per-replica Service. | Identify the owner of the worker StatefulSet and confirm the Service selector. |
-| 102–105 | Diagnosis exit check | Pick the first kubectl command for a Pod stuck before binding, after binding, or behind the gateway. | Identify the waiting layer by a concrete status or event. |
+| Time | Block | Terminal task | Checkpoint | Lab |
+| --- | --- | --- | --- | --- |
+| 00–06 | [Orientation and preflight](https://sttts.github.io/kube-ai-workshop/slides.html#control-planes) | Open the workshop kubeconfig, verify nodes and the PodGroup API, and identify the two workers. | Three Ready nodes and a discoverable `PodGroup` API. | [🔗](README.md#before-the-workshop "Open the kind preflight checks") |
+| 06–20 | [Lab 1 · Standalone vLLM on CPU](https://sttts.github.io/kube-ai-workshop/slides.html#vllm-pod) | Apply `pod.yaml`, wait for readiness, port-forward into the Pod, then send `labs/chat.json` with `curl`. | A generated answer from Qwen via `/v1/chat/completions`. | [🔗](labs/05-vllm/README.md#start-the-pod "Open the standalone vLLM lab") |
+| 20–33 | [One model with KServe](https://sttts.github.io/kube-ai-workshop/slides.html#serve) | Apply the CPU preset and single-replica `LLMInferenceService`. Inspect the generated workload and running vLLM arguments. | Trace the manifest fields to the running server and confirm the same API. | [🔗](labs/10-serve/README.md#apply-the-service "Open the KServe lab") |
+| 33–48 | [Two replicas and request routing](https://sttts.github.io/kube-ai-workshop/slides.html#routing) | Apply the second serving stage. Compare direct model access with requests through the gateway. Inspect the `HTTPRoute`, `InferencePool`, and llm-d Endpoint Picker. | The gateway accepts the request and a selected backend is observable. | [🔗](labs/20-route/README.md "Open the llm-d routing lab") |
+| 48–64 | [Native gang scheduling](https://sttts.github.io/kube-ai-workshop/slides.html#capacity) | Occupy one placement slot. Submit two independent pods, then two fresh pods in a `PodGroup`. Release capacity while watching placement. | One independently scheduled pod, then zero gang members bound, then both gang members bound. | [🔗](labs/30-gang/README.md#schedule-two-independent-pods "Open the native gang scheduling lab") |
+| 64–75 | [KAI Scheduler](https://sttts.github.io/kube-ai-workshop/slides.html#kai) | Repeat the capacity exercise with an explicit queue and a minimum group size of two. | Inspect the generated KAI group and queue, then release capacity. | [🔗](labs/40-kai/README.md#repeat-the-one-slot-experiment "Open the KAI Scheduler lab") |
+| 75–91 | [Dynamic Resource Allocation](https://sttts.github.io/kube-ai-workshop/slides.html#dra-inventory) | Compare the node inventory with a claim template and the resulting claim. Inspect device preparation in the container. Apply a request that cannot match the inventory. | One allocated mock device and a second pod with a failed-scheduling event. | [🔗](labs/50-dra/README.md#driver-inventory "Open the DRA driver lab") |
+| 91–102 | [One workload hierarchy](https://sttts.github.io/kube-ai-workshop/slides.html#lws-objects) | Trace the LeaderWorkerSet’s leader and worker Pods, ownership and per-replica Service. | Identify the owner of the worker StatefulSet and confirm the Service selector. | [🔗](labs/60-hierarchies/README.md#leaderworkerset-and-disaggregatedset "Open the LeaderWorkerSet lab") |
+| 102–105 | [Diagnosis exit check](https://sttts.github.io/kube-ai-workshop/slides.html#diagnostics) | Pick the first kubectl command for a Pod stuck before binding, after binding, or behind the gateway. | Identify the waiting layer by a concrete status or event. | [🔗](#diagnosis-exercise "Open the diagnosis exercise") |
 
 ## Lab sequence
 
@@ -82,11 +82,27 @@ Use the same placement constraint in the independent and grouped runs. The local
 
 Graph edges use distinct styles for ownership, references or selectors, controller actions, and request traffic. Play or step through the highlighted edges to distinguish an `ownerReferences` edge from an `HTTPRoute` reference, a Service selector, or a scheduler action. Select a resource to inspect its labeled YAML excerpt while keeping your place on the graph. Generated names reflect example snapshots; use the lab selectors for your own object names. Use the [YAML reference](YAML-REFERENCE.md) for all object excerpts and the lab files for complete manifests and commands.
 
+## Diagnosis exercise
+
+Choose a stalled workload or route. Name the first command you would run and the result that determines your next check.
+
+- A Pod without a node assignment. Run `kubectl -n workshop describe pod <pod>` and identify the scheduling event, group status, or claim allocation that explains the wait.
+- A bound Pod that stays unready. Inspect `kubectl -n workshop describe pod <pod>` and the container logs. Check whether the runtime can read the local model and pass its readiness probe.
+- A direct request that succeeds while the gateway request fails. Run `kubectl -n workshop get httproute qwen-kserve-route -o yaml` and check `Accepted` and `ResolvedRefs`.
+
 ## Optional extensions
 
-- **Grove and Dynamo.** Read a concrete `DynamoGraphDeployment` together with its generated Grove resources. Discuss minimum viable role groups, startup ordering, and the difference between binding pods and establishing distributed rank or rendezvous. The Dynamo graph is a walkthrough. [Dynamo Mocker](https://docs.dynamo.nvidia.com/dynamo/v1.7.1/kubernetes/auto-deployment/dynamo-profiler) can simulate serving behavior at the application layer.
-- **Prefill/decode scaling with KEDA and LeaderWorkerSet.** Show the actual metric, the object behind `scaleTargetRef`, which role grows, when the new pods become eligible for traffic, and what happens while old pods drain. A standalone LeaderWorkerSet can expose its own group count through `/scale`. For a role owned by a DisaggregatedSet with external scaling enabled, use the generated `DisaggregatedSetRoleScaler` as the stable target across child revisions. Drive prompt-heavy and generation-heavy request mixes and observe queue time, TTFT and inter-token latency before choosing a scaling signal. This needs a dedicated environment with a tested role-aware route and metrics source. [LeaderWorkerSet autoscaling](https://lws.sigs.k8s.io/v0.11/docs/examples/leaderworkerset/autoscaling/), [DisaggregatedSet role scaling](https://lws.sigs.k8s.io/v0.11/docs/concepts/disaggregatedset/role-scaler/)
-- **Production transfer.** Model staging and cold starts, GPU allocation and topology, and compatible rollout across prefill/decode roles. Fleet provisioning, hardware management and governance belong in a follow-up session.
+### Dynamo walkthrough
+
+Read a concrete `DynamoGraphDeployment` together with its generated Grove resources. Discuss minimum viable role groups, startup ordering, and the difference between binding pods and establishing distributed rank or rendezvous. The Dynamo graph is a walkthrough. [Dynamo Mocker](https://docs.dynamo.nvidia.com/dynamo/v1.7.1/kubernetes/auto-deployment/dynamo-profiler) can simulate serving behavior at the application layer.
+
+### KEDA walkthrough
+
+Show the actual metric, the object behind `scaleTargetRef`, which role grows, when the new pods become eligible for traffic, and what happens while old pods drain. A standalone LeaderWorkerSet can expose its own group count through `/scale`. For a role owned by a DisaggregatedSet with external scaling enabled, use the generated `DisaggregatedSetRoleScaler` as the stable target across child revisions. Drive prompt-heavy and generation-heavy request mixes and observe queue time, TTFT and inter-token latency before choosing a scaling signal. This needs a dedicated environment with a tested role-aware route and metrics source. [LeaderWorkerSet autoscaling](https://lws.sigs.k8s.io/v0.11/docs/examples/leaderworkerset/autoscaling/), [DisaggregatedSet role scaling](https://lws.sigs.k8s.io/v0.11/docs/concepts/disaggregatedset/role-scaler/)
+
+### Production transfer
+
+Model staging and cold starts, GPU allocation and topology, and compatible rollout across prefill/decode roles. Fleet provisioning, hardware management and governance belong in a follow-up session.
 
 ## Workshop verification
 
