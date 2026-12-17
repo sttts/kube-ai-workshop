@@ -199,7 +199,7 @@
   #disaggset-role-matching h2 { margin-bottom: .72cqw; }
   .disagg-match { display: grid; grid-template-columns: minmax(0, .86fr) minmax(0, 1fr); gap: 1.5cqw; margin-top: 1cqw; }
   .disagg-match h3 { margin-bottom: .42cqw; font-size: 1.65cqw; }
-  .disagg-match pre { padding: .68cqw .85cqw; font-size: 1.17cqw; line-height: 1.26; }
+  :is(.disagg-match, #lws-lifecycle) pre { padding: .68cqw .85cqw; font-size: 1.17cqw; line-height: 1.26; }
   .disagg-match-pod { display: grid; gap: .22cqw; border: 1px solid var(--role-color); padding: .48cqw .65cqw; background: #19313e; }
   .disagg-match-pod strong { font-size: 1.48cqw; }
   .disagg-match-pod code { color: var(--role-color); font-size: 1.29cqw; }
@@ -625,8 +625,8 @@
   .section-divider-layout h2 {
     font-size: 6.7cqw; margin-bottom: 1.65cqw; text-wrap: balance;
   }
-  #disaggset-section h2 { font-size: 5.65cqw; }
-  #disaggset-section .section-step { grid-template-columns: 1fr; gap: .24cqw; }
+  :is(#lws-section, #disaggset-section) h2 { font-size: 5.65cqw; }
+  :is(#lws-section, #disaggset-section) .section-step { grid-template-columns: 1fr; gap: .24cqw; }
   .section-divider-layout p { font-size: 2.45cqw; color: #d3e0e5; }
   .section-diagram {
     display: grid; gap: .75cqw; padding: 1.5cqw;
@@ -808,7 +808,7 @@
           </tr>
           <tr>
             <td data-slide-number></td>
-            <td><a href="#workload-section">LeaderWorkerSet</a><span class="agenda-checkpoint">Trace leaders, workers and per-replica Services.</span></td>
+            <td><a href="#lws-section">LeaderWorkerSet</a><span class="agenda-checkpoint">Trace leaders, workers and per-replica Services.</span></td>
             <td><a class="lab-link agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/60-hierarchies/README.md#leaderworkerset" target="_blank" rel="noopener" aria-label="Open the LeaderWorkerSet lab" title="Open the LeaderWorkerSet lab"></a></td>
           </tr>
           <tr>
@@ -1932,6 +1932,165 @@ kind: EndpointPickerConfig
     </table>
   </section>
 
+  <section id="lws-section" hidden>
+    <div class="section-divider-layout">
+      <div>
+        <h2>LeaderWorkerSet</h2>
+        <p>How does Kubernetes manage one model replica that spans several Pods?</p>
+      </div>
+      <figure class="section-diagram" aria-label="LeaderWorkerSet creates replica groups. Each group consists of one leader Pod and its peer worker Pods.">
+        <div class="section-step"><strong>LeaderWorkerSet</strong><span>Declares how many model replicas to run</span></div>
+        <div class="section-step-arrow" aria-hidden="true">↓ <span>Creates replicas</span></div>
+        <div class="section-step"><strong>Replica group</strong><span>Scales, restarts and rolls out as a unit</span></div>
+        <div class="section-step-arrow" aria-hidden="true">↓ <span>Defines group membership</span></div>
+        <div class="section-step"><strong>Leader Pod + worker Pods</strong><span>Find peers by DNS and run one model replica</span></div>
+      </figure>
+    </div>
+  </section>
+
+  <section id="lws-replica-group" hidden>
+    <h2>What is one LWS replica?</h2>
+    <p class="small"><strong>2 groups × 2 Pods = 4 Pods.</strong> In this lab the containers pause. A distributed engine would run one model replica in each group.</p>
+    <div class="disagg-match">
+      <div>
+        <h3>LeaderWorkerSet · excerpt from the lab</h3>
+        <pre><code>apiVersion: leaderworkerset.x-k8s.io/v1
+kind: LeaderWorkerSet
+metadata: {name: engine, namespace: hierarchy-lab}
+spec:
+  <span class="gold">replicas: 2</span>
+  networkConfig: {subdomainPolicy: UniquePerReplica}
+  leaderWorkerTemplate:
+    <span class="accent">size: 2</span>
+    workerTemplate:
+      spec:
+        containers:
+          - name: engine
+            image: registry.k8s.io/pause:3.10.1</code></pre>
+        <p class="small disagg-match-note">The leader uses <code>workerTemplate</code> when <code>leaderTemplate</code> is omitted.</p>
+      </div>
+      <figure class="ds-workers" aria-label="Group zero contains Pods engine-0 and engine-0-1. Group one contains Pods engine-1 and engine-1-1.">
+        <h3>One leader and one worker per group</h3>
+        <div class="ds-worker-row">
+          <div class="ds-role-label gold">Group 0</div>
+          <div class="disagg-match-pod"><strong>Leader Pod · index 0</strong><code>engine-0</code></div>
+          <div class="ds-worker-peer"><strong>Worker Pod · index 1</strong><code>engine-0-1</code></div>
+        </div>
+        <div class="ds-worker-row">
+          <div class="ds-role-label accent">Group 1</div>
+          <div class="disagg-match-pod"><strong>Leader Pod · index 0</strong><code>engine-1</code></div>
+          <div class="ds-worker-peer"><strong>Worker Pod · index 1</strong><code>engine-1-1</code></div>
+        </div>
+        <p class="small"><code>size</code> includes the leader. <code>status.readyReplicas</code> counts groups whose members are all Ready.</p>
+      </figure>
+    </div>
+    <p class="small disagg-match-note"><a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/60-hierarchies/README.md#leaderworkerset">Inspect the groups on kind</a> · <a href="#lws-objects">Ownership graph and object YAML</a></p>
+  </section>
+
+  <section id="lws-peer-discovery" hidden>
+    <h2>How do workers find the leader?</h2>
+    <p class="small"><code>UniquePerReplica</code> gives each group a headless Service. Its selector identifies the Pods that share the group's DNS subdomain.</p>
+    <div class="disagg-match">
+      <div>
+        <h3>Generated Service · group 0</h3>
+        <pre><code>apiVersion: v1
+kind: Service
+metadata: {name: engine-0, namespace: hierarchy-lab}
+spec:
+  clusterIP: None
+  <span class="accent">publishNotReadyAddresses: true</span>
+  selector:
+    leaderworkerset.sigs.k8s.io/name: engine
+    <span class="gold">leaderworkerset.sigs.k8s.io/group-index: '0'</span></code></pre>
+        <p class="small disagg-match-note">Peer addresses can be published before the Pods pass readiness checks, so they can rendezvous during startup.</p>
+      </div>
+      <figure class="ds-pairs" aria-label="The worker uses LWS_LEADER_ADDRESS to find the leader. An inference client uses a separate Service or InferencePool.">
+        <div class="flow">
+          <div class="box">Worker Pod<span><code>engine-0-1</code></span></div>
+          <div class="flow-label">Peer DNS →</div>
+          <div class="box good">Leader Pod<span><code>engine-0.engine-0</code></span></div>
+        </div>
+        <p class="small">For client traffic, a separate Service or InferencePool can select HTTP-serving leaders by LWS name and <code>leaderworkerset.sigs.k8s.io/worker-index: '0'</code>.</p>
+        <p class="small">The engine uses the injected <code>LWS_LEADER_ADDRESS</code>, group size and worker index to configure its own rendezvous.</p>
+      </figure>
+    </div>
+    <p class="small disagg-match-note"><a href="#lws-objects">Trace the Service selectors and Pod ownership</a> · <a href="#disaggset-role-matching">See an InferencePool selector</a></p>
+  </section>
+
+  <section id="lws-lifecycle" hidden>
+    <h2>How does one group recover?</h2>
+    <p class="small">When a model replica spans several processes, its members may need to rendezvous again after a restart. The default LWS policy recreates the affected group.</p>
+    <div class="ds-compatibility">
+      <figure class="ds-pairs" aria-label="A container restarts in group zero's worker. LWS recreates its leader and worker Pods. Group one keeps running.">
+        <div class="flow">
+          <div class="box good">Group 0 leader<span>Running</span></div>
+          <div class="flow-label">Same group</div>
+          <div class="box wait">Group 0 worker<span>Container restarts</span></div>
+        </div>
+        <div class="flow">
+          <div class="box wait">Group 0 leader<span>Recreated</span></div>
+          <div class="flow-label">LWS recreates<br>both Pods</div>
+          <div class="box wait">Group 0 worker<span>Recreated</span></div>
+        </div>
+        <div class="flow">
+          <div class="box good">Group 1 leader<span>Keeps running</span></div>
+          <div class="flow-label">Separate group</div>
+          <div class="box good">Group 1 worker<span>Keeps running</span></div>
+        </div>
+      </figure>
+      <div class="disagg-match-note">
+        <h3>Default policies · spec excerpt</h3>
+        <pre><code>apiVersion: leaderworkerset.x-k8s.io/v1
+kind: LeaderWorkerSet
+metadata: {name: engine}
+spec:
+  <span class="accent">startupPolicy: LeaderCreated</span>
+  leaderWorkerTemplate:
+    <span class="gold">restartPolicy: RecreateGroupOnPodRestart</span>
+    # size and workerTemplate omitted</code></pre>
+        <p class="small disagg-match-note"><code>LeaderCreated</code> lets workers start once the leader Pod exists. <code>LeaderReady</code> waits for readiness, which can stall if the leader needs its peers to become Ready.</p>
+      </div>
+    </div>
+    <p class="small disagg-match-note"><a href="https://github.com/kubernetes-sigs/lws/blob/v0.10.0/api/leaderworkerset/v1/leaderworkerset_types.go">LWS v0.10.0 policy definitions</a></p>
+  </section>
+
+  <section id="lws-rollout" hidden>
+    <h2>Roll out one replica group at a time</h2>
+    <p class="small">Editing a Pod template creates revision B. With two groups and one allowed unavailable, the controller can replace one group while the other serves.</p>
+    <div class="ds-update">
+      <div>
+        <table class="ds-steps">
+          <caption>Illustrative checkpoints · counts are replica groups</caption>
+          <thead><tr><th>Step</th><th>A Ready</th><th>B Ready</th><th>Total Ready</th></tr></thead>
+          <tbody>
+            <tr data-rollout-stage><th scope="row">A serves</th><td>2</td><td>0</td><td>2</td></tr>
+            <tr data-rollout-stage><th scope="row">First B group starts</th><td>1</td><td>0</td><td>1</td></tr>
+            <tr data-rollout-stage><th scope="row">First B group Ready</th><td>1</td><td>1</td><td>2</td></tr>
+            <tr data-rollout-stage><th scope="row">Second B group starts</th><td>0</td><td>1</td><td>1</td></tr>
+            <tr data-rollout-stage><th scope="row">Both B groups Ready</th><td>0</td><td>2</td><td>2</td></tr>
+          </tbody>
+        </table>
+        <div class="demo-controls screen-only"></div>
+        <output class="demo-status screen-only" aria-live="polite">Step through the change from revision A to B.</output>
+      </div>
+      <div>
+        <h3>Budgets count groups · spec excerpt</h3>
+        <pre><code>apiVersion: leaderworkerset.x-k8s.io/v1
+kind: LeaderWorkerSet
+metadata: {name: engine}
+spec:
+  replicas: 2
+  rolloutStrategy:
+    rollingUpdateConfiguration:
+      <span class="gold">maxSurge: 0</span>
+      <span class="accent">maxUnavailable: 1</span>
+  # leaderWorkerTemplate omitted</code></pre>
+        <p class="small disagg-match-note">With <code>maxSurge: 1</code>, one extra group could start before an old group retires. At <code>size: 2</code> that takes capacity for two extra Pods.</p>
+      </div>
+    </div>
+    <p class="small disagg-match-note"><a href="https://github.com/kubernetes-sigs/lws/blob/v0.10.0/site/content/en/docs/concepts/rollout-strategy/_index.md">LWS v0.10.0 rollout strategy</a> · <a href="#disaggset-section">Coordinate multiple roles with DisaggregatedSet</a></p>
+  </section>
+
   <section id="disaggset-section" hidden>
     <div class="section-divider-layout">
       <div>
@@ -2027,11 +2186,11 @@ spec:
           <caption>Illustrative checkpoints · counts are prefill / decode groups</caption>
           <thead><tr><th>Step</th><th>A desired</th><th>B desired</th><th>B Ready</th></tr></thead>
           <tbody>
-            <tr data-ds-stage><th scope="row">A serves</th><td>2 / 4</td><td>0 / 0</td><td>0 / 0</td></tr>
-            <tr data-ds-stage><th scope="row">Start B</th><td>2 / 4</td><td>1 / 2</td><td>0 / 2</td></tr>
-            <tr data-ds-stage><th scope="row">B batch Ready</th><td>2 / 4</td><td>1 / 2</td><td>1 / 2</td></tr>
-            <tr data-ds-stage><th scope="row">Release half of A</th><td>1 / 2</td><td>1 / 2</td><td>1 / 2</td></tr>
-            <tr data-ds-stage><th scope="row">Finish B</th><td>0 / 0</td><td>2 / 4</td><td>2 / 4</td></tr>
+            <tr data-rollout-stage><th scope="row">A serves</th><td>2 / 4</td><td>0 / 0</td><td>0 / 0</td></tr>
+            <tr data-rollout-stage><th scope="row">Start B</th><td>2 / 4</td><td>1 / 2</td><td>0 / 2</td></tr>
+            <tr data-rollout-stage><th scope="row">B batch Ready</th><td>2 / 4</td><td>1 / 2</td><td>1 / 2</td></tr>
+            <tr data-rollout-stage><th scope="row">Release half of A</th><td>1 / 2</td><td>1 / 2</td><td>1 / 2</td></tr>
+            <tr data-rollout-stage><th scope="row">Finish B</th><td>0 / 0</td><td>2 / 4</td><td>2 / 4</td></tr>
           </tbody>
         </table>
         <div class="demo-controls screen-only"></div>
@@ -2440,7 +2599,7 @@ spec:
 
   <section id="lws-objects" hidden>
     <h2>LeaderWorkerSet down to the pods</h2>
-    <p class="graph-question">Who owns the worker StatefulSet? Check the Group 0 Service selector against its two Pods.</p>
+    <p class="graph-question">Who owns the worker StatefulSet? Check the Group 0 Service selector against its two Pods. <a href="#lws-section">LWS walkthrough</a></p>
     <figure><div class="object-graph" data-object-graph="lws" aria-label="LeaderWorkerSet ordinal-mode ownership and peer discovery"></div></figure>
   </section>
 
@@ -2629,7 +2788,8 @@ kubectl -n hierarchy-lab get lws,pods -l disaggregatedset.x-k8s.io/role=prefill<
   const chapterStarts = new Map([
     ['cover', 'Start'], ['closing', 'Start'], ['foundations-section', 'Foundations'], ['vllm-lab-section', 'Lab 1'], ['inference-section', 'Inference'],
     ['parallelism-section', 'Parallelism'], ['cache', 'Inference'], ['vllm-command', 'Parallelism'], ['serving-section', 'KServe'], ['routing-section', 'Routing'],
-    ['disaggset-section', 'DisaggregatedSet'], ['gang-scheduling', 'Scheduling'], ['dra-section', 'DRA'],
+    ['lws-section', 'LeaderWorkerSet'], ['disaggset-section', 'DisaggregatedSet'],
+    ['gang-scheduling', 'Scheduling'], ['dra-section', 'DRA'],
     ['gpu-node-section', 'GPU node'], ['workload-section', 'Workload APIs'],
     ['dynamo', 'Orchestration'], ['keda-section', 'KEDA'],
   ]);
@@ -2706,13 +2866,14 @@ kubectl -n hierarchy-lab get lws,pods -l disaggregatedset.x-k8s.io/role=prefill<
   });
   showHash();
 </script>
-<script defer src="slide-interactions.js?v=disagg-rollout"></script>
+<script defer src="slide-interactions.js?v=lws-rollout"></script>
 <script defer src="object-graphs.js?v=keda-tp2-agenda"></script>
 <script defer src="object-yaml.js?v=disagg-rollout"></script>
 <script>
   document.addEventListener('DOMContentLoaded', () => {
     const demos = ['mountObjectGraphs', 'mountYamlInspector', 'mountTokenDemo',
-      'mountBatchingDemo', 'mountDisaggregationDemo', 'mountPrefixDemo', 'mountGangDemo', 'mountKedaCalculator', 'mountDisaggRollout'];
+      'mountBatchingDemo', 'mountDisaggregationDemo', 'mountPrefixDemo', 'mountGangDemo', 'mountKedaCalculator',
+      'mountLwsRollout', 'mountDisaggRollout'];
     for (const name of demos) {
       const mount = window[name];
       if (typeof mount !== 'function') continue;
