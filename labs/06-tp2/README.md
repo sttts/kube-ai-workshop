@@ -1,6 +1,6 @@
 # Tensor parallelism on CPU
 
-Run this extension after the [single-Pod lab](../05-vllm/README.md) and before starting KServe. Release the single-rank Pod first to keep memory available. The standalone [pod-tp2.yaml](pod-tp2.yaml) uses the same Qwen2.5-0.5B-Instruct model and vLLM CPU image. It adds `--tensor-parallel-size=2` and multiprocessing, with one OpenMP thread per rank, a larger shared memory volume and a 512-token per-step budget. Give Docker enough available RAM for the Pod’s 7 GiB container limit.
+Run this lab after the [single-Pod lab](../05-vllm/README.md) and before starting KServe. Release the single-rank Pod first to keep memory available. The standalone [pod-tp2.yaml](pod-tp2.yaml) uses the same Qwen2.5-0.5B-Instruct model and vLLM CPU image. It adds `--tensor-parallel-size=2` and multiprocessing, with one OpenMP thread per rank, a larger shared memory volume and a 512-token per-step budget. Give Docker enough available RAM for the Pod’s 7 GiB container limit.
 
 ## Start two ranks and generate a completion
 

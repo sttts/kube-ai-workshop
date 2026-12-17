@@ -25,7 +25,7 @@ kubectl delete -f labs/60-hierarchies/01-lws.yaml
 
 ## DisaggregatedSet
 
-The optional exercise uses the DisaggregatedSet controller installed by the bootstrap. Apply the set and wait for one ready replica in each role.
+This exercise uses the DisaggregatedSet controller installed by the bootstrap. Apply the set and wait for one ready replica in each role.
 
 ```sh
 kubectl apply -f labs/60-hierarchies/00-namespace.yaml -f labs/60-hierarchies/02-disaggregatedset.yaml

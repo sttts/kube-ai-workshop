@@ -1,6 +1,6 @@
 # Building Distributed AI Workloads on Kubernetes
 
-A 105-minute, terminal-first workshop for Kubernetes users. Start a small Qwen model in a vLLM Pod on CPU, deploy the same model with KServe, add inference-aware request routing, compare gang schedulers, and allocate a mock device with DRA. The local cluster uses kind and has two workers.
+A terminal-first workshop for Kubernetes users. Start a small Qwen model in a vLLM Pod on CPU, deploy the same model with KServe, add inference-aware request routing, compare gang schedulers, and allocate a mock device with DRA. The local cluster uses kind and has two workers.
 
 ## Preload the model before using workshop Wi-Fi
 
@@ -23,7 +23,7 @@ The [PDF deck](slides.pdf) shows the explanations and the short excerpts from th
 1. [Agenda and learning outcomes](WORKSHOP.md#agenda)
 2. [Lab sequence and checkpoints](WORKSHOP.md#lab-sequence)
 3. [Slide outline](WORKSHOP.md#slide-outline)
-4. [Optional extensions](WORKSHOP.md#optional-extensions)
+4. [Architecture walkthroughs](WORKSHOP.md#architecture-walkthroughs)
 5. [Workshop verification](WORKSHOP.md#workshop-verification)
 6. [Object YAML reference](YAML-REFERENCE.md)
 
@@ -56,6 +56,6 @@ Use `bash scripts/bootstrap-kind.sh --cluster-only` for a quicker setup of the s
 - [Dynamic Resource Allocation](labs/50-dra/README.md) follows device inventory, matching, allocation and container injection, then contrasts an unsatisfiable request. The static inventory variant shows allocation with both node calls skipped.
 - [Inspect controller hierarchies](labs/60-hierarchies/README.md) walks down the live LWS, DisaggregatedSet and Grove object trees to Pods.
 
-The 105-minute path follows one LeaderWorkerSet hierarchy live and ends with a diagnosis exercise. TP=2, PP=2, the static DRA variant, DisaggregatedSet and Grove are extensions on the same kind cluster. The deck also includes architecture comparisons for GPU nodes, Dynamo and KEDA.
+The live labs use the same kind cluster. The deck also covers GPU node architecture, Dynamo orchestration and role autoscaling with KEDA.
 
 To remove the workshop cluster after the labs, run `kind delete cluster --name kube-ai-workshop` with the workshop kubeconfig still selected.
