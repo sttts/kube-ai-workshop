@@ -326,7 +326,7 @@ spec:
 ```yaml
 apiVersion: inference.networking.k8s.io/v1
 kind: InferencePool
-metadata: {name: qwen-inference-pool}
+metadata: {name: qwen-inference-pool, namespace: workshop}
 spec:
   selector:
     matchLabels:
@@ -334,9 +334,13 @@ spec:
       app.kubernetes.io/part-of: llminferenceservice
       kserve.io/component: workload
   targetPorts: [{number: 8000}]
+  appProtocol: http
   endpointPickerRef:
+    group: ""
+    kind: Service
     name: qwen-epp-service
     port: {number: 9002}
+    failureMode: FailOpen
 ```
 
 <a name="yaml-epp-service"></a>

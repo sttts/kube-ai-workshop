@@ -108,10 +108,32 @@
   }
   .marker-note span { transform: rotate(-.8deg); }
   .marker-note:nth-child(even) span { transform: rotate(.6deg); }
-  .marker-note[data-ink="network"] { --ink: #83d8ff; }
-  .marker-note[data-ink="execution"] { --ink: #efa8ff; }
-  .marker-note[data-ink="capacity"] { --ink: #a4f479; }
-  .marker-note[data-ink="memory"] { --ink: #ffac86; }
+  [data-ink="network"] { --ink: #83d8ff; }
+  [data-ink="execution"] { --ink: #efa8ff; }
+  [data-ink="capacity"] { --ink: #a4f479; }
+  [data-ink="memory"] { --ink: #ffac86; }
+  .pool-specs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4cqw; }
+  .pool-specs figcaption { margin-bottom: .65cqw; font-size: 1.65cqw; }
+  .pool-specs .annotated-code {
+    --code-line: 1.49cqw; --code-padding: .7cqw;
+    grid-template-columns: minmax(0, 29cqw) minmax(0, 1fr);
+  }
+  .pool-specs figure:last-child .annotated-code { grid-template-columns: minmax(0, 32.6cqw) minmax(0, 1fr); }
+  .pool-specs pre { font-size: .99cqw; }
+  .pool-specs code [data-ink] {
+    color: var(--ink, #ffe287); text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
+    text-underline-offset: .15em;
+  }
+  .pool-specs .code-notes { white-space: normal; }
+  .pool-specs .marker-note { font-size: 1.64cqw; line-height: .98; }
+  .pool-paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4cqw; margin-top: 1.25cqw; }
+  .pool-paths p {
+    display: grid; gap: .28cqw; padding: .6cqw .85cqw; border-top: 1px solid #536e81;
+    color: var(--ink); font-size: 1.55cqw;
+  }
+  .pool-paths span { color: #b7c8d3; font-size: 1.29cqw; }
+  .pool-links { margin-top: .65cqw; }
   .vllm-pod-layout > .stack pre { font-size: 1.12cqw; padding: .76cqw; }
   .vllm-pod-layout > .stack p { font-size: 1.27cqw; }
   .cpu-rank-labs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.3cqw; }
@@ -1374,7 +1396,7 @@ spec:
 
   <section id="gateway-objects" hidden>
     <h2>Gateway, route, pool and endpoint selection</h2>
-    <p class="graph-question">POST <code>http://127.0.0.1:18080/workshop/qwen/v1/chat/completions</code> · <a class="lab-link" href="labs/20-route/README.md#send-two-requests-with-a-shared-prefix">Open the Envoy port-forward</a></p>
+    <p class="graph-question">POST <code>http://127.0.0.1:18080/workshop/qwen/v1/chat/completions</code> · <a href="#inference-pool">InferencePool YAML</a> · <a class="lab-link" href="labs/20-route/README.md#send-two-requests-with-a-shared-prefix">Open the Envoy port-forward</a></p>
     <figure><div class="object-graph" data-object-graph="gateway" aria-label="Gateway API references and the llm-d request path"></div></figure>
   </section>
 
@@ -1424,6 +1446,71 @@ spec:
     </div>
   </section>
 
+  <section id="inference-pool" hidden aria-labelledby="inference-pool-title">
+    <h2 id="inference-pool-title">How an InferencePool wires in the picker</h2>
+    <div class="pool-specs">
+      <figure>
+        <figcaption><strong>HTTPRoute</strong> · chat rule excerpt</figcaption>
+        <div class="annotated-code">
+          <pre><code>apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: qwen-kserve-route
+  namespace: workshop
+spec:
+  rules:
+  - <span data-ink>name: v1-chat-completions-path</span>
+    backendRefs:
+    - <span data-ink="execution">group: inference.networking.k8s.io</span>
+      <span data-ink="execution">kind: InferencePool</span>
+      <span data-ink="execution">name: qwen-inference-pool</span>
+      <span data-ink="network">port: 8000</span></code></pre>
+          <div class="code-notes">
+            <p class="marker-note" style="grid-row: 8"><span>Rule for chat completions</span></p>
+            <p class="marker-note" data-ink="execution" style="grid-row: 10 / span 2"><span>API group + kind + pool name</span></p>
+            <p class="marker-note" data-ink="network" style="grid-row: 13"><span>Matches a pool target port</span></p>
+          </div>
+        </div>
+      </figure>
+      <figure>
+        <figcaption><strong>InferencePool</strong> · KServe-generated spec</figcaption>
+        <div class="annotated-code">
+          <pre><code>apiVersion: inference.networking.k8s.io/v1
+kind: InferencePool
+metadata:
+  <span data-ink="execution">name: qwen-inference-pool</span>
+  <span data-ink="execution">namespace: workshop</span>
+spec:
+  <span data-ink="capacity">selector:</span>
+    <span data-ink="capacity">matchLabels:</span>
+      app.kubernetes.io/name: qwen
+      app.kubernetes.io/part-of: llminferenceservice
+      kserve.io/component: workload
+  <span data-ink="network">targetPorts: [{number: 8000}]</span>
+  <span data-ink="network">appProtocol: http</span>
+  <span data-ink="memory">endpointPickerRef:</span>
+    group: ""
+    kind: Service
+    name: qwen-epp-service
+    <span data-ink="memory">port: {number: 9002}</span>
+    <span data-ink>failureMode: FailOpen</span></code></pre>
+          <div class="code-notes">
+            <p class="marker-note" data-ink="execution" style="grid-row: 4 / span 2"><span>Same namespace as route</span></p>
+            <p class="marker-note" data-ink="capacity" style="grid-row: 8 / span 2"><span>Match all labels on Pods in <em>workshop</em></span></p>
+            <p class="marker-note" data-ink="network" style="grid-row: 12 / span 2"><span>HTTP/1.1 at Pod IP port 8000</span></p>
+            <p class="marker-note" data-ink="memory" style="grid-row: 16 / span 2"><span>Picker Service port 9002</span></p>
+            <p class="marker-note" style="grid-row: 19"><span>Envoy picks if EPP fails</span></p>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <div class="pool-paths">
+      <p data-ink="memory"><strong>Envoy ⇄ EPP Service :9002</strong><span>Ask for a backend. The picker returns a Pod endpoint.</span></p>
+      <p data-ink="network"><strong>Envoy → selected vLLM Pod :8000</strong><span>Send the chat completion request directly to the chosen Pod.</span></p>
+    </div>
+    <p class="small pool-links"><a class="lab-link" href="labs/20-route/README.md">Inspect the generated route and pool</a> · <a href="https://gateway-api-inference-extension.sigs.k8s.io/reference/spec/#inferencepoolspec">v1 API reference</a></p>
+  </section>
+
   <section id="epp-config" hidden>
     <h2>How the Endpoint Picker is configured</h2>
     <div class="stack">
@@ -1458,7 +1545,7 @@ kind: EndpointPickerConfig
   - pluginRef: max-score-picker</code></pre>
         <div class="stack">
           <div class="epp-steps" aria-label="EPP scores eligible model Pods and picks a backend">
-            <div class="box"><strong>Start with eligible model Pods</strong><span>The InferencePool identifies the backend candidates.</span></div>
+            <div class="box"><strong>Start with eligible model Pods</strong><span>The <a href="#inference-pool">InferencePool</a> identifies the backend candidates.</span></div>
             <div class="arrow" aria-hidden="true">↓</div>
             <div class="box"><strong>Score with the <code>default</code> profile</strong><span><code>plugins</code> declares the instances. <code>pluginRef</code> selects them. <code>weight</code> scales each scorer’s contribution.</span></div>
             <div class="arrow" aria-hidden="true">↓</div>
@@ -1956,7 +2043,7 @@ spec:
 </script>
 <script defer src="slide-interactions.js?v=pd-batch-2"></script>
 <script defer src="object-graphs.js?v=presentation-1"></script>
-<script defer src="object-yaml.js?v=presentation-1"></script>
+<script defer src="object-yaml.js?v=inference-pool"></script>
 <script>
   document.addEventListener('DOMContentLoaded', () => {
     const demos = ['mountObjectGraphs', 'mountYamlInspector', 'mountTokenDemo',
