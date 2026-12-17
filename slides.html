@@ -154,6 +154,31 @@
   .epp-steps .box span { margin-top: .18cqw; font-size: 1.26cqw; }
   .epp-steps .arrow { justify-self: center; font-size: 1.65cqw; }
   #epp-config h2 { margin-bottom: 1.35cqw; }
+  #epp-pipeline h2 { margin-bottom: 1.25cqw; }
+  .epp-pipeline-flow {
+    display: grid; grid-template-columns: minmax(0, .86fr) auto minmax(0, 2.4fr) auto minmax(0, .86fr);
+    gap: .63cqw; align-items: center;
+  }
+  .epp-pipeline-flow > .arrow { font-size: 1.8cqw; }
+  .epp-pipeline-gate, .epp-pipeline-score {
+    min-width: 0; display: grid; gap: .46cqw; padding: .8cqw; border: 1px solid #536e81;
+  }
+  .epp-pipeline-gate { background: #19313e; }
+  .epp-pipeline-gate.good { background: #183a39; border-color: #69e1ca; }
+  .epp-pipeline-flow h3 { font-size: 1.59cqw; }
+  .epp-pipeline-flow p { font-size: 1.28cqw; line-height: 1.24; }
+  .epp-pipeline-gate > code { font-size: 1.05cqw; overflow-wrap: anywhere; }
+  .epp-scorer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55cqw; }
+  .epp-scorer { display: grid; gap: .31cqw; align-content: start; padding: .62cqw; border: 1px solid #536e81; background: #14232f; }
+  .epp-scorer h4 { display: flex; justify-content: space-between; align-items: baseline; gap: .4cqw; margin: 0; }
+  .epp-scorer h4 code { font-size: 1.05cqw; }
+  .epp-scorer h4 span { flex: none; color: #ffcd7d; font-size: 1.22cqw; }
+  .epp-pipeline-source { margin-top: .75cqw; }
+  .epp-score-example { margin-top: 1.25cqw; }
+  .epp-score-example caption { margin-bottom: .35cqw; text-align: left; font-size: 1.57cqw; font-weight: 700; }
+  .epp-score-example :is(th, td) { font-size: 1.4cqw; padding-block: .53cqw; font-variant-numeric: tabular-nums; }
+  .epp-score-example td:last-child { font-weight: 700; }
+  .epp-score-example .epp-winner { color: #a4f479; }
   .launch-slide { display: grid; gap: .8cqw; }
   .launch-slide h3 { font-size: 1.62cqw; }
   .launch-slide pre { padding: .8cqw .92cqw; font-size: 1.28cqw; line-height: 1.27; }
@@ -1444,6 +1469,54 @@ kind: EndpointPickerConfig
         </div>
       </div>
     </div>
+  </section>
+
+  <section id="epp-pipeline" hidden>
+    <h2>How EPP scores and picks a backend</h2>
+    <div class="epp-pipeline-flow" aria-label="The profile handler runs the default profile, four scorers rank eligible Pods, and the picker returns the winner">
+      <div class="epp-pipeline-gate">
+        <h3>Choose a profile</h3>
+        <code>single-profile-handler</code>
+        <p>Runs the sole <code>default</code> profile and uses its result for the route.</p>
+      </div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="epp-pipeline-score">
+        <h3>Score each eligible Pod</h3>
+        <div class="epp-scorer-grid">
+          <div class="epp-scorer">
+            <h4><code>queue-scorer</code><span>×2</span></h4>
+            <p>Shorter waiting queue → higher score. Reduce time spent waiting to run.</p>
+          </div>
+          <div class="epp-scorer">
+            <h4><code>kv-cache-utilization-scorer</code><span>×2</span></h4>
+            <p>Scores <code>1 − KV usage</code>. Favor Pods with room for new KV blocks.</p>
+          </div>
+          <div class="epp-scorer">
+            <h4><code>prefix-cache-scorer</code><span>×3</span></h4>
+            <p>More estimated prefix matches → higher score. Reuse KV and save prefill work.</p>
+          </div>
+          <div class="epp-scorer">
+            <h4><code>no-hit-lru-scorer</code><span>×2</span></h4>
+            <p>With zero estimated hits across candidates, favor Pods used least recently for cold requests. This spreads cold prefills.</p>
+          </div>
+        </div>
+      </div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="epp-pipeline-gate good">
+        <h3>Return a backend</h3>
+        <code>max-score-picker</code>
+        <p>Picks the highest weighted total. Randomizes ties. Envoy receives one Pod address.</p>
+      </div>
+    </div>
+    <p class="small epp-pipeline-source"><a href="https://github.com/llm-d/llm-d-router/blob/v0.10.0/pkg/epp/framework/plugins/requestcontrol/dataproducer/approximateprefix/README.md">Approximate prefix hints</a> come from earlier routed requests and feed prefix scoring and the cold-request check. Any estimated hit makes the LRU score <code>0.5</code> for every candidate.</p>
+    <table class="epp-score-example">
+      <caption>Example · a warm prefix can outweigh a longer queue</caption>
+      <thead><tr><th scope="col">Pod</th><th scope="col">Queue ×2</th><th scope="col">KV headroom ×2</th><th scope="col">Prefix ×3</th><th scope="col">LRU ×2</th><th scope="col">Weighted total</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">A · 2 waiting</th><td>0.00</td><td>0.70</td><td>0.90</td><td>0.50</td><td class="epp-winner">5.10 · selected</td></tr>
+        <tr><th scope="row">B · 0 waiting</th><td>1.00</td><td>0.70</td><td>0.00</td><td>0.50</td><td>4.40</td></tr>
+      </tbody>
+    </table>
   </section>
 
   <section id="capacity" hidden>
