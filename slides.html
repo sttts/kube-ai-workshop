@@ -516,7 +516,7 @@
   .batch-summary div { padding: .56cqw .72cqw; border-left: 1px solid #536e81; font-size: 1.39cqw; }
   .batch-summary strong { display: block; margin-bottom: .28cqw; }
   #pd-disaggregation h2 { margin-bottom: 1.35cqw; }
-  .pd-roles { display: grid; grid-template-columns: minmax(0, .92fr) 9cqw minmax(0, 1.65fr); gap: .7cqw; align-items: stretch; }
+  .pd-roles { --hbm-read-ink: #ffac86; display: grid; grid-template-columns: minmax(0, .92fr) 9cqw minmax(0, 1.65fr); gap: .7cqw; align-items: stretch; }
   .pd-card { display: grid; align-content: start; gap: .48cqw; padding: .8cqw; border: 1px dashed #9caebb; background: #101c27; }
   .pd-card h3 { font-size: 1.85cqw; }
   .pd-card h3 small { color: #b7c8d3; font-size: 1.22cqw; font-weight: 500; }
@@ -524,43 +524,50 @@
   .pd-card .layer-grid { --layer-time: 2s; grid-template-columns: 4.65cqw repeat(3, minmax(0, 1fr)); }
   .pd-card .prefill-layers { font-size: 1.07cqw; }
   .pd-card .prompt-piece { padding: .27cqw .15cqw; min-width: 0; gap: .12cqw; font-size: 1.04cqw; }
-  .pd-card .prompt-piece code { color: #eef5f8; }
-  .pd-handoff { display: grid; gap: .5cqw; align-content: center; text-align: center; color: #a9cbff; font-size: 1.19cqw; line-height: 1.18; }
+  .pd-card .prompt-piece code { color: inherit; }
+  .pd-card [data-state='waiting'] .prompt-piece { background: #070e15; border-color: #3b5263; color: #a7b9c9; }
+  .pd-handoff { display: grid; gap: .5cqw; align-content: center; text-align: center; color: #899fb3; font-size: 1.19cqw; line-height: 1.18; }
   .pd-transfer { position: relative; display: block; height: .85cqw; margin: 0 .28cqw; background: currentColor; clip-path: polygon(0 41%, 91% 41%, 91% 0, 100% 50%, 91% 100%, 91% 59%, 0 59%); }
   .pd-batch, .pd-hbm { display: grid; gap: .33cqw; padding: .42cqw; border: 1px solid #536e81; font-size: 1.17cqw; }
-  .pd-batch { border-color: #69e1ca; }
   .pd-batch > strong { display: flex; justify-content: space-between; gap: .55cqw; }
   .pd-requests { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .36cqw; }
-  .pd-input, .pd-history { display: grid; gap: .17cqw; padding: .26cqw .29cqw; text-align: center; }
-  .pd-input { border: 1px solid #69e1ca; background: #183a39; color: #99eedc; }
-  .pd-input small { color: #eef5f8; font-size: 1.02cqw; }
-  .pd-input .pd-pending { display: none; }
-  .pd-memory-link { padding-inline: .42cqw; text-align: center; color: #a9cbff; font-size: 1.04cqw; }
-  .pd-memory-link span span { color: #99eedc; }
-  .pd-history { border: 1px solid #688292; }
-  .pd-history span { padding: .1cqw .1cqw; border: 1px solid #a9cbff; background: #203450; font-size: 1.05cqw; }
-  .pd-history [data-append-at='3'] { display: none; }
-  .pd-history [data-append-at='2'] { color: #99eedc; border-color: #69e1ca; background: #183a39; }
+  .pd-input, .pd-history { display: grid; gap: .18cqw; padding: .26cqw .29cqw; border: 1px solid #3b5263; background: #0b141e; color: #a7b9c9; text-align: center; }
+  .pd-input[data-active='true'] { border-color: #69e1ca; background: #183a39; color: #eef5f8; }
+  .pd-input small { font-size: .99cqw; white-space: nowrap; }
+  .pd-roles[data-phase='compute'] .pd-input[data-active='true'] { border-color: #ffcd7d; background: #3c3028; }
+  .pd-memory-read { position: relative; display: grid; gap: .3cqw; }
+  .pd-memory-read .marker-note { --ink: var(--hbm-read-ink); padding-inline: .42cqw 2cqw; font-size: 1.67cqw; }
+  .pd-memory-read .marker-note::before { content: none; }
+  .pd-memory-read .marker-note::after {
+    content: ''; position: absolute; inset: -.48cqw .38cqw -.48cqw auto; width: 1.25cqw; background: currentColor;
+    clip-path: polygon(25% 0, 40% 0, 56% 51%, 52% 85%, 90% 68%, 100% 73%, 47% 100%, 0 75%, 10% 70%, 37% 85%, 40% 52%);
+  }
+  .pd-roles:not(:is([data-phase='compute'], [data-phase='decode'])) .pd-memory-read .marker-note { visibility: hidden; }
+  .pd-roles:is([data-phase='compute'], [data-phase='decode']) .pd-hbm { border-color: var(--hbm-read-ink); }
+  .pd-memory-link { padding-inline: .42cqw; text-align: center; color: #8199ae; font-size: 1.04cqw; }
+  .pd-memory-link [data-active='true'] { color: #a9cbff; }
+  .pd-memory-link [data-active='true'] span { color: #99eedc; }
+  .pd-roles[data-phase='compute'] .pd-memory-link [data-active='true'] { color: #ffcd7d; font-weight: 700; }
+  .pd-history[data-active='true'] { border-color: #688292; color: #eef5f8; }
+  .pd-base, .pd-marks > span { border: 1px solid #3b5263; background: #070e15; font-size: .99cqw; line-height: 1.2; }
+  .pd-base { padding: .11cqw; }
+  .pd-history[data-active='true'] .pd-base, .pd-marks [data-state='past'] { border-color: #688292; background: #203450; color: #d3e6fb; }
+  .pd-marks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .13cqw; }
+  .pd-marks [data-state='current'] { border-color: #99eedc; background: #99eedc; color: #112922; font-weight: 750; }
   .pd-scale { display: flex; align-items: center; gap: .7cqw; font-size: 1.14cqw; }
   .pd-scale strong { color: #99eedc; font-size: 1.73cqw; white-space: nowrap; }
   .pd-demo .demo-note { display: flex; align-items: center; gap: .45cqw; color: #d3e0e5; }
+  .pd-roles[data-batch-size='1'] [data-peer] { visibility: hidden; }
   @media screen {
     .batch-timeline [data-active='true'] { background: #22504a; box-shadow: inset 1px 0 #69e1ca, inset -1px 0 #69e1ca; }
     .batch-timeline td[data-active='true'] span { animation: token-enter 200ms ease-out both; }
     .pd-card .prefill-grid[data-state='active'][data-animated='false'] .kv-column::before { transform: scaleY(1); }
-    .demo-controls[data-playing='false'] ~ .pd-roles .kv-column::before,
-    .demo-controls[data-playing='false'] ~ .pd-roles .pd-transfer { animation-play-state: paused; }
     .pd-roles[data-phase='handoff'] .pd-handoff { color: #ffcd7d; }
-    .pd-roles[data-phase='handoff'] .pd-transfer { background: linear-gradient(90deg, currentColor 50%, #fff0c7 58%, currentColor 66%); background-size: 250% auto; animation: pd-transfer 1.8s linear both; }
-    .pd-roles[data-batch-size='1'] [data-peer] { visibility: hidden; }
-    .pd-roles:is([data-step='0'], [data-step='1']) [data-request='a'] { opacity: .43; }
-    .pd-roles:is([data-step='0'], [data-step='1']) .pd-input[data-request='a'] .pd-token { display: none; }
-    .pd-roles:is([data-step='0'], [data-step='1']) .pd-input .pd-pending { display: block; }
-    .pd-roles:is([data-step='0'], [data-step='1']) [data-append-at='2'] { visibility: hidden; }
-    .pd-roles[data-step='3'] .pd-history [data-append-at='2'] { color: inherit; border-color: #a9cbff; background: #203450; }
-    .pd-roles[data-step='3'] .pd-history [data-append-at='3'] { display: block; color: #99eedc; border-color: #69e1ca; background: #183a39; }
-    .pd-roles[data-phase='decode'][data-step='2'] [data-append-at='2'],
-    .pd-roles[data-phase='decode'][data-step='3'] [data-append-at='3'] { animation: token-enter 230ms ease-out both; }
+    .pd-roles[data-phase='handoff'] .pd-transfer { background: linear-gradient(90deg, currentColor 50%, #fff0c7 58%, currentColor 66%); background-size: 250% auto; }
+    .pd-roles[data-phase='handoff'][data-animated='true'] .pd-transfer { animation: pd-transfer 1.8s linear both; }
+    .pd-roles[data-animated='true'] [data-state='current'] { animation: token-enter 230ms 180ms ease-out both; }
+    .demo-controls[data-playing='false'] ~ .pd-roles :is(.pd-transfer, [data-state='current']),
+    .demo-controls[data-playing='false'] ~ .pd-roles .kv-column::before { animation-play-state: paused; }
   }
   @keyframes pd-transfer { from { background-position: 100% 0; } to { background-position: 0 0; } }
   #cache h2 { margin-bottom: 1.5cqw; }
@@ -646,7 +653,7 @@
   @keyframes token-enter { from { opacity: 0; transform: translateY(28%); } to { opacity: 1; transform: translateY(0); } }
   @media (prefers-reduced-motion: reduce) {
     .graph-node, .sim-pod, .slot-blocker { transition: none; }
-    .layer-grid .kv-column::before, .stream-token, .pd-transfer, .pd-history [data-append-at], .batch-timeline td[data-active='true'] span { animation: none !important; }
+    .layer-grid .kv-column::before, .stream-token, .pd-transfer, .pd-roles [data-state='current'], .batch-timeline td[data-active='true'] span { animation: none !important; }
     .prefill-grid[data-state='active'] .kv-column::before, .decode-grid .kv-column[data-state='active']::before { transform: scaleY(1); }
   }
   table { width: 100%; border-collapse: collapse; }
@@ -729,7 +736,7 @@
           </tr>
           <tr>
             <td data-slide-number></td>
-            <td><a href="#vllm-command">Tensor parallelism (TP=2)</a><span class="agenda-checkpoint">Shard each layer across two CPU ranks.</span></td>
+            <td><a href="#vllm-tp2-lab">Tensor parallelism (TP=2)</a><span class="agenda-checkpoint">Shard each layer across two CPU ranks.</span></td>
             <td><a class="lab-link agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/06-tp2/README.md#start-two-ranks-and-generate-a-completion" target="_blank" rel="noopener" aria-label="Open the tensor parallelism lab" title="Open the tensor parallelism lab"></a></td>
           </tr>
           <tr>
@@ -864,48 +871,6 @@
     </div>
   </section>
 
-  <section id="control-planes" hidden>
-    <h2>Who makes each decision</h2>
-    <div class="lanes">
-      <div class="lane">
-        <p>Reconciliation</p>
-        <div class="box">LLMInferenceService</div>
-        <div class="arrow">→</div>
-        <div class="box good">KServe</div>
-        <div class="arrow">→</div>
-        <div class="box">Deployment and Service</div>
-        <p class="marker-note"><span>Also Dynamo Operator or Modelplane</span></p>
-      </div>
-      <div class="lane">
-        <p>Request routing</p>
-        <div class="box">Incoming chat request</div>
-        <div class="arrow">→</div>
-        <div class="box good">llm-d Endpoint Picker</div>
-        <div class="arrow">→</div>
-        <div class="box">Backend selection</div>
-        <p class="marker-note" data-ink="network"><span>Also Dynamo Router</span></p>
-      </div>
-      <div class="lane">
-        <p>Pod placement</p>
-        <div class="box">Pending pods</div>
-        <div class="arrow">→</div>
-        <div class="box good">kube-scheduler or KAI</div>
-        <div class="arrow">→</div>
-        <div class="box">Pod bound to a node</div>
-      </div>
-      <div class="lane">
-        <p>Request execution</p>
-        <div class="box">Request at chosen pod</div>
-        <div class="arrow">→</div>
-        <div class="box good">vLLM</div>
-        <div class="arrow">→</div>
-        <div class="box">Queues request and checks local KV</div>
-        <p class="marker-note" data-ink="execution"><span>Also SGLang or TensorRT-LLM</span></p>
-      </div>
-    </div>
-    <p class="small preflight-checks"><strong>Preflight</strong> · <code>kubectl get nodes</code> · <code>kubectl api-resources --api-group=scheduling.k8s.io</code></p>
-  </section>
-
   <section id="vllm-pod" hidden>
     <p class="chapter">Lab 1 · Terminal 1</p>
     <h2>Start vLLM in a Pod</h2>
@@ -969,7 +934,7 @@ kubectl -n workshop wait \
   </section>
 
   <section id="vllm-completion" hidden>
-    <p class="chapter">Lab 1 · Terminal 2</p>
+    <p class="chapter">Lab 1 · Chat request</p>
     <h2>Generate a chat completion</h2>
     <div class="stack">
       <div class="flow" aria-label="curl sends JSON through the local port-forward to vLLM in the Pod">
@@ -980,13 +945,20 @@ kubectl -n workshop wait \
         <div class="box good"><strong>Pod qwen-direct:8000</strong><span>vLLM chat endpoint</span></div>
       </div>
       <div class="split lab-split">
-        <div>
-          <h3>Send the request</h3>
-          <pre><code>curl -fsS \
+        <div class="stack">
+          <div>
+            <h3>Terminal 1 · Keep the tunnel open</h3>
+            <pre><code>kubectl -n workshop port-forward \
+  pod/qwen-direct 18000:8000</code></pre>
+          </div>
+          <div>
+            <h3>Terminal 2 · Send the request</h3>
+            <pre><code>curl -fsS \
   http://127.0.0.1:18000<span class="accent">/v1/chat/completions</span> \
   -H 'Content-Type: application/json' \
   --data-binary @labs/chat.json \
   | jq -r '<span class="gold">.choices[0].message.content</span>'</code></pre>
+          </div>
         </div>
         <div>
           <h3><a href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/chat.json">labs/chat.json</a></h3>
@@ -1002,7 +974,7 @@ kubectl -n workshop wait \
 }</code></pre>
         </div>
       </div>
-      <p class="small">Expect a short answer about Pod placement. <a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/05-vllm/README.md#release-the-pod">Release the Pod before the KServe lab</a>.</p>
+      <p class="small">Expect a short answer about Pod placement. <a href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/05-vllm/README.md#release-the-pod">Release the Pod before the TP=2 lab</a>.</p>
     </div>
   </section>
 
@@ -1112,11 +1084,11 @@ kubectl -n workshop wait \
       <div class="demo-controls screen-only">
         <div class="demo-note" role="group" aria-label="Decode batch size">Decode batch <button type="button" data-size="1" aria-pressed="false">1 request</button><button type="button" data-size="4" aria-pressed="true">4 requests</button></div>
       </div>
-      <figure class="pd-roles" data-batch-size="4" data-step="2" aria-label="One prompt is prefilled on the left. On the right every request in the decode batch reads and extends its own KV history in GPU memory.">
+      <figure class="pd-roles" data-batch-size="4" data-phase="idle" aria-label="Prefill builds A’s prompt KV on the left. On the right, each decode step emits one token and extends each participating request’s KV history.">
         <div class="pd-card">
           <h3>Prefill Pod <small>Request A</small></h3>
           <p class="small"><strong>Prompt A</strong> · “What changed?”</p>
-          <div class="layer-grid prefill-grid" data-state="done" aria-label="Three input tokens. Build KV from the bottom model layer to the top.">
+          <div class="layer-grid prefill-grid" data-state="waiting" aria-label="Three input tokens. Build KV from the bottom model layer to the top.">
             <span aria-hidden="true"></span><span class="prompt-piece">Token 1<code>What</code></span><span class="prompt-piece">Token 2<code aria-label="space followed by changed">␠changed</code></span><span class="prompt-piece">Token 3<code>?</code></span>
             <span class="prefill-layers">Model<br>layers ↑</span><div class="kv-column"></div><div class="kv-column"></div><div class="kv-column"></div>
           </div>
@@ -1131,34 +1103,53 @@ kubectl -n workshop wait \
         <div class="pd-card">
           <h3>Decode Pod <small>Continuous batching</small></h3>
           <div class="pd-batch">
-            <strong><span>Current decode step</span><output class="screen-only" data-batch-count>4 active requests</output><span class="print-only">4 active requests</span></strong>
+            <strong><output data-decode-step>Decode step · —</output><output data-batch-count>0 active requests</output></strong>
             <div class="pd-requests">
-              <div class="pd-input" data-request="a"><b>Request A</b><small class="pd-token">1 input token</small><small class="pd-pending">Waiting for KV</small></div>
-              <div class="pd-input" data-peer><b>Request B</b><small>1 input token</small></div>
-              <div class="pd-input" data-peer><b>Request C</b><small>1 input token</small></div>
-              <div class="pd-input" data-peer><b>Request D</b><small>1 input token</small></div>
+              <div class="pd-input">
+                <b>Request A</b><small>Waiting</small><div class="pd-marks" aria-label="Generated tokens"></div>
+              </div>
+              <div class="pd-input" data-peer>
+                <b>Request B</b><small>Waiting</small><div class="pd-marks" aria-label="Generated tokens"></div>
+              </div>
+              <div class="pd-input" data-peer>
+                <b>Request C</b><small>Waiting</small><div class="pd-marks" aria-label="Generated tokens"></div>
+              </div>
+              <div class="pd-input" data-peer>
+                <b>Request D</b><small>Waiting</small><div class="pd-marks" aria-label="Generated tokens"></div>
+              </div>
             </div>
           </div>
-          <div class="pd-memory-link pd-requests" aria-label="For each request, attention reads its history and appends KV for the input token">
-            <span data-request="a">↑ Read <span>↓ Append</span></span>
-            <span data-peer>↑ Read <span>↓ Append</span></span>
-            <span data-peer>↑ Read <span>↓ Append</span></span>
-            <span data-peer>↑ Read <span>↓ Append</span></span>
+          <div class="pd-memory-read">
+            <p class="marker-note"><span>Full attention reads KV for every past token in each active request</span></p>
+            <div class="pd-memory-link pd-requests" aria-label="Each request reads history and appends KV for the input token">
+              <span>↑ Read <span>↓ Append</span></span>
+              <span data-peer>↑ Read <span>↓ Append</span></span>
+              <span data-peer>↑ Read <span>↓ Append</span></span>
+              <span data-peer>↑ Read <span>↓ Append</span></span>
+            </div>
           </div>
           <div class="pd-hbm">
             <strong>GPU memory (HBM) · one KV history per request</strong>
             <div class="pd-requests">
-              <div class="pd-history" data-request="a"><strong>A’s KV</strong><span>Existing history</span><span data-append-at="2">+1 token’s KV</span><span data-append-at="3">+1 token’s KV</span></div>
-              <div class="pd-history" data-peer><strong>B’s KV</strong><span>Existing history</span><span data-append-at="2">+1 token’s KV</span><span data-append-at="3">+1 token’s KV</span></div>
-              <div class="pd-history" data-peer><strong>C’s KV</strong><span>Existing history</span><span data-append-at="2">+1 token’s KV</span><span data-append-at="3">+1 token’s KV</span></div>
-              <div class="pd-history" data-peer><strong>D’s KV</strong><span>Existing history</span><span data-append-at="2">+1 token’s KV</span><span data-append-at="3">+1 token’s KV</span></div>
+              <div class="pd-history">
+                <strong>A’s KV</strong><span class="pd-base">History</span><div class="pd-marks" aria-label="Appended KV blocks"></div>
+              </div>
+              <div class="pd-history" data-peer>
+                <strong>B’s KV</strong><span class="pd-base">History</span><div class="pd-marks" aria-label="Appended KV blocks"></div>
+              </div>
+              <div class="pd-history" data-peer>
+                <strong>C’s KV</strong><span class="pd-base">History</span><div class="pd-marks" aria-label="Appended KV blocks"></div>
+              </div>
+              <div class="pd-history" data-peer>
+                <strong>D’s KV</strong><span class="pd-base">History</span><div class="pd-marks" aria-label="Appended KV blocks"></div>
+              </div>
             </div>
           </div>
-          <div class="pd-scale"><strong><output class="screen-only" data-kv-scale>4× KV</output><span class="print-only">4× KV</span></strong><span><b>N</b> equal-length contexts with separate KV blocks use <b>N×</b> the KV of one request. Every step rereads those histories from HBM.</span></div>
+          <div class="pd-scale"><strong><output data-kv-scale>—</output></strong><span><b>N</b> equal-length contexts with separate KV blocks use <b>N×</b> the KV of one request.</span></div>
         </div>
       </figure>
       <div class="pd-why note">
-        <p class="small"><strong>Why split?</strong> Keep compute-heavy prefill bursts out of the decode queue. Size decode pools for GPU memory capacity and bandwidth. The split transfers the prompt KV and the first generated token to decode.</p>
+        <p class="small"><strong>Why split?</strong> Keep compute-heavy prefill bursts out of the decode queue. Size decode pools for GPU memory capacity and bandwidth. The split adds a prompt KV transfer.</p>
       </div>
       <output class="demo-status screen-only" aria-live="polite"></output>
       <p class="small"><a href="#continuous-batching">Continuous batching</a> · <a href="https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin">DistServe</a> · <a href="#disaggregatedset-objects">DisaggregatedSet object graph</a></p>
@@ -1304,7 +1295,8 @@ kubectl -n workshop wait \
     <div class="launch-slide">
       <div class="tight">
         <h3>One model server</h3>
-        <pre><code>vllm serve /mnt/models --host 0.0.0.0 --port 8000 --max-model-len 1024</code></pre>
+        <pre><code>vllm serve <span class="accent">/mnt/models</span> --host 0.0.0.0 --port 8000 --max-model-len 1024 \
+  --served-model-name <span class="gold">Qwen/Qwen2.5-0.5B-Instruct</span></code></pre>
       </div>
       <div class="launch-split">
         <div class="tight">
@@ -1344,7 +1336,48 @@ kubectl -n workshop wait \
           <div class="marker-note"><span>Split the layer stack between two ranks</span></div>
         </div>
       </div>
-      <p class="small"><a href="https://docs.vllm.ai/en/v0.31.0/serving/data_parallel_deployment/#internal-load-balancing">vLLM data-parallel deployment reference</a></p>
+      <p class="small"><a href="#vllm-tp2-pods">One TP replica across two Pods</a> · <a href="https://docs.vllm.ai/en/v0.31.0/serving/data_parallel_deployment/#internal-load-balancing">vLLM data-parallel deployment reference</a></p>
+    </div>
+  </section>
+
+  <section id="vllm-tp2-pods" hidden>
+    <h2>How two TP Pods find each other</h2>
+    <p class="graph-question">TP=2 · one sharded model. Rank 1 discovers rank 0 through a headless Service before the HTTP API becomes ready.</p>
+    <figure><div class="object-graph" data-object-graph="tp2" aria-label="Rank 1 resolves the headless Service to rank 0, joins its TCPStore and exchanges tensors over the Pod network"></div></figure>
+  </section>
+
+  <section id="vllm-tp2-lab" hidden>
+    <p class="chapter">Lab 1 · Parallel serving extension</p>
+    <h2>Run TP=2 on kind</h2>
+    <div class="launch-slide">
+      <p class="small">Stop the first port-forward and run <code>kubectl delete -f labs/05-vllm/pod.yaml</code>. Free the first TP variant before starting the second.</p>
+      <div class="launch-split">
+        <div class="tight">
+          <h3>One Pod · two local ranks</h3>
+          <pre><code>kubectl apply -f labs/06-tp2/pod-tp2.yaml
+kubectl -n workshop wait --for=condition=Ready \
+  pod/qwen-direct-tp2 --timeout=10m
+kubectl -n workshop port-forward \
+  pod/qwen-direct-tp2 18002:8000</code></pre>
+          <p class="small">vLLM starts both ranks inside the Pod. <a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/06-tp2/README.md#start-two-ranks-and-generate-a-completion">One-Pod exercise and cleanup</a></p>
+        </div>
+        <div class="tight">
+          <h3>Two Pods · one rank on each kind worker</h3>
+          <pre><code>kubectl apply -f labs/06-tp2/two-pods.yaml
+kubectl -n workshop wait --for=condition=Ready \
+  pod/qwen-tp2-leader --timeout=10m
+kubectl -n workshop port-forward \
+  pod/qwen-tp2-leader 18002:8000</code></pre>
+          <p class="small">The same HTTP API now runs on rank 0. <a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/06-tp2/README.md#run-one-tp-replica-across-two-pods">Two-Pod exercise and cleanup</a></p>
+        </div>
+      </div>
+      <div class="tight">
+        <h3>Send the same request in a second terminal</h3>
+        <pre><code>curl -fsS http://127.0.0.1:18002/v1/chat/completions \
+  -H 'Content-Type: application/json' --data-binary @labs/chat.json \
+  | jq -r '.choices[0].message.content'</code></pre>
+      </div>
+      <p class="small">These manifests wire rank placement and discovery by hand. <a href="#control-planes">Serving control planes</a> · <a href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/07-pp2/README.md">Try PP=2</a></p>
     </div>
   </section>
 
@@ -1358,6 +1391,47 @@ kubectl -n workshop wait \
         <div class="section-step"><strong>KServe</strong><span>Reconciles model Pods</span></div>
         <div class="section-step"><strong>Gateway + llm-d</strong><span>Routes requests to model Pods</span></div>
       </figure>
+    </div>
+  </section>
+
+  <section id="control-planes" hidden>
+    <h2>Who makes each decision</h2>
+    <div class="lanes">
+      <div class="lane">
+        <p>Reconciliation</p>
+        <div class="box">LLMInferenceService</div>
+        <div class="arrow">→</div>
+        <div class="box good">KServe</div>
+        <div class="arrow">→</div>
+        <div class="box">Deployment and Service</div>
+        <p class="marker-note"><span>Also Dynamo Operator or Modelplane</span></p>
+      </div>
+      <div class="lane">
+        <p>Request routing</p>
+        <div class="box">Incoming chat request</div>
+        <div class="arrow">→</div>
+        <div class="box good">llm-d Endpoint Picker</div>
+        <div class="arrow">→</div>
+        <div class="box">Backend selection</div>
+        <p class="marker-note" data-ink="network"><span>Also Dynamo Router</span></p>
+      </div>
+      <div class="lane">
+        <p>Pod placement</p>
+        <div class="box">Pending pods</div>
+        <div class="arrow">→</div>
+        <div class="box good">kube-scheduler or KAI</div>
+        <div class="arrow">→</div>
+        <div class="box">Pod bound to a node</div>
+      </div>
+      <div class="lane">
+        <p>Request execution</p>
+        <div class="box">Request at chosen pod</div>
+        <div class="arrow">→</div>
+        <div class="box good">vLLM</div>
+        <div class="arrow">→</div>
+        <div class="box">Queues request and checks local KV</div>
+        <p class="marker-note" data-ink="execution"><span>Also SGLang or TensorRT-LLM</span></p>
+      </div>
     </div>
   </section>
 
@@ -2351,7 +2425,7 @@ kubectl -n hierarchy-lab get lws,pods -l disaggregatedset.x-k8s.io/role=prefill<
   const chapter = document.getElementById('nav-chapter');
   const fullscreen = document.getElementById('fullscreen');
   const chapterStarts = new Map([
-    ['cover', 'Start'], ['llm-architecture', 'Foundations'], ['vllm-pod', 'Lab 1'], ['inference-section', 'Inference'],
+    ['cover', 'Start'], ['closing', 'Start'], ['llm-architecture', 'Foundations'], ['vllm-pod', 'Lab 1'], ['inference-section', 'Inference'],
     ['model-parallelism', 'Parallelism'], ['cache', 'Inference'], ['vllm-command', 'Parallelism'], ['serving-section', 'KServe'], ['routing-section', 'Routing'],
     ['gang-scheduling', 'Scheduling'], ['dra-section', 'DRA'],
     ['node-device-setup', 'GPU node'], ['workload-section', 'Workload APIs'],
@@ -2427,9 +2501,9 @@ kubectl -n hierarchy-lab get lws,pods -l disaggregatedset.x-k8s.io/role=prefill<
   });
   showHash();
 </script>
-<script defer src="slide-interactions.js?v=keda"></script>
-<script defer src="object-graphs.js?v=keda"></script>
-<script defer src="object-yaml.js?v=keda"></script>
+<script defer src="slide-interactions.js?v=keda-tp2-agenda"></script>
+<script defer src="object-graphs.js?v=keda-tp2-agenda"></script>
+<script defer src="object-yaml.js?v=keda-tp2-agenda"></script>
 <script>
   document.addEventListener('DOMContentLoaded', () => {
     const demos = ['mountObjectGraphs', 'mountYamlInspector', 'mountTokenDemo',

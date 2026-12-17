@@ -48,6 +48,7 @@ Use `bash scripts/bootstrap-kind.sh --cluster-only` for a quicker setup of the s
 
 - [Start a standalone vLLM Pod](labs/05-vllm/README.md) applies `pod.yaml` and sends a real chat completion request straight to the Pod.
 - [Shard each Qwen layer across two CPU ranks](labs/06-tp2/README.md) applies [pod-tp2.yaml](labs/06-tp2/pod-tp2.yaml) and checks both ranks and a real completion.
+- [Run TP=2 across two Pods](labs/06-tp2/README.md#run-one-tp-replica-across-two-pods) uses a headless Service to discover rank 0 and runs one shard on each kind worker.
 - [Split the Qwen layer stack between two CPU ranks](labs/07-pp2/README.md) applies [pod-pp2.yaml](labs/07-pp2/pod-pp2.yaml) and checks both pipeline stages and a real completion.
 - [Serve Qwen on CPU with KServe](labs/10-serve/README.md) applies a model and confirms a real completion by calling the runtime directly.
 - [Route across replicas with llm-d](labs/20-route/README.md) applies a route and observes which of two model replicas serves a request.

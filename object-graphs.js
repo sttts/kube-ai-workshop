@@ -342,6 +342,23 @@ const objectGraphs = {
       ['roleSets:s', 'dspods:n', 'own', 'owns'],
     ],
   },
+  tp2: {
+    nodes: {
+      client: [155, 64, 'curl client', '127.0.0.1:18002'],
+      leader: [908, 100, 'Pod · rank 0', 'qwen-tp2-leader · API + shard 0', 'tp2-leader', 238],
+      service: [459, 255, 'Headless Service', 'tp2-rendezvous', 'tp2-service', 212],
+      slice: [908, 255, 'EndpointSlice', 'leader Pod IP', 'tp2-slice', 202],
+      follower: [155, 399, 'Pod · rank 1', 'qwen-tp2-follower · shard 1', 'tp2-follower', 225],
+    },
+    edges: [
+      ['client:e', 'leader:n', 'data', 'HTTP :8000 via port-forward', [[908, 64]], [466, 44]],
+      ['follower:n', 'service:w', 'ref', 'resolves tp2-rendezvous via DNS', [[155, 255]], [282, 231]],
+      ['service:n', 'leader:w', 'ref', 'selector: rank 0', [[459, 151], [740, 151], [740, 100]], [599, 132]],
+      ['service:e', 'slice:w', 'own', 'owns EndpointSlice', [], [684, 236]],
+      ['slice:n', 'leader:s', 'ref', 'address + targetRef', [], [969, 177]],
+      ['follower:e', 'leader:e', 'data', 'TCPStore :29501, then Gloo direct between Pods', [[1070, 399], [1070, 100]], [657, 377]],
+    ],
+  },
 };
 
 const graphStyles = {
@@ -423,6 +440,11 @@ const graphTraces = {
     ['Grove provider', 'One PodCliqueSet covers the graph, including the frontend clique in this versioned example.', ['dgd>pcs', 'pcs>cliques', 'cliques>grovepods']],
     ['Component provider', 'A single-node component uses a Deployment and ReplicaSet as shown. A multi-node component uses a LeaderWorkerSet.', ['dgd>dcd', 'dcd>deployment', 'deployment>rs', 'rs>componentpods']],
     ['DisaggregatedSet provider', 'At least two eligible multi-node worker roles go into the DisaggregatedSet. The frontend keeps its own DCD and Deployment.', ['dgd>ds', 'ds>rolelws', 'rolelws>roleSets', 'roleSets>dspods', 'dgd>dcd', 'dcd>deployment', 'deployment>rs', 'rs>componentpods']],
+  ],
+  tp2: [
+    ['Publish the leader address', 'The headless Service selects only rank 0. Its EndpointSlice publishes the Pod IP before vLLM becomes ready.', ['service>leader', 'service>slice', 'slice>leader']],
+    ['Join the two-rank group', 'Rank 1 resolves the Service name to the leader Pod IP and dials TCP port 29501. Gloo then exchanges tensors over the Pod network.', ['follower>service', 'follower>leader']],
+    ['Send a request to rank 0', 'Only the leader runs the HTTP API. The two ranks execute one sharded model together.', ['client>leader', 'follower>leader']],
   ],
 };
 

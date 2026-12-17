@@ -1799,6 +1799,98 @@ spec:
   # Illustrative excerpt. Role templates omitted.
 ```
 
+## Bare vLLM · one TP replica across two Pods
+
+<a name="yaml-tp2-service"></a>
+
+### Headless Service · rank-0 discovery
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata: {name: tp2-rendezvous, namespace: workshop}
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: qwen-tp2
+    workshop.local/rank: "0"
+  ports:
+    - {name: rendezvous, port: 29501, targetPort: rendezvous}
+```
+
+<a name="yaml-tp2-slice"></a>
+
+### Generated EndpointSlice · rank-0 address
+
+```yaml
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  namespace: workshop
+  labels:
+    kubernetes.io/service-name: tp2-rendezvous
+  ownerReferences:
+    - {apiVersion: v1, kind: Service, name: tp2-rendezvous}
+addressType: IPv4
+ports:
+  - {name: rendezvous, port: 29501, protocol: TCP}
+endpoints:
+  - addresses: [10.244.1.20]  # Illustrative Pod IP
+    targetRef: {kind: Pod, name: qwen-tp2-leader, namespace: workshop}
+```
+
+<a name="yaml-tp2-leader"></a>
+
+### TP=2 · leader Pod args
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: qwen-tp2-leader
+  namespace: workshop
+  labels: {app.kubernetes.io/name: qwen-tp2, workshop.local/rank: "0"}
+spec:
+  containers:
+    - name: vllm
+      command: [vllm, serve]
+      args:
+        - /mnt/models
+        - --distributed-executor-backend=mp
+        - --tensor-parallel-size=2
+        - --nnodes=2
+        - --node-rank=0
+        - --master-addr=tp2-rendezvous
+        - --master-port=29501
+```
+
+<a name="yaml-tp2-follower"></a>
+
+### TP=2 · follower Pod args
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: qwen-tp2-follower
+  namespace: workshop
+  labels: {app.kubernetes.io/name: qwen-tp2, workshop.local/rank: "1"}
+spec:
+  containers:
+    - name: vllm
+      command: [vllm, serve]
+      args:
+        - /mnt/models
+        - --distributed-executor-backend=mp
+        - --tensor-parallel-size=2
+        - --nnodes=2
+        - --node-rank=1
+        - --master-addr=tp2-rendezvous
+        - --master-port=29501
+        - --headless
+```
+
 ## Lab 10 observed workload
 
 <a name="yaml-lab10-pod"></a>

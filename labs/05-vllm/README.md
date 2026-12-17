@@ -1,6 +1,6 @@
 # Lab 1 · Serve Qwen directly from a vLLM Pod
 
-Run this from the repository root with the workshop kubeconfig selected. The [bootstrap](../../README.md#before-the-workshop) prepares a local Qwen2.5-0.5B-Instruct snapshot. The Pod mounts those files read-only at `/mnt/models` and keeps `Qwen/Qwen2.5-0.5B-Instruct` as its API model name. Run the bootstrap before applying the Pod.
+Run this from the repository root with the workshop kubeconfig selected. The [bootstrap](../../README.md#before-the-workshop) prepares a local Qwen2.5-0.5B-Instruct snapshot. The Pod mounts that one snapshot read-only at `/mnt/models` and passes the path as the first argument to `vllm serve`. The Hugging Face ID in `--served-model-name` is the name clients put in the API request. A standalone vLLM command can instead pass the Hugging Face ID as its first argument to load the model through the Hub cache. Run the bootstrap before applying the Pod.
 
 ## Start the Pod
 

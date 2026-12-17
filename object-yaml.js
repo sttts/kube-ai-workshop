@@ -1054,6 +1054,70 @@ spec:
     - name: decode
   # Illustrative excerpt. Role templates omitted.`],
   ]],
+  ['two-pod-tp2', 'Bare vLLM · one TP replica across two Pods', [
+    ['tp2-service', 'Headless Service · rank-0 discovery', `apiVersion: v1
+kind: Service
+metadata: {name: tp2-rendezvous, namespace: workshop}
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: qwen-tp2
+    workshop.local/rank: "0"
+  ports:
+    - {name: rendezvous, port: 29501, targetPort: rendezvous}`],
+    ['tp2-slice', 'Generated EndpointSlice · rank-0 address', `apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  namespace: workshop
+  labels:
+    kubernetes.io/service-name: tp2-rendezvous
+  ownerReferences:
+    - {apiVersion: v1, kind: Service, name: tp2-rendezvous}
+addressType: IPv4
+ports:
+  - {name: rendezvous, port: 29501, protocol: TCP}
+endpoints:
+  - addresses: [10.244.1.20]  # Illustrative Pod IP
+    targetRef: {kind: Pod, name: qwen-tp2-leader, namespace: workshop}`],
+    ['tp2-leader', 'TP=2 · leader Pod args', `apiVersion: v1
+kind: Pod
+metadata:
+  name: qwen-tp2-leader
+  namespace: workshop
+  labels: {app.kubernetes.io/name: qwen-tp2, workshop.local/rank: "0"}
+spec:
+  containers:
+    - name: vllm
+      command: [vllm, serve]
+      args:
+        - /mnt/models
+        - --distributed-executor-backend=mp
+        - --tensor-parallel-size=2
+        - --nnodes=2
+        - --node-rank=0
+        - --master-addr=tp2-rendezvous
+        - --master-port=29501`],
+    ['tp2-follower', 'TP=2 · follower Pod args', `apiVersion: v1
+kind: Pod
+metadata:
+  name: qwen-tp2-follower
+  namespace: workshop
+  labels: {app.kubernetes.io/name: qwen-tp2, workshop.local/rank: "1"}
+spec:
+  containers:
+    - name: vllm
+      command: [vllm, serve]
+      args:
+        - /mnt/models
+        - --distributed-executor-backend=mp
+        - --tensor-parallel-size=2
+        - --nnodes=2
+        - --node-rank=1
+        - --master-addr=tp2-rendezvous
+        - --master-port=29501
+        - --headless`],
+  ]],
   ['lab10-observed', 'Lab 10 observed workload', [
     ['lab10-pod', 'Lab 10 generated Pod · complete spec', `# Observed after applying labs/10-serve with KServe v0.21.0 on kind.
 # Namespace normalized to workshop. API bookkeeping and status omitted.

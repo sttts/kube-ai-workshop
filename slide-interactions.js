@@ -158,40 +158,109 @@ function mountDisaggregationDemo() {
   const controls = slide.querySelector('.demo-controls');
   const roles = slide.querySelector('.pd-roles');
   const prefillGrid = slide.querySelector('.prefill-grid');
-  const sizes = controls.querySelectorAll('[data-size]');
+  const sizes = [...controls.querySelectorAll('[data-size]')];
+  const decodeStep = slide.querySelector('[data-decode-step]');
   const batchCount = slide.querySelector('[data-batch-count]');
   const kvScale = slide.querySelector('[data-kv-scale]');
   const status = slide.querySelector('.demo-status');
+  const print = window.matchMedia('print');
+  const prefill = { phase: 'prefill', duration: 2300, text: 'Prefill builds A’s prompt KV from the bottom model layer up and samples its first output token.' };
+  const decodeSteps = [
+    { tick: 1, text: 'A joins the batch. Each request appends KV for its input and emits one token.' },
+    { tick: 2, text: 'Each request emits one more token.' },
+    { tick: 3, text: 'Each request extends its history by one more token.' },
+    { tick: 4, text: 'Each active request emits its next token.' },
+  ].map(step => ({ ...step, phase: 'decode', duration: 840 }));
   const stages = [
-    { phase: 'prefill', duration: 2300, text: 'Prefill builds KV for the three prompt tokens of request A, layer by layer.' },
-    { phase: 'handoff', duration: 1950, text: 'The connector moves A’s prompt KV to the Decode Pod. A can then join a decode batch.' },
-    { phase: 'decode', duration: 2700, text: 'Every active request reads its own KV from HBM, adds KV for one input token, and produces its next token.' },
-    { phase: 'decode', duration: 2400, text: 'The next iteration rereads each longer history. Each active request adds one more token’s KV.' },
+    { phase: 'idle', duration: 600, text: 'The demo starts with both sides dark.' },
+    prefill,
+    { phase: 'handoff', duration: 1850, text: 'The connector copies A’s prompt KV to Decode. A is ready to join the batch.' },
+    ...decodeSteps.flatMap(step => [
+      { phase: 'compute', tick: step.tick, duration: 590, text: 'Attention reads each active request’s history and computes its next token.' },
+      step,
+    ]),
+    { phase: 'decode', tick: 4, text: 'Replay to follow the same requests from an empty view.' },
   ];
+  const requestsBySlot = [
+    [{ name: 'A', joins: 1, firstToken: 2 }],
+    [{ name: 'B', joins: 1, firstToken: 5 }, { name: 'E', joins: 3, firstToken: 2 }],
+    [{ name: 'C', joins: 1, firstToken: 8 }],
+    [{ name: 'D', joins: 1, firstToken: 3 }],
+  ];
+  let size = 4;
+  let currentStage;
 
-  function updateBatchCount() {
-    const size = Number(roles.dataset.batchSize);
-    const active = Number(roles.dataset.step) < 2 ? size - 1 : size;
-    batchCount.value = `${active} active ${active === 1 ? 'request' : 'requests'}`;
-    kvScale.value = `${active}× KV`;
+  for (const group of roles.querySelectorAll('.pd-marks')) {
+    for (const _ of decodeSteps) group.append(document.createElement('span'));
   }
+  const memoryLinks = roles.querySelector('.pd-memory-link').children;
+  const histories = [...roles.querySelectorAll('.pd-history')];
+  const slots = [...roles.querySelectorAll('.pd-input')].map((card, index) => {
+    const history = histories[index];
+    return {
+      card,
+      heading: card.querySelector('b'),
+      work: card.querySelector('small'),
+      tokens: card.querySelector('.pd-marks').children,
+      history,
+      historyHeading: history.querySelector('strong'),
+      blocks: history.querySelector('.pd-marks').children,
+      memoryLink: memoryLinks[index],
+      requests: requestsBySlot[index],
+    };
+  });
+
+  function render(stage, batchSize, animated) {
+    const tick = stage?.tick ?? 0;
+    const computing = stage?.phase === 'compute';
+    roles.dataset.batchSize = batchSize;
+    roles.dataset.phase = stage?.phase ?? 'idle';
+    roles.dataset.animated = animated;
+    const hasPromptKV = stage?.phase === 'handoff' || tick > 0;
+    prefillGrid.dataset.state = stage === prefill ? 'active' : hasPromptKV ? 'done' : 'waiting';
+    prefillGrid.dataset.animated = animated;
+    decodeStep.value = tick ? `Decode step ${tick} · ${computing ? 'compute' : 'emit'}` : 'Decode step · —';
+    batchCount.value = tick ? `${batchSize} active ${batchSize === 1 ? 'request' : 'requests'}` : '0 active requests';
+    kvScale.value = tick ? `${batchSize}× KV` : '—';
+
+    for (const [index, slot] of slots.entries()) {
+      const request = slot.requests.findLast(candidate => candidate.joins <= tick) ?? slot.requests[0];
+      const active = tick > 0 && index < batchSize;
+      const output = request.firstToken + tick - request.joins;
+      const emitted = active ? tick - request.joins + Number(!computing) : 0;
+      slot.heading.textContent = `Request ${request.name}`;
+      slot.historyHeading.textContent = `${request.name}’s KV`;
+      slot.work.textContent = active ? `#${output - 1} → ${computing ? '…' : `#${output}`}` : 'Waiting';
+      slot.card.dataset.active = slot.history.dataset.active = slot.memoryLink.dataset.active = String(active);
+      for (const [offset, token] of Array.from(slot.tokens).entries()) {
+        const state = offset >= emitted ? 'empty' : !computing && offset === emitted - 1 ? 'current' : 'past';
+        const block = slot.blocks[offset];
+        token.dataset.state = block.dataset.state = state;
+        token.textContent = state === 'empty' ? '·' : `#${request.firstToken + offset}`;
+        block.textContent = state === 'empty' ? '·' : '+1';
+      }
+    }
+  }
+
+  const setStages = mountSlidePlayer(slide, controls, stages, stage => {
+    currentStage = stage;
+    render(stage, size, controls.dataset.playing);
+    let detail = stage?.text ?? 'Play the KV handoff and watch one new token per scheduled request at every decode step.';
+    if (size === 4 && stage?.tick === 2 && stage.phase === 'decode') detail += ' B finishes and frees a slot.';
+    if (size === 4 && stage?.tick === 3 && stage.phase === 'compute') detail = 'Already-prefilled E replaces B. A, C and D keep decoding in the same step.';
+    status.value = detail;
+  }, { name: 'KV flow', pace: stage => stage.duration });
 
   for (const button of sizes) {
     button.addEventListener('click', () => {
-      roles.dataset.batchSize = button.dataset.size;
+      size = Number(button.dataset.size);
       for (const option of sizes) option.setAttribute('aria-pressed', String(option === button));
-      updateBatchCount();
+      setStages(stages);
     });
   }
 
-  mountSlidePlayer(slide, controls, stages, (stage, step, total) => {
-    roles.dataset.step = step < 0 ? 2 : step;
-    roles.dataset.phase = stage?.phase ?? 'overview';
-    prefillGrid.dataset.state = step === 0 ? 'active' : 'done';
-    prefillGrid.dataset.animated = controls.dataset.playing;
-    updateBatchCount();
-    status.value = stage ? `${step + 1}/${total} · ${stage.text}` : 'Compare one request with four, then play the KV handoff and two decode steps.';
-  }, { name: 'KV flow', pace: stage => stage.duration });
+  // Keep the PDF on a representative four-request iteration.
+  print.addEventListener('change', () => render(print.matches ? decodeSteps[1] : currentStage, print.matches ? 4 : size, 'false'));
 }
 
 function mountPrefixDemo() {

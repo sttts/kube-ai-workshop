@@ -1,0 +1,194 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: tp2-rendezvous
+  namespace: workshop
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: qwen-tp2
+    workshop.local/rank: "0"
+  ports:
+    - name: rendezvous
+      port: 29501
+      targetPort: rendezvous
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: qwen-tp2-leader
+  namespace: workshop
+  labels:
+    app.kubernetes.io/name: qwen-tp2
+    workshop.local/rank: "0"
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    fsGroup: 1000
+  containers:
+    - name: vllm
+      image: docker.io/vllm/vllm-openai-cpu:v0.31.0
+      command:
+        - vllm
+        - serve
+      args:
+        - /mnt/models
+        - --served-model-name=Qwen/Qwen2.5-0.5B-Instruct
+        - --host=0.0.0.0
+        - --port=8000
+        - --enforce-eager
+        - --dtype=float16
+        - --max-model-len=1024
+        - --max-num-seqs=4
+        - --kv-cache-memory-bytes=268435456
+        - --max-num-batched-tokens=512
+        - --distributed-executor-backend=mp
+        - --tensor-parallel-size=2
+        - --nnodes=2
+        - --node-rank=0
+        - --master-addr=tp2-rendezvous
+        - --master-port=29501
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+      env:
+        - name: XDG_CACHE_HOME
+          value: /tmp/cache
+        - name: HF_HUB_OFFLINE
+          value: "1"
+        - name: VLLM_CPU_OMP_THREADS_BIND
+          value: nobind
+        - name: OMP_NUM_THREADS
+          value: "1"
+        - name: VLLM_HOST_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+      ports:
+        - name: http
+          containerPort: 8000
+        - name: rendezvous
+          containerPort: 29501
+      readinessProbe:
+        httpGet:
+          path: /health
+          port: http
+        timeoutSeconds: 4
+      resources:
+        requests:
+          cpu: "1"
+          memory: 2Gi
+        limits:
+          cpu: "2"
+          memory: 5Gi
+      volumeMounts:
+        - name: model-cache
+          mountPath: /mnt/models
+          readOnly: true
+        - name: shared-memory
+          mountPath: /dev/shm
+  volumes:
+    - name: model-cache
+      hostPath:
+        path: /opt/workshop/models/qwen2.5-0.5b-instruct
+        type: Directory
+    - name: shared-memory
+      emptyDir:
+        medium: Memory
+        sizeLimit: 256Mi
+  restartPolicy: Never
+  nodeSelector:
+    workshop.local/worker: "true"
+  affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: qwen-tp2
+          topologyKey: kubernetes.io/hostname
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: qwen-tp2-follower
+  namespace: workshop
+  labels:
+    app.kubernetes.io/name: qwen-tp2
+    workshop.local/rank: "1"
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    fsGroup: 1000
+  containers:
+    - name: vllm
+      image: docker.io/vllm/vllm-openai-cpu:v0.31.0
+      command:
+        - vllm
+        - serve
+      args:
+        - /mnt/models
+        - --served-model-name=Qwen/Qwen2.5-0.5B-Instruct
+        - --host=0.0.0.0
+        - --port=8000
+        - --enforce-eager
+        - --dtype=float16
+        - --max-model-len=1024
+        - --max-num-seqs=4
+        - --kv-cache-memory-bytes=268435456
+        - --max-num-batched-tokens=512
+        - --distributed-executor-backend=mp
+        - --tensor-parallel-size=2
+        - --nnodes=2
+        - --node-rank=1
+        - --master-addr=tp2-rendezvous
+        - --master-port=29501
+        - --headless
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+      env:
+        - name: XDG_CACHE_HOME
+          value: /tmp/cache
+        - name: HF_HUB_OFFLINE
+          value: "1"
+        - name: VLLM_CPU_OMP_THREADS_BIND
+          value: nobind
+        - name: OMP_NUM_THREADS
+          value: "1"
+        - name: VLLM_HOST_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+      resources:
+        requests:
+          cpu: "1"
+          memory: 2Gi
+        limits:
+          cpu: "2"
+          memory: 5Gi
+      volumeMounts:
+        - name: model-cache
+          mountPath: /mnt/models
+          readOnly: true
+        - name: shared-memory
+          mountPath: /dev/shm
+  volumes:
+    - name: model-cache
+      hostPath:
+        path: /opt/workshop/models/qwen2.5-0.5b-instruct
+        type: Directory
+    - name: shared-memory
+      emptyDir:
+        medium: Memory
+        sizeLimit: 256Mi
+  restartPolicy: Never
+  nodeSelector:
+    workshop.local/worker: "true"
+  affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: qwen-tp2
+          topologyKey: kubernetes.io/hostname

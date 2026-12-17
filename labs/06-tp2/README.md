@@ -28,6 +28,53 @@ Stop the port-forward and release the Pod before continuing to [PP=2](../07-pp2/
 kubectl delete -f labs/06-tp2/pod-tp2.yaml
 ```
 
+## Run one TP replica across two Pods
+
+[The two-Pod manifest](two-pods.yaml) uses the same local Qwen snapshot and vLLM CPU image. It sets `--nnodes=2` and `--tensor-parallel-size=2` in both Pods. Rank 0 runs the HTTP API and one model shard. Rank 1 starts with `--headless` and runs the other shard. Pod anti-affinity puts the ranks on separate kind workers.
+
+Both commands use `--master-addr=tp2-rendezvous --master-port=29501`. The headless Service selects only rank 0. With `publishNotReadyAddresses: true`, DNS publishes its Pod IP while vLLM is still starting. Once Gloo’s TCPStore rendezvous succeeds on port 29501, the ranks exchange tensors over the Pod network. Each Pod mounts the same model snapshot at `/mnt/models` and advertises the same `--served-model-name`.
+
+Run the [workshop bootstrap](../../README.md#before-the-workshop) first. Both kind workers need the local model snapshot and the CPU image. Stop the preceding port-forward and delete the previous vLLM Pod before starting the pair. Run the commands from the repository root with the workshop kubeconfig selected in both terminals.
+
+### Start both Pods
+
+```sh
+kubectl apply -f labs/00-namespace.yaml -f labs/06-tp2/two-pods.yaml
+kubectl -n workshop get pods -l app.kubernetes.io/name=qwen-tp2 -o wide
+kubectl -n workshop get endpointslices -l kubernetes.io/service-name=tp2-rendezvous -o yaml
+kubectl -n workshop wait --for=condition=Ready pod/qwen-tp2-leader --timeout=10m
+kubectl -n workshop logs qwen-tp2-leader | grep -E 'world_size=2 rank=0 .*backend=gloo'
+kubectl -n workshop logs qwen-tp2-follower | grep -E 'world_size=2 rank=1 .*backend=gloo'
+```
+
+In `kubectl get pods`, check that the ranks are on different workers. The EndpointSlice should contain the leader's Pod IP. Wait for the leader's HTTP readiness probe, which checks the full replica. The headless follower has no HTTP readiness probe. The leader took about four minutes to become ready on the ARM64 CPU test cluster.
+
+### Generate a completion
+
+Leave the port-forward running in the first terminal.
+
+```sh
+kubectl -n workshop port-forward pod/qwen-tp2-leader 18002:8000
+```
+
+Send the [workshop prompt](../chat.json) from the second terminal.
+
+```sh
+curl -fsS --max-time 120 http://127.0.0.1:18002/v1/chat/completions \
+  -H 'Content-Type: application/json' --data-binary @labs/chat.json \
+  | jq -er 'select(.usage.completion_tokens > 0) | .choices[0].message.content'
+```
+
+Expect a short answer about Pod placement. The end-to-end test returned HTTP 200 and generated 26 tokens with one TP rank on each kind worker.
+
+Stop the port-forward and remove both ranks together. Apply the same manifest again to restart the group.
+
+```sh
+kubectl delete -f labs/06-tp2/two-pods.yaml
+```
+
+[Multi-node multiprocessing in vLLM v0.31.0](https://docs.vllm.ai/en/v0.31.0/serving/parallelism_scaling/#running-vllm-with-multiprocessing)
+
 Regenerate the standalone Pod after editing the Kustomize sources.
 
 ```sh
