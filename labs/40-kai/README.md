@@ -1,14 +1,8 @@
 # KAI Scheduler
 
-Use the workshop kubeconfig with Helm 3. The pinned KAI chart creates `default-queue`, its parent queue and the default scheduling shard.
+Use the workshop kubeconfig. The [kind bootstrap](../../README.md#before-the-workshop) installs KAI, its default scheduling shard and `default-queue`.
 
 ```sh
-helm upgrade --install kai-scheduler oci://ghcr.io/kai-scheduler/kai-scheduler/kai-scheduler \
-  --version v0.19.2 --namespace kai-scheduler --create-namespace \
-  --set global.gpuSharingMode=Disabled --wait --timeout 5m
-kubectl wait -n kai-scheduler --for=condition=Available \
-  deployment/admission deployment/binder deployment/kai-scheduler-default \
-  deployment/pod-grouper --timeout=120s
 kubectl get queues.scheduling.run.ai
 ```
 

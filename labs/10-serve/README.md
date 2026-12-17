@@ -2,22 +2,7 @@
 
 ## Prepare before the session
 
-Use the workshop kubeconfig and run these commands from the repository root. The bootstrap installs the pinned Gateway API dependencies, KServe LLMInferenceService controller, and vLLM presets. Follow the output while controllers and CRDs become available. On a cold cluster, allow several minutes for downloads.
-
-```sh
-bash scripts/bootstrap-serving.sh
-kubectl apply -f labs/00-namespace.yaml
-```
-
-The vLLM image tag includes Linux `arm64` and `amd64`. Cache it on the workshop workers before the session.
-
-```sh
-VLLM_IMAGE=$(kubectl kustomize labs/10-serve \
-  | yq -r 'select(.kind == "LLMInferenceServiceConfig") | .spec.template.containers[0].image')
-docker pull "$VLLM_IMAGE"
-kind load docker-image "$VLLM_IMAGE" --name kube-ai-workshop \
-  --nodes kube-ai-workshop-worker,kube-ai-workshop-worker2
-```
+Run the [workshop bootstrap](../../README.md#before-the-workshop) once. It installs the pinned Gateway and KServe dependencies and caches the multi-architecture vLLM CPU image on both workers. If you started a cluster with `--cluster-only`, run `bash scripts/bootstrap-serving.sh` with the workshop kubeconfig selected to install the serving dependencies. Run these and all following commands from the repository root.
 
 ## Apply the service
 

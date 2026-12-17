@@ -18,18 +18,20 @@ Participants should already know Deployments, Services, container resource reque
 
 ## Lab sequence
 
-[Before the clock](README.md#before-the-workshop), prepare the serving bootstrap, cache the vLLM image, and check the KAI controllers and DRA inventory. A warmed instructor routing endpoint provides a fallback when a new replica is still downloading weights. The live path includes one hierarchy. Run additional hierarchy labs, Dynamo and KEDA as optional extensions. Apply one numbered phase at a time and inspect the checkpoint before moving on. Each live phase should have a complete YAML file, a copyable apply command and a reset or cleanup command. Keep installer manifests versioned and expose waits for CRD establishment, controller availability, and model readiness.
+[Before the clock](README.md#before-the-workshop), run `bash scripts/bootstrap-kind.sh` to prepare three nodes, the model image, the controllers and the mock DRA inventory. A warmed instructor routing endpoint provides a fallback when a new replica is still downloading weights. The live path includes one hierarchy. TP=2, static DRA inventory, and the other hierarchy labs run on kind as extensions. Dynamo and KEDA are architecture walkthroughs. Apply one numbered phase at a time and inspect the checkpoint before moving on. Each live phase should have a complete YAML file, a copyable apply command and a reset or cleanup command. Keep installer manifests versioned and expose waits for CRD establishment, controller availability, and model readiness.
 
 | Phase | Change in YAML | What to inspect |
 | --- | --- | --- |
 | 00 | kind feature gates, namespaces, serving dependencies | API discovery, controller availability and active kubeconfig. |
 | 05 | CPU-only vLLM `Pod` with Qwen2.5-0.5B-Instruct | Inspect readiness, then send a chat completion through a Pod port-forward. Delete the Pod before the KServe lab. |
+| 06 | CPU vLLM overlay with `--tensor-parallel-size=2` | Observe both Gloo ranks inside one Pod and send a real completion. |
 | 10 | CPU model preset and a single `LLMInferenceService` | Requested CR, applied configs, rendered container spec, running vLLM argv and a real response. Follow image pull, weight download, load and readiness in order. |
 | 20 | `replicas: 2` and a managed route and picker | Inspect the generated route, pool and effective picker profile. Stream the two shared-prefix requests from the slides. Identify the selected pods and compare their vLLM cache counters. |
 | 30 | One worker slot blocker and two independent pods | With one slot left, one pod gets a node and its peer waits. Delete the independent pods before the next phase. |
 | 31 | `PodGroup` with `minCount: 2` and two pods referencing it | With one slot left, both `spec.nodeName` fields stay empty. Release the blocker and watch both pods receive node assignments. Check application readiness separately. |
 | 40 | KAI queue and workload with `schedulerName: kai-scheduler` | Compare native `minCount` with KAI `minMember` and inspect the fully qualified KAI `PodGroup` resource. |
 | 50 | Mock DRA driver, `ResourceClaimTemplate` and Pod | Follow `ResourceSlice` inventory and `DeviceClass` selection, the generated claim's allocation, and the injected mock device. Compare a 10 GiB requirement with an unmatched 1 TiB requirement. |
+| 51 | Static DRA `DeviceClass`, `ResourceSlice` and claim | Confirm the 16 GiB virtual allocation and both skipped kubelet DRA operations. |
 | 60 | CPU stand-in for `LeaderWorkerSet` | Trace the leader and worker StatefulSets, Pods and per-replica Services. The additional DisaggregatedSet and Grove exercises are optional. |
 
 Use the same placement constraint in the independent and grouped runs. The local demo uses a declared `hostPort` to create one predictable slot per worker. No CPU load or accelerator inventory is needed to reproduce the shortage. The `PodGroup` comparison uses newly created pods because `spec.schedulingGroup` is immutable.
@@ -47,7 +49,7 @@ Use the same placement constraint in the independent and grouped runs. The local
 | 7 | Continuous batching reshapes each step | Step through a three-request batch. See one token per decoding request, a short prompt joining, and a completed request leaving. |
 | 8 | Why separate prefill and decode? | Watch three named prompt tokens fill KV from the bottom layer up. Compare 1 versus 4 requests in a decode batch and count their independent KV histories. Explain HBM capacity, per-step reads and the handoff cost. |
 | 9 | Same prefix, different questions | Trace how Request 1 warms Pod A. Compare full-block reuse with recomputation for Request 2. Play the warm and cold paths together, then add queueing to Pod A to see which first token arrives sooner. |
-| 10 | Start vLLM, then add ranks | Compare a plain vLLM server with a two-Pod GPU example. Identify shared TP and DP flags and the worker’s DP start rank. |
+| 10 | Start vLLM, then add ranks | Compare a plain server with the GPU example and follow the CPU TP=2 lab to observe two local ranks. |
 | 11 | KServe overlays to vLLM argv | Separate local Kustomize overlays, optional Server-Side Apply and KServe strategic merge. Follow the CPU preset’s image and env overrides. |
 | 12 | Where the vLLM launch script comes from | Locate the installed script and trace the merged spec, service metadata and controller configuration into Go template rendering. Compare it with the running vLLM argv. |
 | 13 | Serve a real model on CPU | Model reference, runtime preset and replica count next to the startup sequence. |
@@ -81,14 +83,14 @@ Graph edges use distinct styles for ownership, references or selectors, controll
 
 ## Optional extensions
 
-- **Grove and Dynamo.** Read a concrete `DynamoGraphDeployment` together with its generated Grove resources. Discuss minimum viable role groups, startup ordering, and the difference between binding pods and establishing distributed rank or rendezvous. A live local version needs a verified CPU or mocked workload path.
+- **Grove and Dynamo.** Read a concrete `DynamoGraphDeployment` together with its generated Grove resources. Discuss minimum viable role groups, startup ordering, and the difference between binding pods and establishing distributed rank or rendezvous. The Dynamo graph is a walkthrough. [Dynamo Mocker](https://docs.dynamo.nvidia.com/dynamo/v1.7.1/kubernetes/auto-deployment/dynamo-profiler) can simulate serving behavior at the application layer.
 - **Prefill/decode scaling with KEDA and LeaderWorkerSet.** Show the actual metric, the object behind `scaleTargetRef`, which role grows, when the new pods become eligible for traffic, and what happens while old pods drain. A standalone LeaderWorkerSet can expose its own group count through `/scale`. For a role owned by a DisaggregatedSet with external scaling enabled, use the generated `DisaggregatedSetRoleScaler` as the stable target across child revisions. Drive prompt-heavy and generation-heavy request mixes and observe queue time, TTFT and inter-token latency before choosing a scaling signal. This needs a dedicated environment with a tested role-aware route and metrics source. [LeaderWorkerSet autoscaling](https://lws.sigs.k8s.io/v0.11/docs/examples/leaderworkerset/autoscaling/), [DisaggregatedSet role scaling](https://lws.sigs.k8s.io/v0.11/docs/concepts/disaggregatedset/role-scaler/)
 - **Production transfer.** Model staging and cold starts, GPU allocation and topology, and compatible rollout across prefill/decode roles. Fleet provisioning, hardware management and governance belong in a follow-up session.
 
 ## Workshop verification
 
 - Run the participant commands in order on a fresh named kind cluster with its own kubeconfig.
-- Capture a real completion through the standalone Pod and through Envoy, an identifiable llm-d pick, the native gang's `0/2 → 2/2` transition, a KAI queue observation, and both outcomes of the DRA lab.
+- Capture real completions through the single-rank and TP=2 CPU Pods and through Envoy. Observe an llm-d pick, the native and KAI gang transitions, the mock driver’s CDI result, and the static ResourceSlice’s skipped operations.
 - Verify YAML names and field paths in the slide deck against the files actually applied. Use demonstrated outputs on the slides and mark illustrative scenarios as such.
 - Record the client architecture, pinned platform versions, and any stage that needs a simulation or a different environment.
 

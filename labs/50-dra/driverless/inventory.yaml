@@ -1,0 +1,35 @@
+apiVersion: resource.k8s.io/v1
+kind: DeviceClass
+metadata:
+  name: static-gpu.workshop.example.com
+spec:
+  selectors:
+    - cel:
+        expression: device.driver == 'static-gpu.workshop.example.com'
+---
+apiVersion: resource.k8s.io/v1
+kind: ResourceSlice
+metadata:
+  name: workshop-static-gpu-pool
+spec:
+  driver: static-gpu.workshop.example.com
+  pool:
+    name: workshop-static-gpu-pool
+    generation: 1
+    resourceSliceCount: 1
+  nodeSelector:
+    nodeSelectorTerms:
+      - matchExpressions:
+          - key: workshop.local/worker
+            operator: In
+            values: ["true"]
+  skipNodeOperations: ["*"]
+  devices:
+    - name: mock-gpu-small
+      capacity:
+        memory:
+          value: 8Gi
+    - name: mock-gpu-large
+      capacity:
+        memory:
+          value: 16Gi

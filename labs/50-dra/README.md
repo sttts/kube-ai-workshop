@@ -4,17 +4,10 @@ This workshop section uses the Kubernetes example DRA driver. The devices and th
 
 ## Driver inventory
 
-Prepare the driver in the named kind cluster before the workshop. The overlay uses the upstream tutorial resources at a fixed revision and a multi-architecture driver image.
+The [kind bootstrap](../../README.md#before-the-workshop) starts the pinned upstream mock driver on both workers and waits for each worker to publish fake GPUs. If you started with `--cluster-only`, you can install the mock driver on its own. Run this from the repository root with the workshop kubeconfig selected.
 
 ```sh
-kubectl apply --server-side -k labs/50-dra/driver
-kubectl rollout status -n dra-tutorial daemonset/dra-example-driver-kubeletplugin --timeout=150s
-kubectl get resourceslices --field-selector spec.driver=gpu.example.com -w
-```
-
-Wait for both worker pools, then stop the watch with Ctrl-C. Inspect the advertised attributes and the `DeviceClass` selector.
-
-```sh
+bash scripts/bootstrap-dra-mock.sh
 kubectl get resourceslices --field-selector spec.driver=gpu.example.com -o yaml
 kubectl get deviceclass gpu.example.com -o yaml
 ```
@@ -41,6 +34,29 @@ kubectl -n workshop describe pod dra-no-match
 ```
 
 The second template requires at least 1 TiB of device memory. The pod waits with no node assignment and the scheduler event reports that it cannot allocate all claims. Compare what changed in the CEL selector with the inventory you saw earlier.
+
+## Static inventory without a node plugin
+
+The new kind config enables `DRAOptionalNodeOperations` on Kubernetes v1.37. The `DeviceClass` selects a separate mock driver name. The `ResourceSlice` itself supplies the inventory and `spec.skipNodeOperations: ["*"]`. Kubernetes allocates a device and starts the Pod without any node-local plugin for that driver. The CPU container starts with the claim status as the observable result. This variant also works after `--cluster-only`.
+
+```sh
+kubectl apply -f labs/00-namespace.yaml -f labs/50-dra/driverless/inventory.yaml
+kubectl apply -f labs/50-dra/driverless/workload.yaml
+kubectl -n workshop wait --for=condition=Ready pod/static-gpu-client --timeout=120s
+CLAIM=$(kubectl -n workshop get pod static-gpu-client \
+  -o jsonpath='{.status.resourceClaimStatuses[0].resourceClaimName}')
+kubectl -n workshop get resourceclaim "$CLAIM" \
+  -o jsonpath='{.status.allocation.devices.results}{"\n"}'
+```
+
+Expect `mock-gpu-large` and `skipNodeOperations: ["*"]` on the allocation. The 8 GiB device fails the 10 GiB minimum. To see the difference from the mock plugin path, compare the CDI or device env evidence from `dra-client`.
+
+```sh
+kubectl delete -f labs/50-dra/driverless/workload.yaml
+kubectl delete -f labs/50-dra/driverless/inventory.yaml
+```
+
+[Kubernetes DRA optional node operations](https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-features/#optional-node-operations)
 
 ## GPU node follow-up
 

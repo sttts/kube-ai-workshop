@@ -11,3 +11,15 @@ resources:
 images:
   - name: registry.k8s.io/dra-example-driver/dra-example-driver
     newTag: v0.5.0
+patches:
+  - patch: |-
+      apiVersion: apps/v1
+      kind: DaemonSet
+      metadata:
+        name: dra-example-driver-kubeletplugin
+        namespace: dra-tutorial
+      spec:
+        template:
+          spec:
+            nodeSelector:
+              workshop.local/worker: "true"

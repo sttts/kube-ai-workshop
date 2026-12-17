@@ -430,7 +430,7 @@
 
   <section id="agenda" hidden>
     <h2>Workshop agenda</h2>
-    <p class="small"><strong>Before the clock</strong> · Cache the vLLM image, bootstrap KServe and verify KAI and DRA. <a href="README.md#before-the-workshop">Ready check</a></p>
+    <p class="small"><strong>Before the clock</strong> · Run <code>scripts/bootstrap-kind.sh</code> for three nodes, the controllers and mock device inventory. <a href="README.md#before-the-workshop">Ready check</a></p>
     <table>
       <thead><tr><th>Time</th><th>At the terminal</th><th>Checkpoint</th></tr></thead>
       <tbody>
@@ -754,7 +754,7 @@ kubectl -n workshop wait pod/qwen-direct \
           <p class="small">Use Pod A’s reachable IP for the DP address. Each DP rank starts two local TP workers, one per GPU.</p>
         </div>
       </div>
-      <p class="small"><a href="https://docs.vllm.ai/en/v0.31.0/serving/data_parallel_deployment/#internal-load-balancing">vLLM v0.31.0 · internal DP load balancing</a></p>
+      <p class="small"><a href="labs/06-tp2/README.md">kind lab · two TP ranks in one CPU Pod</a> · Qwen has 14 query heads. TP=2 gives 7 per rank. <a href="https://docs.vllm.ai/en/v0.31.0/serving/data_parallel_deployment/#internal-load-balancing">vLLM DP reference</a></p>
     </div>
   </section>
 
@@ -1200,7 +1200,7 @@ kubectl apply -f labs/50-dra/02-no-match.yaml
 kubectl -n workshop describe pod dra-no-match</code></pre>
       <div class="flow"><div class="box good"><strong>Matching claim</strong><span>Compare status.allocation, PodScheduled and GPU_DEVICE_0</span></div><div class="box wait"><strong>Unmatched capacity</strong><span>PodScheduled=False and “cannot allocate all claims”</span></div></div>
       <p>With a gang, feasibility also depends on whether enough members can satisfy their device claims together. Shared PodGroup claims use the separate <code>DRAWorkloadResourceClaims</code> feature.</p>
-      <p class="small"><a href="labs/50-dra/README.md">DRA terminal lab with mock devices</a></p>
+      <p class="small"><a href="labs/50-dra/README.md#static-inventory-without-a-node-plugin">Static DRA variant</a> · <code>ResourceSlice.spec.skipNodeOperations: ["*"]</code> skips both node RPCs. The mock-driver path above demonstrates CDI.</p>
     </div>
   </section>
 

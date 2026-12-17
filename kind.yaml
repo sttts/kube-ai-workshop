@@ -3,6 +3,7 @@ kind: Cluster
 name: kube-ai-workshop
 featureGates:
   GenericWorkload: true
+  DRAOptionalNodeOperations: true
 runtimeConfig:
   scheduling.k8s.io/v1beta1: "true"
 nodes:

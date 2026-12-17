@@ -4,7 +4,7 @@ This station uses pause containers to expose the Kubernetes objects underneath e
 
 ## LeaderWorkerSet and DisaggregatedSet
 
-The serving bootstrap already installs the LWS controller and DisaggregatedSet CRD.
+The [kind bootstrap](../../README.md#before-the-workshop) installs the LWS controller and DisaggregatedSet CRD.
 
 ```sh
 kubectl apply -f labs/60-hierarchies/00-namespace.yaml \
@@ -24,13 +24,12 @@ kubectl -n hierarchy-lab get statefulsets,pods,services -o json \
 
 ## Grove with KAI
 
-Install KAI using the [KAI Scheduler lab](../40-kai/README.md) first. Install Grove during preflight if you plan to show this station live.
+The bootstrap installs Grove with the KAI scheduler profile. Apply the PodCliqueSet and wait for its group to become available.
 
 ```sh
-helm upgrade --install grove oci://ghcr.io/ai-dynamo/grove/grove-charts \
-  --version v0.2.2-beta1 --namespace grove-system --create-namespace \
-  --set config.scheduler.defaultProfileName=kai-scheduler --wait --timeout 5m
-kubectl apply -f labs/60-hierarchies/03-grove.yaml
+kubectl apply -f labs/60-hierarchies/00-namespace.yaml -f labs/60-hierarchies/03-grove.yaml
+kubectl -n hierarchy-lab wait --for=jsonpath='{.status.availableReplicas}'=1 \
+  podcliqueset/inference --timeout=120s
 kubectl -n hierarchy-lab get podcliquesets,podcliquescalinggroups,podcliques,podgangmaps,podgangs,pods
 kubectl -n hierarchy-lab get podgroup.scheduling.run.ai grove-inference-0 -o yaml
 ```
@@ -39,6 +38,6 @@ The frontend clique belongs directly to the `PodCliqueSet`. The leader and worke
 
 ```sh
 kubectl -n hierarchy-lab get svc inference-0 -o jsonpath='{.spec.selector}'
-kubectl delete -f labs/60-hierarchies/03-grove.yaml \
+kubectl delete --ignore-not-found -f labs/60-hierarchies/03-grove.yaml \
   -f labs/60-hierarchies/02-disaggregatedset.yaml -f labs/60-hierarchies/01-lws.yaml
 ```

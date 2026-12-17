@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ "$(kubectl config current-context)" != kind-kube-ai-workshop ]]; then
-  printf '%s\n' 'Select the dedicated kind-kube-ai-workshop context first.' >&2
+context="kind-${WORKSHOP_CLUSTER_NAME:-kube-ai-workshop}"
+if [[ "$(kubectl config current-context)" != "$context" ]]; then
+  printf 'Select the dedicated %s context first.\n' "$context" >&2
   exit 1
 fi
 
@@ -28,7 +29,7 @@ kubectl wait -n kserve --for=condition=Programmed gateway/kserve-ingress-gateway
 
 helm template workshop-crds "$bootstrap_dir/helm-chart-kserve-llmisvc-crd-$kserve_version.tgz" \
   -n kserve | kubectl apply --server-side -f -
-kubectl wait --for=jsonpath='{.status.conditions[?(@.type=="Established")].status}'=True --timeout=120s \
+kubectl wait --for=condition=Established --timeout=120s \
   crd/llminferenceservices.serving.kserve.io crd/llminferenceserviceconfigs.serving.kserve.io
 
 helm template workshop-controller "$bootstrap_dir/helm-chart-kserve-llmisvc-resources-$kserve_version.tgz" \
