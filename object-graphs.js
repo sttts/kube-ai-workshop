@@ -270,6 +270,69 @@ const graphStyles = {
   data: { color: '#f0f7f9', label: 'Request path', dash: [11, 4, 2, 4] },
 };
 
+const draTrace = [
+  ['Publish inventory', 'The driver publishes ResourceSlices. The DeviceClass selects eligible devices.', ['driver>slice', 'class>slice']],
+  ['Create the claim', 'The Pod references the template. The control plane creates a ResourceClaim for that Pod.', ['pod>template', 'template>claim', 'pod>claim', 'claim>class']],
+];
+
+const graphTraces = {
+  serving: [
+    ['Read the preset', 'KServe resolves baseRefs to the CPU runtime configuration.', ['isvc>cpu']],
+    ['Reconcile the workload', 'The Deployment creates a ReplicaSet and the ReplicaSet creates Pods.', ['isvc>deployment', 'deployment>rs', 'rs>pod']],
+    ['Publish ready endpoints', 'The Service and EndpointSlice give the ready runtime an address clients can use.', ['isvc>service', 'service>slice', 'slice>pod']],
+  ],
+  gateway: [
+    ['Match the HTTP route', 'Envoy matches the HTTPRoute and resolves its InferencePool backend.', ['route>gateway', 'route>pool']],
+    ['Ask the Endpoint Picker', 'Envoy holds the inference payload and sends the picker query over gRPC.', ['pool>eppsvc', 'eppsvc>epppod', 'envoypod>epppod']],
+    ['Receive the selection', 'The picker returns the chosen endpoint to Envoy.', ['envoypod>epppod'], true],
+    ['Forward the request', 'Envoy sends the HTTP payload to the selected vLLM pod.', ['envoypod>pod']],
+  ],
+  picker: [
+    ['Create separate workloads', 'KServe manages separate Deployments for selection and tokenization.', ['isvc>epp', 'isvc>tk', 'isvc>sa']],
+    ['Publish their pods', 'ReplicaSets bring up the picker and tokenizer. Each Service selects its own pods.', ['epprs>epppod', 'tkrs>tkpod', 'eppsvc>epppod', 'tksvc>tkpod']],
+    ['Tokenize for selection', 'The picker can call the tokenizer Service while deciding where the request should go.', ['epppod>tkpod']],
+  ],
+  native: [
+    ['Create the scheduling objects', 'With WorkloadWithJob enabled, the Job owns its Workload, PodGroup and member Pods.', ['job>workload', 'job>group', 'job>pod']],
+    ['Connect policy to membership', 'The PodGroup points to the Workload template. Each member Pod points to the PodGroup.', ['workload>template', 'group>template', 'pod>group']],
+    ['Place the group', 'The scheduler checks gang feasibility before binding eligible members.', ['group>scheduler', 'scheduler>node', 'scheduler>pod']],
+  ],
+  kai: [
+    ['Build the PodGroup', 'The pod grouper watches the Job pods and creates the matching KAI PodGroup.', ['job>pod', 'pod>grouper', 'grouper>group']],
+    ['Check capacity', 'The KAI scheduler evaluates the group against its queue and feasible nodes.', ['group>queue', 'group>scheduler', 'scheduler>queue']],
+    ['Bind each placement', 'The scheduler creates a BindRequest. The binder submits the binding for the selected pod and node.', ['scheduler>bind', 'bind>pod', 'bind>binder', 'binder>node']],
+  ],
+  lws: [
+    ['Create the leaders', 'The LeaderWorkerSet owns one leader StatefulSet with two leader replicas.', ['lws>leaders', 'leaders>leader0', 'leaders>leader1']],
+    ['Create each worker set', 'Each leader Pod owns the StatefulSet for its own replica group.', ['leader0>workers0', 'leader1>workers1', 'workers0>worker0', 'workers1>worker1']],
+    ['Discover peers', 'Headless Services select the right replica group for peer DNS.', ['svc0>leader0', 'svc0>leader1', 'svc0>worker0', 'svc0>worker1']],
+  ],
+  disagg: [
+    ['Materialize the roles', 'The controller creates one child LeaderWorkerSet per slice, revision and role.', ['ds>pf', 'ds>dc']],
+    ['Bring up both groups', 'Each child reconciles leader and worker StatefulSets down to Pods.', ['pf>pfsts', 'dc>dcsts', 'pfsts>pfpod', 'dcsts>dcpod']],
+    ['Select and scale by role', 'Services select a specific revision and role. External scaling can target a stable RoleScaler.', ['svc>pfpod', 'svc>dcpod', 'ds>scaler', 'scaler>pf']],
+  ],
+  grove: [
+    ['Build the workload', 'The PodCliqueSet owns its standalone clique and its scaling group. Cliques own Pods.', ['pcs>standalone', 'pcs>pcsg', 'pcsg>leader', 'pcsg>worker', 'standalone>pods0', 'leader>pods1', 'worker>pods2']],
+    ['Describe the gang', 'The PodGangMap captures composition. The PodGang connects that scheduling unit to concrete Pods.', ['pcs>map', 'map>gang', 'pcs>gang', 'gang>pods2']],
+    ['Hand placement to KAI', 'The KAI-backed configuration maps the PodGang into KAI PodGroup subGroups.', ['gang>kaigroup']],
+  ],
+  dra: [
+    ...draTrace,
+    ['Allocate a device', 'The 10 GiB request matches the advertised inventory. The scheduler records the allocation and places the Pod.', ['claim>class', 'class>slice', 'scheduler>claim', 'scheduler>node']],
+    ['Prepare and inject', 'The kubelet calls NodePrepareResources and passes the resulting CDI device IDs to the runtime.', ['node>kubelet', 'kubelet>driver', 'pod>container', 'kubelet>container']],
+  ],
+  dynamo: [
+    ['Reconcile the graph', 'The graph splits frontend, prefill and decode into managed component objects.', ['dgd>frontend', 'dgd>prefill', 'dgd>decode']],
+    ['Reconcile the frontend', 'The frontend Deployment owns its ReplicaSet and the ReplicaSet creates the frontend pods.', ['frontend>deployment', 'deployment>rs']],
+    ['Place worker roles', 'With Grove configured, the worker roles are expressed as PodCliques and worker Pods.', ['prefill>pcs', 'decode>pcs', 'pcs>group']],
+  ],
+};
+
+function edgeKey(from, to) {
+  return `${from.split(':')[0]}>${to.split(':')[0]}`;
+}
+
 const graphWidth = 1120;
 const graphHeight = 480;
 const nodeHeight = 54;
@@ -318,15 +381,22 @@ function findLabelPosition(origin, width, obstacles) {
   return origin;
 }
 
-function drawGraph(canvas, definition) {
+function drawGraph(canvas, definition, activeEdges, reverse) {
   const context = canvas.getContext('2d');
-  context.scale(2, 2);
+  context.setTransform(2, 0, 0, 2, 0, 0);
+  context.clearRect(0, 0, graphWidth, graphHeight);
   const labels = [];
+  const activePaths = [];
   for (const [from, to, type, text, bends = [], label] of definition.edges) {
     const points = [nodeAnchor(definition.nodes, from), ...bends, nodeAnchor(definition.nodes, to)];
     const style = graphStyles[type];
+    const active = activeEdges?.has(edgeKey(from, to));
+    const alpha = !activeEdges || active ? 1 : 0.28;
+    if (active && reverse) points.reverse();
+    if (active) activePaths.push({ points, color: style.color });
+    context.globalAlpha = alpha;
     context.strokeStyle = context.fillStyle = style.color;
-    context.lineWidth = 1.65;
+    context.lineWidth = active ? 3 : 1.65;
     context.setLineDash(style.dash);
     context.beginPath();
     context.moveTo(...points[0]);
@@ -341,7 +411,7 @@ function drawGraph(canvas, definition) {
     context.lineTo(x - 9 * Math.cos(angle - 0.48), y - 9 * Math.sin(angle - 0.48));
     context.lineTo(x - 9 * Math.cos(angle + 0.48), y - 9 * Math.sin(angle + 0.48));
     context.fill();
-    labels.push({ position: label || labelPosition(points), text, color: style.color });
+    labels.push({ position: label || labelPosition(points), text, color: style.color, alpha });
   }
 
   context.font = '600 13.5px Helvetica Neue, Arial, sans-serif';
@@ -350,25 +420,122 @@ function drawGraph(canvas, definition) {
   const obstacles = Object.values(definition.nodes).map(([x, y, , , , width = defaultNodeWidth]) =>
     labelBox(x, y, width + 7, nodeHeight + 7));
   context.setLineDash([]);
-  for (const { position, text, color } of labels) {
+  for (const { position, text, color, alpha } of labels) {
     const width = context.measureText(text).width + 10;
     const [x, y] = findLabelPosition(position, width, obstacles);
     if (x !== position[0] || y !== position[1]) {
       context.strokeStyle = color;
-      context.globalAlpha = 0.65;
+      context.globalAlpha = 0.65 * alpha;
       context.lineWidth = 0.9;
       context.beginPath();
       context.moveTo(...position);
       context.lineTo(x, y);
       context.stroke();
-      context.globalAlpha = 1;
     }
+    context.globalAlpha = 1;
     context.fillStyle = '#101c27';
     context.fillRect(x - width / 2, y - 9, width, 18);
+    context.globalAlpha = alpha;
     context.fillStyle = color;
     context.fillText(text, x, y);
     obstacles.push(labelBox(x, y, width + 5, 21));
   }
+  context.globalAlpha = 1;
+  return activePaths;
+}
+
+function pointAlongGraphEdge(points, progress) {
+  const lengths = points.slice(1).map(([x, y], i) => Math.hypot(x - points[i][0], y - points[i][1]));
+  let distance = progress * lengths.reduce((sum, length) => sum + length, 0);
+  for (const [i, length] of lengths.entries()) {
+    if (length > 0 && distance <= length) {
+      const [x, y] = points[i];
+      const [nextX, nextY] = points[i + 1];
+      return [x + (nextX - x) * distance / length, y + (nextY - y) * distance / length];
+    }
+    distance -= length;
+  }
+  return points.at(-1);
+}
+
+function mountGraphTrace(graph, canvas, definition, nodes) {
+  const slide = graph.closest('section');
+  const toolbar = document.createElement('div');
+  toolbar.className = 'graph-toolbar screen-only';
+  const controls = document.createElement('div');
+  controls.className = 'demo-controls';
+  const status = document.createElement('output');
+  status.className = 'demo-status';
+  status.setAttribute('aria-live', 'polite');
+  toolbar.append(controls, status);
+  graph.parentElement.after(toolbar);
+
+  const trail = document.createElement('canvas');
+  trail.width = canvas.width;
+  trail.height = canvas.height;
+  trail.className = 'graph-trail';
+  trail.setAttribute('aria-hidden', 'true');
+  graph.append(trail);
+  const context = trail.getContext('2d');
+  context.scale(2, 2);
+  let frame;
+  let activeEdges = null;
+  let backwards = false;
+
+  function stopTrail() {
+    cancelAnimationFrame(frame);
+    context.clearRect(0, 0, graphWidth, graphHeight);
+  }
+
+  function pulse(paths) {
+    if (paths.length === 0 || reducedSlideMotion.matches) return;
+    const start = performance.now();
+    function paint(now) {
+      const progress = (now - start) / 1000;
+      context.clearRect(0, 0, graphWidth, graphHeight);
+      if (progress >= 1) return;
+      for (const { points, color } of paths) {
+        const [x, y] = pointAlongGraphEdge(points, progress);
+        context.fillStyle = color;
+        context.beginPath();
+        context.arc(x, y, 4, 0, Math.PI * 2);
+        context.fill();
+      }
+      frame = requestAnimationFrame(paint);
+    }
+    frame = requestAnimationFrame(paint);
+  }
+
+  const trace = graphTraces[graph.dataset.objectGraph];
+  const scenarios = graph.dataset.objectGraph === 'dra';
+  let outcome;
+  if (scenarios) {
+    outcome = document.createElement('select');
+    outcome.setAttribute('aria-label', 'DRA claim size');
+    outcome.add(new Option('10 GiB claim', 'matching'));
+    outcome.add(new Option('1 TiB claim', 'unmatched'));
+    controls.append(outcome);
+  }
+  const setTrace = mountSlidePlayer(slide, controls, trace, (phase, step, total) => {
+    activeEdges = phase ? new Set(phase[2]) : null;
+    backwards = Boolean(phase?.[3]);
+    const activeNodes = new Set(phase ? phase[2].flatMap(key => key.split('>')) : []);
+    graph.dataset.tracing = String(Boolean(phase));
+    for (const [key, node] of nodes) node.classList.toggle('graph-node-active', activeNodes.has(key));
+    stopTrail();
+    pulse(drawGraph(canvas, definition, activeEdges, backwards));
+    status.value = phase ? `${step + 1}/${total} · ${phase[0]}. ${phase[1]}` : 'Play the trace or step through it. Select any object to inspect its YAML.';
+  }, { name: 'trace', resetLabel: 'Overview' });
+  outcome?.addEventListener('change', () => {
+    if (outcome.value === 'matching') {
+      setTrace(trace, 2);
+      return;
+    }
+    setTrace([...draTrace, ['Keep the pod pending', 'No advertised device has 1 TiB. The scheduler cannot allocate the claim, so node binding and CDI injection wait.', ['claim>class', 'class>slice', 'pod>claim']]], 2);
+  });
+  slide.addEventListener('slidepause', stopTrail);
+  window.addEventListener('beforeprint', () => drawGraph(canvas, definition));
+  window.addEventListener('afterprint', () => drawGraph(canvas, definition, activeEdges, backwards));
 }
 
 function mountObjectGraphs() {
@@ -379,22 +546,26 @@ function mountObjectGraphs() {
     canvas.height = graphHeight * 2;
     canvas.setAttribute('aria-hidden', 'true');
     graph.append(canvas);
-    drawGraph(canvas, definition);
-
-    for (const [x, y, title, detail, yaml, width = defaultNodeWidth] of Object.values(definition.nodes)) {
+    const nodes = new Map();
+    for (const [key, [x, y, title, detail, yaml, width = defaultNodeWidth]] of Object.entries(definition.nodes)) {
       const node = document.createElement(yaml ? 'a' : 'div');
       node.className = 'graph-node';
+      node.dataset.objectKey = key;
       node.style.left = `${x / graphWidth * 100}%`;
       node.style.top = `${y / graphHeight * 100}%`;
       node.style.width = `${width / graphWidth * 100}%`;
       node.style.height = `${nodeHeight / graphHeight * 100}%`;
-      if (yaml) node.href = `#yaml-${yaml}`;
+      if (yaml) {
+        node.href = `${yamlReferenceUrl}#yaml-${yaml}`;
+        node.dataset.yaml = yaml;
+      }
       const heading = document.createElement('strong');
       const caption = document.createElement('small');
       heading.textContent = title;
       caption.textContent = detail;
       node.append(heading, caption);
       graph.append(node);
+      nodes.set(key, node);
     }
 
     const caption = document.createElement('figcaption');
@@ -408,7 +579,9 @@ function mountObjectGraphs() {
     }
     const detail = document.createElement('span');
     detail.textContent = 'Select an object for its YAML';
+    detail.className = 'screen-only';
     caption.append(detail);
     graph.after(caption);
+    mountGraphTrace(graph, canvas, definition, nodes);
   }
 }

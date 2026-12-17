@@ -49,17 +49,22 @@
   .slots { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .8cqw; align-items: center; }
   .slots > p { font-size: 1.5cqw; }
   .slots .box { padding: .75cqw; }
-  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2cqw; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2cqw; align-items: start; }
   .grid3 > div { border-top: .18cqw solid #69e1ca; padding-top: 1cqw; }
   .chapter { margin-bottom: .75cqw; color: #69e1ca; font-size: 1.35cqw; font-weight: 650; }
-  .object-graph { position: relative; aspect-ratio: 1120 / 480; }
+  .manifest-excerpt { font-size: 1.28cqw; }
+  .object-graph { position: relative; height: 33.2cqw; }
   .object-graph canvas { display: block; width: 100%; height: 100%; }
+  .object-graph .graph-trail { position: absolute; inset: 0; pointer-events: none; }
   .graph-node { position: absolute; transform: translate(-50%, -50%); display: grid; align-content: center; gap: .14cqw; padding: 0 .58cqw; background: #19313e; border: 1px solid #6f98ab; color: #eef5f8; text-align: center; text-decoration: none; }
   .graph-node strong { font-size: 1.22cqw; line-height: 1.11; }
   .graph-node small { color: #c1d9e3; font-size: .99cqw; line-height: 1.12; }
   .graph-node small:empty { display: none; }
   .graph-node:is(a):focus-visible, .graph-node:is(a):hover { outline: .18cqw solid #69e1ca; background: #22504a; }
-  .graph-legend { display: flex; flex-wrap: wrap; column-gap: 1.35cqw; row-gap: .3cqw; font-size: 1.05cqw; margin-top: .55cqw; }
+  .graph-node { transition: background-color 200ms, border-color 200ms, opacity 200ms; }
+  .object-graph[data-tracing='true'] .graph-node { opacity: .46; }
+  .object-graph[data-tracing='true'] .graph-node:is(.graph-node-active,:focus-visible,:hover) { opacity: 1; background: #22504a; border-color: #69e1ca; }
+  .graph-legend { display: flex; flex-wrap: wrap; column-gap: 1.35cqw; row-gap: .3cqw; font-size: 1.05cqw; margin-top: .35cqw; }
   .graph-legend span[data-edge-type]::before { content: ''; display: inline-block; vertical-align: middle; width: 1.45cqw; border-top: 2px solid currentColor; margin-right: .38cqw; }
   .graph-legend [data-edge-type='own'] { color: #70ddc9; }
   .graph-legend [data-edge-type='ref'] { color: #a9cbff; }
@@ -67,11 +72,53 @@
   .graph-legend [data-edge-type='data'] { color: #f0f7f9; }
   .graph-legend [data-edge-type='ref']::before, .graph-legend [data-edge-type='data']::before { border-top-style: dashed; }
   .graph-legend [data-edge-type='act']::before { border-top-style: dotted; }
-  .yaml-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25cqw 2cqw; }
-  .yaml-grid h3 { font-size: 1.55cqw; margin-bottom: .42cqw; }
-  .yaml-grid pre { font-size: 1.16cqw; line-height: 1.24; padding: .67cqw .92cqw; }
-  .yaml-card.highlight pre { outline: .15cqw solid #ffcb79; }
-  .yaml-note { margin-top: 1cqw; font-size: 1.12cqw; }
+  .graph-toolbar { display: grid; grid-template-columns: auto 1fr; gap: 1.15cqw; align-items: center; min-height: 3.65cqw; margin-top: .58cqw; }
+  .demo-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .55cqw; }
+  .demo-controls :is(button,select), .yaml-inspector button { background: #19313e; color: #eef5f8; border: 1px solid #688292; padding: .44cqw .7cqw; min-height: 2.45cqw; font-family: inherit; font-size: 1.13cqw; font-weight: 600; line-height: 1.12; cursor: pointer; }
+  .demo-controls button:is(:hover,[aria-pressed='true']):not(:disabled) { background: #22504a; border-color: #69e1ca; }
+  .demo-controls button:disabled { opacity: .45; cursor: default; }
+  .demo-status { display: block; color: #d3e0e5; font-size: 1.25cqw; line-height: 1.32; }
+  .print-only { display: none; }
+  .token-demo .demo-controls select { margin-right: .4cqw; }
+  .token-phases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .55cqw; }
+  .token-phase { position: relative; overflow: hidden; min-height: 4.4cqw; display: grid; align-items: center; text-align: center; isolation: isolate; }
+  .token-phase[data-state='done'] { background: #183a39; border-color: #69e1ca; }
+  .token-phase[data-state='active'] { border-color: #69e1ca; }
+  .token-phase[data-state='active']::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #286959; transform-origin: left center; animation: cue-fill var(--phase-time, 850ms) linear both; }
+  .stream { display: flex; align-items: center; flex-wrap: wrap; min-height: 4.35cqw; gap: .55cqw; padding: .7cqw 1cqw; background: #070e15; font-size: 1.75cqw; }
+  .stream-token:not([hidden]) { color: #99eedc; animation: token-enter 220ms ease-out both; }
+  .stream-label { color: #a9cbff; font-size: 1.2cqw; margin-right: .7cqw; }
+  .token-metrics { display: flex; gap: 2.1cqw; flex-wrap: wrap; }
+  .token-metrics p { font-size: 1.4cqw; }
+  .token-metrics output { color: #99eedc; font-weight: 650; }
+  .gang-board { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); min-height: 16cqw; border-block: 1px solid #536e81; }
+  .gang-lane { padding: .9cqw; border-inline-start: 1px solid #536e81; }
+  .gang-lane:first-child { border-inline-start: 0; }
+  .gang-lane h3 { font-size: 1.7cqw; }
+  .slot-label { font: 1.1cqw/1.3 ui-monospace, monospace; color: #b7c8d3; }
+  .sim-pod, .slot-blocker { position: absolute; top: 5.2cqw; left: calc(var(--lane, 0) * (100% / 3) + .9cqw); width: calc(100% / 3 - 1.8cqw); font-size: 1.48cqw; padding: .65cqw; transition: left 530ms cubic-bezier(.22,.75,.32,1), top 530ms cubic-bezier(.22,.75,.32,1), opacity 260ms, background-color 300ms; }
+  .sim-pod[data-location='queue'] { --lane: 0; background: #223141; }
+  .sim-pod[data-location='queue'][data-member='b'] { top: 10.1cqw; }
+  .sim-pod[data-location='worker-a'] { --lane: 1; background: #183a39; border-color: #69e1ca; }
+  .sim-pod[data-location='worker-b'], .slot-blocker { --lane: 2; }
+  .sim-pod[data-location='worker-b'] { background: #183a39; border-color: #69e1ca; }
+  .slot-blocker.released { opacity: 0; }
+  .sim-pod small { display: block; margin-top: .3cqw; font-size: 1.15cqw; }
+  .gang-outcome { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 1.2cqw; }
+  .bound-count { color: #69e1ca; font-weight: 700; font-size: 2cqw; white-space: nowrap; }
+  .yaml-inspector { width: min(690px, 92vw); max-height: 90dvh; padding: 26px; border: 1px solid #6f98ab; background: #101c27; color: #eef5f8; }
+  .yaml-inspector::backdrop { background: #070e15af; }
+  .yaml-inspector h2 { font-size: clamp(24px, 3vw, 36px); margin-bottom: 12px; }
+  .yaml-inspector pre { font-size: 14px; padding: 14px; }
+  .yaml-inspector footer { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 12px; font-size: 14px; }
+  .yaml-inspector button { font-size: 14px; min-height: 32px; }
+  .yaml-inspector .copy-status { margin-top: 8px; font-size: 13px; }
+  @keyframes cue-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes token-enter { from { opacity: 0; transform: translateY(28%); } to { opacity: 1; transform: translateY(0); } }
+  @media (prefers-reduced-motion: reduce) {
+    .graph-node, .sim-pod, .slot-blocker { transition: none; }
+    .token-phase[data-state='active']::before, .stream-token { animation: none; }
+  }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: .75cqw 1.1cqw .75cqw 0; border-bottom: .1cqw solid #3b5263; }
   th { color: #a9cbff; font-weight: 600; }
@@ -88,9 +135,11 @@
     section.cover { display: grid; }
     section:last-child { break-after: auto; }
     h2 { margin-bottom: 1.7cqw; }
-    .object-graph { height: 36.5cqw; aspect-ratio: auto; }
-    .yaml-grid { row-gap: 1cqw; }
-    .yaml-grid pre { font-size: 1.08cqw; }
+    .object-graph { height: 36.5cqw; }
+    .object-graph[data-tracing='true'] .graph-node { opacity: 1; border-color: #6f98ab; background: #19313e; }
+    .screen-only, .object-graph .graph-trail, .yaml-inspector { display: none !important; }
+    .print-only { display: block; }
+    .print-only.stack { display: grid; }
   }
 </style>
 <main>
@@ -126,7 +175,28 @@
 
   <section id="tokens">
     <h2>From prompt to streamed tokens</h2>
-    <div class="stack">
+    <div class="stack token-demo screen-only">
+      <div class="demo-controls">
+        <select aria-label="Prompt prefix state">
+          <option value="cold">Cold prefix</option>
+          <option value="warm">Shared prefix in cache</option>
+        </select>
+      </div>
+      <div class="token-phases" aria-label="Request phase">
+        <div class="token-phase box">Queue</div>
+        <div class="token-phase box">Prefill</div>
+        <div class="token-phase box">First token</div>
+        <div class="token-phase box">Decode</div>
+      </div>
+      <div class="stream" aria-live="polite"><span class="stream-label">Response</span><span class="stream-token" hidden>Pods</span><span class="stream-token" hidden>run</span><span class="stream-token" hidden>on</span><span class="stream-token" hidden>nodes.</span></div>
+      <div class="token-metrics">
+        <p>Illustrative TTFT <output data-metric="ttft">—</output></p>
+        <p>Illustrative inter-token gap <strong>65 ms</strong></p>
+      </div>
+      <output class="demo-status" aria-live="polite"></output>
+      <p class="small"><a href="https://docs.vllm.ai/en/latest/design/metrics/">vLLM latency metrics</a></p>
+    </div>
+    <div class="stack print-only">
       <div class="track" aria-label="Request timeline"><span class="box faint">Queue</span><span class="box good">Prefill</span><span class="box wait">1</span><span class="box faint">Decode</span><span class="box faint">Decode</span></div>
       <div class="track"><div class="bracket" style="grid-column: 1 / 4">Time to first token</div><div class="bracket" style="grid-column: 4 / 6">Time between outputs</div></div>
       <div class="split">
@@ -215,7 +285,25 @@ spec:
 
   <section id="capacity">
     <h2>What happens with one free slot?</h2>
-    <div class="stack">
+    <div class="gang-demo stack screen-only">
+      <div class="demo-controls">
+        <button type="button" data-policy="independent">Independent pods</button>
+        <button type="button" data-policy="gang">Gang · minCount 2</button>
+        <button type="button" data-action="release-slot">Remove blocker</button>
+        <button type="button" data-action="reset-placement">Reset slots</button>
+      </div>
+      <div class="gang-board" aria-label="Pending queue and one scheduling slot per worker">
+        <div class="gang-lane"><h3>Pending queue</h3></div>
+        <div class="gang-lane"><h3>Worker A</h3><span class="slot-label">1 slot · port 18080</span></div>
+        <div class="gang-lane"><h3>Worker B</h3><span class="slot-label">1 slot · port 18080</span></div>
+        <div class="slot-blocker box wait"><strong>Blocker</strong><small>Owns port 18080</small></div>
+        <div class="sim-pod box" data-member="a"><strong>Pod A</strong><small></small></div>
+        <div class="sim-pod box" data-member="b"><strong>Pod B</strong><small></small></div>
+      </div>
+      <div class="gang-outcome"><output class="bound-count" aria-live="polite"></output><output class="demo-status" aria-live="polite"></output></div>
+      <p class="small">Each policy selection shows a fresh submission. Bound refers to node assignment.</p>
+    </div>
+    <div class="stack print-only">
       <div class="slots"><p></p><h3>Worker A</h3><h3>Worker B</h3></div>
       <div class="slots"><p>Before submission</p><div class="box good">18080 free</div><div class="box wait">Blocker</div></div>
       <div class="slots"><p>Two independent pods</p><div class="box good">One member</div><div class="box wait">Blocker</div></div>
@@ -303,6 +391,40 @@ spec:
     <figure><div class="object-graph" data-object-graph="dra" aria-label="DRA inventory, claim ownership, device matching, node preparation and CDI injection"></div></figure>
   </section>
 
+  <section id="dra-manifest">
+    <p class="chapter">Dynamic Resource Allocation</p>
+    <h2>Wire a claim to the container</h2>
+    <div class="split">
+      <div class="stack">
+        <h3>Claim template</h3>
+        <pre class="manifest-excerpt"><code># spec.spec.devices.requests[0]
+name: gpu
+exactly:
+  deviceClassName: gpu.example.com
+  count: 1
+  selectors:
+    - cel:
+        expression: &gt;-
+          device.capacity['gpu.example.com']
+          .memory.compareTo(quantity('10Gi')) &gt;= 0</code></pre>
+      </div>
+      <div class="stack">
+        <h3>Pod and container references</h3>
+        <pre class="manifest-excerpt"><code># Pod spec
+resourceClaims:
+  - name: model-device
+    resourceClaimTemplateName: demo-device
+containers:
+  - name: client
+    resources:
+      claims:
+        - name: model-device</code></pre>
+        <p>The Pod asks for a claim from the template. The container selects that claim by its Pod-local name.</p>
+        <p class="small"><a href="labs/50-dra/01-claim.yaml">Complete lab manifest</a></p>
+      </div>
+    </div>
+  </section>
+
   <section id="dra-lab">
     <p class="chapter">Dynamic Resource Allocation</p>
     <h2>Allocate one device and explain a failure</h2>
@@ -331,6 +453,30 @@ kubectl -n workshop describe pod dra-no-match</code></pre>
   <section id="grove-objects">
     <h2>Grove down to the pods</h2>
     <figure><div class="object-graph" data-object-graph="grove" aria-label="Grove PodCliqueSet and PodClique ownership with a separate PodGang and KAI scheduling path"></div></figure>
+  </section>
+
+  <section id="hierarchy-manifests">
+    <h2>Which unit does each manifest define?</h2>
+    <div class="grid3">
+      <div class="stack"><h3>LeaderWorkerSet</h3><pre><code>spec:
+  replicas: 2
+  leaderWorkerTemplate:
+    size: 2</code></pre><p>Two groups with one leader and one worker each.</p><p class="small"><a href="labs/60-hierarchies/01-lws.yaml">LWS manifest</a></p></div>
+      <div class="stack"><h3>DisaggregatedSet</h3><pre><code>spec:
+  slices: 1
+  roles:
+    - name: prefill
+    - name: decode</code></pre><p>One slice carries both named roles.</p><p class="small"><a href="labs/60-hierarchies/02-disaggregatedset.yaml">DisaggregatedSet manifest</a></p></div>
+      <div class="stack"><h3>PodCliqueSet</h3><pre><code>spec:
+  template:
+    podCliqueScalingGroups:
+      - name: worker-pair
+        cliqueNames:
+          - leader
+          - worker
+        replicas: 1
+        minAvailable: 1</code></pre><p>Scale the leader and worker cliques as a pair.</p><p class="small"><a href="labs/60-hierarchies/03-grove.yaml">Grove manifest</a></p></div>
+    </div>
   </section>
 
   <section id="diagnostics">
@@ -368,16 +514,29 @@ spec:
     </div>
   </section>
 </main>
+<dialog class="yaml-inspector" aria-labelledby="yaml-inspector-title">
+  <h2 id="yaml-inspector-title"></h2>
+  <pre><code></code></pre>
+  <footer>
+    <button type="button" data-action="copy-yaml">Copy YAML</button>
+    <a target="_blank" rel="noopener" data-yaml-reference>Full YAML reference in the repository</a>
+    <form method="dialog"><button type="submit" autofocus>Close</button></form>
+  </footer>
+  <p class="copy-status" role="status"></p>
+</dialog>
 <nav aria-label="Slide navigation">
   <button type="button" id="prev" aria-label="Previous slide">←</button>
   <output id="page" aria-live="polite"></output>
   <button type="button" id="next" aria-label="Next slide">→</button>
 </nav>
+<script src="slide-interactions.js"></script>
 <script src="object-graphs.js"></script>
 <script src="object-yaml.js"></script>
 <script>
   mountObjectGraphs();
-  mountYamlReference();
+  mountYamlInspector();
+  mountTokenDemo();
+  mountGangDemo();
   const slides = [...document.querySelectorAll('main section')];
   const previous = document.getElementById('prev');
   const next = document.getElementById('next');
@@ -385,28 +544,32 @@ spec:
   let index = 0;
 
   function show(target, updateHash = true) {
-    index = Math.max(0, Math.min(target, slides.length - 1));
+    const position = Math.max(0, Math.min(target, slides.length - 1));
+    if (position !== index) slides[index].dispatchEvent(new Event('slidepause'));
+    index = position;
     for (const [position, slide] of slides.entries()) slide.hidden = position !== index;
     page.value = `${index + 1} / ${slides.length}`;
     previous.disabled = index === 0;
     next.disabled = index === slides.length - 1;
-    if (updateHash) {
-      document.querySelector('.yaml-card.highlight')?.classList.remove('highlight');
-      history.replaceState(null, '', `#${slides[index].id}`);
-    }
+    if (updateHash) history.replaceState(null, '', `#${slides[index].id}`);
   }
 
   function showHash() {
     const target = document.getElementById(location.hash.slice(1));
     show(slides.indexOf(target?.closest('section')), false);
-    document.querySelector('.yaml-card.highlight')?.classList.remove('highlight');
-    if (target?.classList.contains('yaml-card')) target.classList.add('highlight');
   }
 
   previous.addEventListener('click', () => show(index - 1));
   next.addEventListener('click', () => show(index + 1));
   window.addEventListener('hashchange', showHash);
+  function pauseCurrentSlide() {
+    slides[index].dispatchEvent(new Event('slidepause'));
+  }
+
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pauseCurrentSlide(); });
+  window.addEventListener('beforeprint', pauseCurrentSlide);
   window.addEventListener('keydown', event => {
+    if (document.querySelector('.yaml-inspector[open]') || event.target.closest?.('select, input, textarea')) return;
     const targets = {ArrowLeft: index - 1, PageUp: index - 1, ArrowRight: index + 1, PageDown: index + 1, Home: 0, End: slides.length - 1};
     if (!Object.hasOwn(targets, event.key)) return;
     event.preventDefault();

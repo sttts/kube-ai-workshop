@@ -514,35 +514,43 @@ spec:
   ]],
 ];
 
-function mountYamlReference() {
-  const deck = document.querySelector('main');
-  for (const [id, title, examples] of yamlReference) {
-    const slide = document.createElement('section');
-    slide.id = `reference-${id}`;
-    const chapter = document.createElement('p');
-    chapter.className = 'chapter';
-    chapter.textContent = 'YAML reference';
-    const heading = document.createElement('h2');
-    heading.textContent = title;
-    const grid = document.createElement('div');
-    grid.className = 'yaml-grid';
-    for (const [key, label, yaml] of examples) {
-      const card = document.createElement('article');
-      card.id = `yaml-${key}`;
-      card.className = 'yaml-card';
-      const subtitle = document.createElement('h3');
-      subtitle.textContent = label;
-      const pre = document.createElement('pre');
-      const code = document.createElement('code');
-      code.textContent = yaml;
-      pre.append(code);
-      card.append(subtitle, pre);
-      grid.append(card);
-    }
-    const note = document.createElement('p');
-    note.className = 'yaml-note muted';
-    note.textContent = 'Field excerpts. Generated names vary. Apply the complete lab manifests from the repository.';
-    slide.append(chapter, heading, grid, note);
-    deck.append(slide);
+const yamlReferenceUrl = 'https://github.com/sttts/kube-ai-workshop/blob/main/YAML-REFERENCE.md';
+
+function mountYamlInspector() {
+  const snippets = new Map(yamlReference.flatMap(([, , examples]) =>
+    examples.map(([key, label, yaml]) => [key, { label, yaml }])));
+  const dialog = document.querySelector('.yaml-inspector');
+  const title = dialog.querySelector('h2');
+  const code = dialog.querySelector('code');
+  const status = dialog.querySelector('.copy-status');
+  const referenceLink = dialog.querySelector('[data-yaml-reference]');
+
+  for (const node of document.querySelectorAll('.graph-node[data-yaml]')) {
+    const snippet = snippets.get(node.dataset.yaml);
+    if (!snippet) throw new Error(`Unknown YAML reference: ${node.dataset.yaml}`);
+    node.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      node.closest('section').dispatchEvent(new Event('slidepause'));
+      title.textContent = snippet.label;
+      code.textContent = snippet.yaml;
+      status.textContent = '';
+      referenceLink.href = node.href;
+      dialog.showModal();
+    });
   }
+  dialog.querySelector('[data-action="copy-yaml"]').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      status.textContent = 'YAML copied.';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+      status.textContent = 'YAML selected. Copy it with your keyboard.';
+    }
+  });
 }
+
+if (typeof module !== 'undefined') module.exports = yamlReference;

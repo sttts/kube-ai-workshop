@@ -2,7 +2,9 @@
 
 A 105-minute, terminal-first workshop for Kubernetes users. Deploy a small Qwen model on CPU, add inference-aware request routing, compare gang schedulers, and allocate a mock device with DRA. The local cluster uses kind and has two workers.
 
-Open [`slides.html`](slides.html) in a browser from your local checkout. Use the arrow keys to advance. Select any resource in an object graph to jump to its YAML excerpt. The [PDF deck](slides.pdf) includes the diagrams and the complete YAML reference.
+Open [`slides.html`](slides.html) in a browser from your local checkout. Use the arrow keys to change slides. On the object graphs, step through a trace or play it and select any resource to open its YAML. The token timeline, gang placement board and DRA claim outcomes are browser demos.
+
+The [PDF deck](slides.pdf) shows the explanations and the short excerpts from the labs. The full [object YAML reference](YAML-REFERENCE.md) lives in the repository. Regenerate it with `node scripts/export-yaml-reference.js` after editing `object-yaml.js`.
 
 ## Table of contents
 
@@ -11,6 +13,7 @@ Open [`slides.html`](slides.html) in a browser from your local checkout. Use the
 3. [Slide outline](WORKSHOP.md#slide-outline)
 4. [Optional extensions](WORKSHOP.md#optional-extensions)
 5. [Workshop verification](WORKSHOP.md#workshop-verification)
+6. [Object YAML reference](YAML-REFERENCE.md)
 
 ## Start the workshop cluster
 

@@ -38,7 +38,7 @@ Use the same placement constraint in the independent and grouped runs. The local
 | 1 | Building Distributed AI Workloads on Kubernetes | One model service on a two-worker cluster and the three live outcomes. |
 | 2 | Workshop agenda | Terminal task and observable checkpoint for each block. |
 | 3 | Who makes each decision | Reconciliation, request routing and pod placement in three lanes. |
-| 4 | From prompt to streamed tokens | Prefill, first token and repeated decode with TTFT and inter-token latency on the timeline. |
+| 4 | From prompt to streamed tokens | Replay the queue, prefill and decode with a cold or warm prefix. TTFT and inter-token latency use illustrative timings. |
 | 5 | Prefix locality can change the best endpoint | Two prompts share a cached prefix. Queue depth gives the picker another reason to favor an endpoint. |
 | 6 | Serve a real model on CPU | Model reference, runtime preset and replica count next to the startup sequence. |
 | 7 | Trace the route and the picker callback | Separate arrows for backend selection and the forwarded request. |
@@ -46,23 +46,24 @@ Use the same placement constraint in the independent and grouped runs. The local
 | 9 | KServe and llm-d down to the pods | Model Deployment, ReplicaSet, Pods, preset, Service, EndpointSlice and TLS Secret. |
 | 10 | Gateway, route, pool and endpoint selection | GatewayClass, Gateway, EnvoyProxy, HTTPRoute, InferencePool, Envoy workloads and the request path. |
 | 11 | Endpoint Picker and tokenizer workloads | Deployments, ReplicaSets, Pods, Services and picker ServiceAccount. |
-| 12 | What happens with one free slot? | Two workers before submission, with independent candidates, with the gang, and after slot release. |
+| 12 | What happens with one free slot? | Switch from independent pods to a gang and remove the blocker to animate the bindings. |
 | 13 | The native scheduler places a minimum group | `minCount` and `spec.schedulingGroup` next to the transition from zero to two bound. |
 | 14 | Workload templates and running PodGroups | Job ownership, copied policy, workload reference, pod membership and node binding. |
 | 15 | KAI adds queue policy to placement | Scheduler selection, queue membership and the Job's minimum member count. |
 | 16 | KAI queue admission and pod binding | Queue, PodGroup, BindRequest, binder and selected Node. |
 | 17 | Discover devices before making a claim | Conventional extended GPU resources, ResourceSlice inventory and DeviceClass. |
-| 18 | Follow a claim into the container | Driver, ResourceSlice, DeviceClass, ResourceClaimTemplate, ResourceClaim, Pod, node and CDI preparation. |
-| 19 | Allocate one device and explain a failure | Matching and impossible device requirements on the same kind cluster. |
-| 20 | LeaderWorkerSet down to the pods | Leader and worker StatefulSets, pod ownership and headless DNS. |
-| 21 | DisaggregatedSet down to the pods | Slices, revisions, roles, child LWS, role Services and the RoleScaler. |
-| 22 | Grove down to the pods | PodCliqueSet, PodCliqueScalingGroup, PodClique, PodGangMap, PodGang and the KAI PodGroup. |
-| 23 | Find the layer that is waiting | A diagnosis path through node assignment, pod readiness, route status and endpoint selection. |
-| 24 | From a Dynamo graph to scheduled pods | Optional Dynamo/Grove walkthrough with the orchestrator and scheduler boundaries. |
-| 25 | What would KEDA scale? | Optional role-specific scaling exercise with a metric, scale target, readiness and drain. |
-| 26–42 | YAML reference | Object-level excerpts for the named resources. Every linked object node jumps to its matching excerpt in the HTML deck. |
+| 18 | Follow a claim into the container | Trace inventory, claim creation, matching and CDI preparation. Try an unmatched 1 TiB requirement. |
+| 19 | Wire a claim to the container | Compare the lab's CEL selector, Pod-level claim reference and container claim name. |
+| 20 | Allocate one device and explain a failure | Matching and impossible device requirements on the same kind cluster. |
+| 21 | LeaderWorkerSet down to the pods | Leader and worker StatefulSets, pod ownership and headless DNS. |
+| 22 | DisaggregatedSet down to the pods | Slices, revisions, roles, child LWS, role Services and the RoleScaler. |
+| 23 | Grove down to the pods | PodCliqueSet, PodCliqueScalingGroup, PodClique, PodGangMap, PodGang and the KAI PodGroup. |
+| 24 | Which unit does each manifest define? | Compare group sizes, role slices and clique scaling using excerpts from the three lab manifests. |
+| 25 | Find the layer that is waiting | A diagnosis path through node assignment, pod readiness, route status and endpoint selection. |
+| 26 | From a Dynamo graph to scheduled pods | Optional Dynamo/Grove walkthrough with the orchestrator and scheduler boundaries. |
+| 27 | What would KEDA scale? | Optional role-specific scaling exercise with a metric, scale target, readiness and drain. |
 
-Graph edges use distinct styles for ownership, references or selectors, controller actions, and request traffic. Follow the arrow labels to distinguish an `ownerReferences` edge from an `HTTPRoute` reference, a Service selector, or a scheduler action. The YAML reference shows the fields behind those links. Use the lab files for complete manifests and commands.
+Graph edges use distinct styles for ownership, references or selectors, controller actions, and request traffic. Play or step through the highlighted edges to distinguish an `ownerReferences` edge from an `HTTPRoute` reference, a Service selector, or a scheduler action. Select an object to inspect its excerpt while keeping your place on the graph. Use the [YAML reference](YAML-REFERENCE.md) for all object excerpts and the lab files for complete manifests and commands.
 
 ## Optional extensions
 
