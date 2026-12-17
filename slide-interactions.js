@@ -376,20 +376,33 @@ function mountKedaCalculator() {
   });
 }
 
-function mountDisaggRollout() {
-  const slide = document.getElementById('disaggset-coherent-updates');
-  const rows = [...slide.querySelectorAll('[data-ds-stage]')];
+function mountRollout(slideId, stages) {
+  const slide = document.getElementById(slideId);
+  const rows = [...slide.querySelectorAll('[data-rollout-stage]')];
   const status = slide.querySelector('.demo-status');
-  const stages = [
-    'Revision A serves with two Prefill and four Decode groups.',
-    'Extra capacity starts half of each role in B. Decode starts faster, but B still has no Ready Prefill.',
-    'Both B roles are Ready for this batch. The controller can plan the next step.',
-    'Retire one Prefill and two Decode groups in A. Half of each role remains on each revision.',
-    'Start the rest of B, wait for the full batch to be Ready, then retire the remaining groups in A.',
-  ];
 
   mountSlidePlayer(slide, slide.querySelector('.demo-controls'), stages, (message, step, total) => {
     for (const [index, row] of rows.entries()) row.dataset.active = String(index === step);
     status.value = message ? `${step + 1}/${total} · ${message}` : 'Step through the change from revision A to B.';
   }, { name: 'the rollout' });
+}
+
+function mountLwsRollout() {
+  mountRollout('lws-rollout', [
+    'Both groups serve on revision A.',
+    'Replace one A group. One A group remains Ready while the first B group starts.',
+    'Both Pods in the first B group are Ready. The rollout can replace the second A group.',
+    'The first B group serves while the second B group starts.',
+    'Both groups serve on revision B.',
+  ]);
+}
+
+function mountDisaggRollout() {
+  mountRollout('disaggset-coherent-updates', [
+    'Revision A serves with two Prefill and four Decode groups.',
+    'Extra capacity starts half of each role in B. Decode starts faster, but B still has no Ready Prefill.',
+    'Both B roles are Ready for this batch. The controller can plan the next step.',
+    'Retire one Prefill and two Decode groups in A. Half of each role remains on each revision.',
+    'Start the rest of B, wait for the full batch to be Ready, then retire the remaining groups in A.',
+  ]);
 }
