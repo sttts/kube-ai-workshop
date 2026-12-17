@@ -30,8 +30,16 @@ kubectl wait -n kserve --for=condition=Programmed gateway/kserve-ingress-gateway
 helm template workshop-crds "$bootstrap_dir/helm-chart-kserve-llmisvc-crd-$kserve_version.tgz" \
   -n kserve | kubectl apply --server-side -f -
 # A newly created CRD can have null status.conditions before the API establishes it.
-kubectl wait --for=jsonpath='{.status.conditions[?(@.type=="Established")].status}'=True --timeout=120s \
-  crd/llminferenceservices.serving.kserve.io crd/llminferenceserviceconfigs.serving.kserve.io
+crds=(crd/llminferenceservices.serving.kserve.io crd/llminferenceserviceconfigs.serving.kserve.io)
+deadline=$((SECONDS + 120))
+until kubectl get "${crds[@]}" --request-timeout=5s -o json |
+  jq -e 'all(.items[]; any(.status.conditions[]?; .type == "Established" and .status == "True"))' >/dev/null; do
+  if (( SECONDS >= deadline )); then
+    printf 'KServe CRDs did not become established within 120 seconds.\n' >&2
+    exit 1
+  fi
+  sleep 1
+done
 
 helm template workshop-controller "$bootstrap_dir/helm-chart-kserve-llmisvc-resources-$kserve_version.tgz" \
   -n kserve --set kserve.llmisvc.createGIECRDs=false | kubectl apply --server-side -f -
