@@ -736,6 +736,68 @@ kubectl -n workshop wait \
     </div>
   </section>
 
+  <section id="llm-architecture" hidden aria-labelledby="llm-architecture-title">
+    <h2 id="llm-architecture-title">Inside a decoder-only LLM</h2>
+    <div class="llma-grid">
+      <figure class="llma-panel" aria-label="Model stack, read bottom to top. Token embeddings pass through 24 decoder layers. The language model head produces next-token scores. Layer 2 is expanded in the next panel.">
+        <h3>The model stack</h3>
+        <p>Qwen2.5-0.5B-Instruct · 24 dense layers</p>
+        <div class="llma-flow">
+          <div class="llma-block"><strong>LM head</strong><small>Scores for the next token</small></div>
+          <span class="llma-arrow" aria-hidden="true">↑</span>
+          <div class="llma-block llma-layer"><strong>Layer 24</strong></div>
+          <span class="llma-arrow" aria-hidden="true">↑</span>
+          <div class="llma-edge-label">Layers 3–23</div>
+          <span class="llma-arrow" aria-hidden="true">↑</span>
+          <div class="llma-block llma-layer llma-zoom"><strong>Layer 2</strong></div>
+          <span class="llma-arrow" aria-hidden="true">↑</span>
+          <div class="llma-block llma-layer"><strong>Layer 1</strong></div>
+          <span class="llma-arrow" aria-hidden="true">↑</span>
+          <div class="llma-block"><strong>Token embeddings</strong><small>Turn token IDs into vectors</small></div>
+        </div>
+      </figure>
+
+      <figure class="llma-panel llma-detail" aria-label="One dense decoder layer, read bottom to top. Causal self-attention mixes information across token positions. The dense feed-forward network transforms each token independently.">
+        <h3>Inside Layer 2</h3>
+        <p>Activations are the vectors passed between layers</p>
+        <div class="llma-flow">
+          <div class="llma-edge-label">Activations to Layer 3</div>
+          <span class="llma-arrow" aria-hidden="true">↑</span>
+          <div class="llma-block llma-ffn">
+            <strong>Dense feed-forward network (FFN)</strong>
+            <small>Transforms each token independently using the same weights.</small>
+          </div>
+          <span class="llma-arrow" aria-hidden="true">↑</span>
+          <div class="llma-block llma-attention">
+            <strong>Causal self-attention</strong>
+            <small>Mixes information from this token and earlier tokens.</small>
+          </div>
+          <span class="llma-arrow" aria-hidden="true">↑</span>
+          <div class="llma-edge-label">Activations from Layer 1</div>
+        </div>
+      </figure>
+
+      <figure class="llma-panel llma-moe" aria-label="Optional mixture-of-experts feed-forward sublayer, read bottom to top. The model router selects expert FFNs E1 and E2 for this token and combines their outputs.">
+        <h3>MoE · Mixture of Experts</h3>
+        <p>An alternative to the dense FFN</p>
+        <div class="llma-flow">
+          <div class="llma-block llma-ffn"><strong>Weighted sum</strong><small>Combines the two selected outputs</small></div>
+          <div class="llma-wires llma-merge" aria-hidden="true"></div>
+          <div class="llma-experts">
+            <div class="llma-expert"><strong>E0</strong><small>Expert FFN</small></div>
+            <div class="llma-expert" data-selected><strong>E1</strong><small>Expert FFN</small></div>
+            <div class="llma-expert" data-selected><strong>E2</strong><small>Expert FFN</small></div>
+            <div class="llma-expert"><strong>E3</strong><small>Expert FFN</small></div>
+          </div>
+          <div class="llma-wires llma-dispatch" aria-hidden="true"></div>
+          <div class="llma-block llma-ffn"><strong>Expert router · top-2</strong><small>Selects E1 and E2 for this token</small></div>
+          <span class="llma-arrow" aria-hidden="true">↑</span>
+          <div class="llma-edge-label">Attention output for one token</div>
+        </div>
+      </figure>
+    </div>
+  </section>
+
   <section id="tokens" hidden>
     <h2>From prompt to streamed tokens</h2>
     <div class="stack token-demo">
@@ -1109,68 +1171,6 @@ spec:
   httproute,inferencepool,pods -o wide</code></pre></div>
       </div>
       <p class="small">POST <code>http://127.0.0.1:18080/workshop/qwen/v1/chat/completions</code> · <a href="labs/20-route/README.md#send-two-requests-with-a-shared-prefix">Gateway lab commands</a></p>
-    </div>
-  </section>
-
-  <section id="llm-architecture" hidden aria-labelledby="llm-architecture-title">
-    <h2 id="llm-architecture-title">Inside a decoder-only LLM</h2>
-    <div class="llma-grid">
-      <figure class="llma-panel" aria-label="Model stack, read bottom to top. Token embeddings pass through 24 decoder layers. The language model head produces next-token scores. Layer 2 is expanded in the next panel.">
-        <h3>The model stack</h3>
-        <p>Qwen2.5-0.5B-Instruct · 24 dense layers</p>
-        <div class="llma-flow">
-          <div class="llma-block"><strong>LM head</strong><small>Scores for the next token</small></div>
-          <span class="llma-arrow" aria-hidden="true">↑</span>
-          <div class="llma-block llma-layer"><strong>Layer 24</strong></div>
-          <span class="llma-arrow" aria-hidden="true">↑</span>
-          <div class="llma-edge-label">Layers 3–23</div>
-          <span class="llma-arrow" aria-hidden="true">↑</span>
-          <div class="llma-block llma-layer llma-zoom"><strong>Layer 2</strong></div>
-          <span class="llma-arrow" aria-hidden="true">↑</span>
-          <div class="llma-block llma-layer"><strong>Layer 1</strong></div>
-          <span class="llma-arrow" aria-hidden="true">↑</span>
-          <div class="llma-block"><strong>Token embeddings</strong><small>Turn token IDs into vectors</small></div>
-        </div>
-      </figure>
-
-      <figure class="llma-panel llma-detail" aria-label="One dense decoder layer, read bottom to top. Causal self-attention mixes information across token positions. The dense feed-forward network transforms each token independently.">
-        <h3>Inside Layer 2</h3>
-        <p>Activations are the vectors passed between layers</p>
-        <div class="llma-flow">
-          <div class="llma-edge-label">Activations to Layer 3</div>
-          <span class="llma-arrow" aria-hidden="true">↑</span>
-          <div class="llma-block llma-ffn">
-            <strong>Dense feed-forward network (FFN)</strong>
-            <small>Transforms each token independently using the same weights.</small>
-          </div>
-          <span class="llma-arrow" aria-hidden="true">↑</span>
-          <div class="llma-block llma-attention">
-            <strong>Causal self-attention</strong>
-            <small>Mixes information from this token and earlier tokens.</small>
-          </div>
-          <span class="llma-arrow" aria-hidden="true">↑</span>
-          <div class="llma-edge-label">Activations from Layer 1</div>
-        </div>
-      </figure>
-
-      <figure class="llma-panel llma-moe" aria-label="Optional mixture-of-experts feed-forward sublayer, read bottom to top. The model router selects expert FFNs E1 and E2 for this token and combines their outputs.">
-        <h3>MoE · Mixture of Experts</h3>
-        <p>An alternative to the dense FFN</p>
-        <div class="llma-flow">
-          <div class="llma-block llma-ffn"><strong>Weighted sum</strong><small>Combines the two selected outputs</small></div>
-          <div class="llma-wires llma-merge" aria-hidden="true"></div>
-          <div class="llma-experts">
-            <div class="llma-expert"><strong>E0</strong><small>Expert FFN</small></div>
-            <div class="llma-expert" data-selected><strong>E1</strong><small>Expert FFN</small></div>
-            <div class="llma-expert" data-selected><strong>E2</strong><small>Expert FFN</small></div>
-            <div class="llma-expert"><strong>E3</strong><small>Expert FFN</small></div>
-          </div>
-          <div class="llma-wires llma-dispatch" aria-hidden="true"></div>
-          <div class="llma-block llma-ffn"><strong>Expert router · top-2</strong><small>Selects E1 and E2 for this token</small></div>
-          <span class="llma-arrow" aria-hidden="true">↑</span>
-          <div class="llma-edge-label">Attention output for one token</div>
-        </div>
-      </figure>
     </div>
   </section>
 
@@ -1677,7 +1677,7 @@ spec:
   const chapter = document.getElementById('nav-chapter');
   const fullscreen = document.getElementById('fullscreen');
   const chapterStarts = new Map([
-    ['cover', 'Start'], ['vllm-pod', 'Lab 1'], ['tokens', 'Serving'], ['llm-architecture', 'Parallelism'],
+    ['cover', 'Start'], ['vllm-pod', 'Lab 1'], ['llm-architecture', 'Serving'], ['model-parallelism', 'Parallelism'],
     ['kserve-objects', 'Serving'], ['capacity', 'Scheduling'], ['dra-inventory', 'DRA'],
     ['node-device-setup', 'GPU node'], ['hierarchy-manifests', 'Workload APIs'],
     ['diagnostics', 'Diagnosis'], ['dynamo', 'Optional'], ['closing', 'Closing'],
