@@ -48,14 +48,20 @@ if ! jq -e 'all(.items[]; (.status.declaredFeatures // []) | index("DRAOptionalN
   printf 'The static DRA variant requires DRAOptionalNodeOperations. Create a new cluster from kind.yaml to use it.\n' >&2
 fi
 # Serving Pods can use any worker. Placement labs use only the labeled workers.
-worker_nodes=$(kubectl get nodes -l '!node-role.kubernetes.io/control-plane' -o jsonpath='{.items[*].metadata.name}')
+worker_node_names=$(kubectl get nodes -l '!node-role.kubernetes.io/control-plane' -o jsonpath='{.items[*].metadata.name}')
+read -r -a worker_nodes <<< "$worker_node_names"
+
+if (( ${#worker_nodes[@]} < 3 )); then
+  printf 'This cluster has %s workers. For the 1+3 layout, see README.md#recreate-an-existing-workshop-cluster.\n' \
+    "${#worker_nodes[@]}" >&2
+fi
 
 # Existing kind workers cannot acquire new Docker bind mounts. Seed their local storage once.
 model=qwen2.5-0.5b-instruct
 host_model="$repo/.workshop-models/$model"
 node_model="/opt/workshop/models/$model"
 revision=$(cat "$host_model/.workshop-revision")
-for worker in $worker_nodes; do
+for worker in "${worker_nodes[@]}"; do
   node_revision=$(docker exec "$worker" cat "$node_model/.workshop-revision" 2>/dev/null || true)
   if [[ "$node_revision" == "$revision" ]] && docker exec "$worker" test -s "$node_model/model.safetensors"; then
     continue
@@ -68,7 +74,7 @@ for worker in $worker_nodes; do
 done
 kubectl get --raw /apis/scheduling.k8s.io/v1beta1 | jq -e 'any(.resources[]; .name == "podgroups")' >/dev/null
 kubectl apply -f labs/00-namespace.yaml -f labs/60-hierarchies/00-namespace.yaml
-kubectl get nodes -o wide
+kubectl get nodes -o wide -L workshop.local/worker,workshop.local/blocked
 
 if [[ ${1:-} != --cluster-only ]]; then
   bash scripts/bootstrap-serving.sh
@@ -87,7 +93,7 @@ if [[ ${1:-} != --cluster-only ]]; then
 
   # Pull directly into the workers' containerd stores so the first Pod starts from a warm image.
   image=$(yq -r '.spec.containers[0].image' labs/05-vllm/pod.yaml)
-  for worker in $worker_nodes; do
+  for worker in "${worker_nodes[@]}"; do
     if ! docker exec "$worker" crictl inspecti "$image" >/dev/null 2>&1; then
       docker exec "$worker" crictl pull "$image"
     fi

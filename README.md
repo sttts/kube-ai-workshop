@@ -34,15 +34,32 @@ Use Docker, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/
 ```sh
 bash scripts/bootstrap-kind.sh
 export KUBECONFIG="$PWD/.workshop-kubeconfig"
-kubectl get nodes -o wide
+kubectl get nodes -L workshop.local/worker,workshop.local/blocked
 kubectl api-resources --api-group=scheduling.k8s.io
 ```
 
-Expect one control-plane node, three workers and a `PodGroup` API in `scheduling.k8s.io/v1beta1`. The bootstrap installs the pinned Gateway, KServe, LWS/DisaggregatedSet, KAI and Grove dependencies. It puts the mock DRA driver on the two placement workers and caches the vLLM CPU image on all three workers. Rerun the same bootstrap to reconcile an existing workshop cluster. Open each lab terminal with the dedicated kubeconfig.
+Expect one control-plane node, three workers and a `PodGroup` API in `scheduling.k8s.io/v1beta1`. Two workers carry `workshop.local/worker=true` for the placement labs. One of those also carries `workshop.local/blocked=true`. The third worker can run serving Pods. Keeping the placement pool at two workers gives the gang exercise one available slot while the blocker is running.
+
+The bootstrap installs the pinned Gateway, KServe, LWS/DisaggregatedSet, KAI and Grove dependencies. It puts the mock DRA driver on the two placement workers and caches the vLLM CPU image on all three workers. Open each lab terminal with the dedicated kubeconfig.
 
 All three kind workers bind-mount this same host directory read-only through `extraMounts`. The standalone, TP, PP and KServe model Pods mount the snapshot under `/mnt/models`. The separate llm-d tokenizer mounts it under `/mnt/models/base`. All serving Pods read local files. For an existing cluster without the bind mount, bootstrap copies the snapshot from the host into each worker once. Run bootstrap before reapplying any model manifests. The model weights stay on the workstation when you delete the cluster. Container images and controller packages are separate first-time downloads.
 
 Use `bash scripts/bootstrap-kind.sh --cluster-only` for a quicker setup of the standalone vLLM and native scheduling labs. The same cluster also supports the [static DRA inventory lab](labs/50-dra/README.md#static-inventory-without-a-node-plugin). A newly created workshop cluster includes the Kubernetes 1.37 `DRAOptionalNodeOperations` gate for that variant. Existing clusters keep their original feature gates. `WORKSHOP_CLUSTER_NAME` and `WORKSHOP_KUBECONFIG` select a separate named workshop cluster and kubeconfig file when needed.
+
+### Recreate an existing workshop cluster
+
+The bootstrap reuses an existing cluster with the selected name and preserves its topology. To move the default workshop cluster from one control-plane node and two workers to one control-plane node and three workers, recreate it with the current `kind.yaml`. Deleting the cluster removes its workloads and cluster-local data. The Qwen snapshot in `.workshop-models/` stays on the host.
+
+```sh
+export WORKSHOP_CLUSTER_NAME=kube-ai-workshop
+export WORKSHOP_KUBECONFIG="$PWD/.workshop-kubeconfig"
+kind delete cluster --name "$WORKSHOP_CLUSTER_NAME" --kubeconfig "$WORKSHOP_KUBECONFIG"
+bash scripts/bootstrap-kind.sh
+export KUBECONFIG="$WORKSHOP_KUBECONFIG"
+kubectl get nodes -L workshop.local/worker,workshop.local/blocked
+```
+
+For a named workshop cluster, use its name and dedicated kubeconfig in the two exports.
 
 ## Labs
 
