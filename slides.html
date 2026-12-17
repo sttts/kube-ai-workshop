@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building Distributed AI Workloads on Kubernetes</title>
+<style>
+  :root { color-scheme: dark; font-family: "Helvetica Neue", Arial, sans-serif; background: #070e15; color: #eef5f8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; display: grid; align-content: center; justify-items: center; gap: 12px; }
+  main { width: min(96vw, calc((100dvh - 78px) * 16 / 9), 1440px); container-type: inline-size; }
+  section { aspect-ratio: 16 / 9; background: #101c27; padding: 4.7cqw 5.2cqw; border-top: .48cqw solid #69e1ca; }
+  section[hidden] { display: none; }
+  h1, h2, h3, p, pre, figure { margin: 0; }
+  h1 { font-size: 7.5cqw; line-height: .98; letter-spacing: -.05em; max-width: 13em; }
+  h2 { font-size: 4.3cqw; letter-spacing: -.035em; line-height: 1.08; margin-bottom: 2.4cqw; }
+  h3 { font-size: 2.18cqw; line-height: 1.18; }
+  p, li, th, td, figcaption { font-size: 1.8cqw; line-height: 1.37; }
+  code, pre, .mono { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; }
+  code { color: #99eedc; }
+  pre { font-size: 1.48cqw; line-height: 1.39; padding: 1.45cqw; border-left: .3cqw solid #69e1ca; background: #070e15; overflow-wrap: anywhere; white-space: pre-wrap; }
+  pre code { color: inherit; }
+  .muted, figcaption { color: #b7c8d3; }
+  .small { font-size: 1.38cqw; }
+  .cover { display: grid; align-content: center; gap: 2cqw; background: radial-gradient(ellipse at 99% 100%, #194b49, #101c27 61%); }
+  .cover p { font-size: 2.1cqw; }
+  .accent { color: #69e1ca; }
+  .gold { color: #ffcd7d; }
+  .blue { color: #a9cbff; }
+  .split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 3cqw; align-items: start; }
+  .stack { display: grid; gap: 1.35cqw; }
+  .flow { display: flex; align-items: center; gap: .75cqw; }
+  .flow > .box { flex: 1; }
+  .arrow { color: #69e1ca; font-size: 2.5cqw; line-height: 1; flex: none; }
+  .box { border: .13cqw solid #688292; padding: 1.16cqw; min-width: 0; font-size: 1.83cqw; }
+  .box strong { display: block; }
+  .good { border-color: #69e1ca; background: #183a39; }
+  .wait { border-color: #ffcd7d; background: #3c3028; }
+  .faint { border-color: #4a6374; color: #b7c8d3; }
+  .box span { display: block; margin-top: .45cqw; color: #d3e0e5; font-size: 1.34cqw; }
+  .track { display: grid; grid-template-columns: .48fr 1fr .14fr .8fr .8fr; gap: .45cqw; }
+  .track > span { padding: .8cqw .6cqw; font-size: 1.36cqw; }
+  .bracket { border: solid #a9cbff; border-width: 0 .11cqw .11cqw; text-align: center; color: #a9cbff; font-size: 1.43cqw; padding: .7cqw; }
+  .cache { display: grid; grid-template-columns: 12cqw 1fr 1fr; gap: .6cqw; align-items: center; }
+  .cache strong { font-size: 1.6cqw; }
+  .note { border-left: .3cqw solid #ffcd7d; padding-left: 1.2cqw; }
+  .lanes { display: grid; gap: .9cqw; }
+  .lane { display: grid; grid-template-columns: 22cqw 1fr; gap: 2cqw; align-items: center; }
+  .lane > p { font-weight: 650; }
+  .slots { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .8cqw; align-items: center; }
+  .slots > p { font-size: 1.5cqw; }
+  .slots .box { padding: .75cqw; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2cqw; }
+  .grid3 > div { border-top: .18cqw solid #69e1ca; padding-top: 1cqw; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: .75cqw 1.1cqw .75cqw 0; border-bottom: .1cqw solid #3b5263; }
+  th { color: #a9cbff; font-weight: 600; }
+  a { color: #99eedc; text-underline-offset: .2em; }
+  nav { display: flex; align-items: center; justify-content: center; gap: 14px; color: #b7c8d3; font-size: 15px; }
+  nav button { color: #eef5f8; background: #152431; border: 1px solid #536e81; padding: 5px 10px; font: inherit; cursor: pointer; }
+  nav button:disabled { opacity: .4; cursor: default; }
+  @page { size: 13.33333in 7.5in; margin: 0; }
+  @media print {
+    body { display: block; background: #101c27; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    main { width: 100%; }
+    nav { display: none; }
+    section, section[hidden] { display: block; break-after: page; break-inside: avoid; }
+    section.cover { display: grid; }
+    section:last-child { break-after: auto; }
+  }
+</style>
+<main>
+  <section class="cover" id="cover">
+    <h1>Building Distributed AI Workloads on Kubernetes</h1>
+    <p class="accent">Terminal workshop with KServe, llm-d and gang scheduling</p>
+  </section>
+
+  <section id="agenda">
+    <h2>Workshop agenda</h2>
+    <table>
+      <thead><tr><th>Time</th><th>At the terminal</th><th>Checkpoint</th></tr></thead>
+      <tbody>
+        <tr><td>00–10</td><td>Check the kind cluster</td><td>Two workers and the PodGroup API</td></tr>
+        <tr><td>10–28</td><td>Serve one CPU model with KServe</td><td>A real answer from Qwen</td></tr>
+        <tr><td>28–48</td><td>Route across replicas with llm-d</td><td>An identifiable backend</td></tr>
+        <tr><td>48–69</td><td>Compare independent pods and a gang</td><td>One, zero, then two placements</td></tr>
+        <tr><td>69–82</td><td>Repeat the gang with KAI</td><td>Queue and minimum member count</td></tr>
+        <tr><td>82–90</td><td>Trace two failure modes</td><td>The resource that explains each one</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="control-planes">
+    <h2>What each controller decides</h2>
+    <div class="lanes">
+      <div class="lane"><p>Reconciliation</p><div class="flow"><div class="box">LLMInferenceService</div><div class="arrow">→</div><div class="box good">KServe</div><div class="arrow">→</div><div class="box">Deployment and Service</div></div></div>
+      <div class="lane"><p>Request routing</p><div class="flow"><div class="box">Incoming chat request</div><div class="arrow">→</div><div class="box good">llm-d Endpoint Picker</div><div class="arrow">→</div><div class="box">Backend selection</div></div></div>
+      <div class="lane"><p>Pod placement</p><div class="flow"><div class="box">Pending pods</div><div class="arrow">→</div><div class="box good">Kubernetes or KAI</div><div class="arrow">→</div><div class="box">Worker nodes</div></div></div>
+    </div>
+  </section>
+
+  <section id="tokens">
+    <h2>From prompt to streamed tokens</h2>
+    <div class="stack">
+      <div class="track" aria-label="Request timeline"><span class="box faint">Queue</span><span class="box good">Prefill</span><span class="box wait">1</span><span class="box faint">Decode</span><span class="box faint">Decode</span></div>
+      <div class="track"><div class="bracket" style="grid-column: 1 / 4">Time to first token</div><div class="bracket" style="grid-column: 4 / 6">Time between outputs</div></div>
+      <div class="split">
+        <p>Prefill processes the prompt and populates the attention KV cache.</p>
+        <p>Decode extends the sequence and its cached state as generation proceeds.</p>
+      </div>
+      <p class="small"><a href="https://docs.vllm.ai/en/latest/design/metrics/">vLLM latency metrics</a></p>
+    </div>
+  </section>
+
+  <section id="cache">
+    <h2>Prefix locality can change the best endpoint</h2>
+    <div class="stack">
+      <div class="cache"><strong>Request A</strong><div class="box good">Shared system prompt</div><div class="box">Question A</div></div>
+      <div class="cache"><strong>Request B</strong><div class="box good">Shared system prompt</div><div class="box">Question B</div></div>
+      <div class="flow"><div class="box good"><strong>Replica A</strong><span>Matching KV blocks and a growing queue</span></div><div class="box"><strong>Replica B</strong><span>Idle capacity and a cold prefix</span></div></div>
+      <p>A cache hit saves work on the shared prefix. Queue depth can still change which replica is the better choice.</p>
+      <p class="small"><a href="https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/">vLLM automatic prefix caching</a></p>
+    </div>
+  </section>
+
+  <section id="serve">
+    <h2>Serve a real model on CPU</h2>
+    <div class="split">
+      <pre><code>kind: LLMInferenceService
+metadata:
+  name: qwen
+  namespace: workshop
+spec:
+  baseRefs:
+    - name: workshop-cpu
+  model:
+    uri: hf://Qwen/Qwen2.5-0.5B-Instruct
+    name: Qwen/Qwen2.5-0.5B-Instruct
+  replicas: 1</code></pre>
+      <div class="stack">
+        <div class="box">KServe resolves the CPU preset</div>
+        <div class="box">Storage initializer downloads model weights</div>
+        <div class="box good">vLLM loads the model and reports ready</div>
+        <p class="small">Apply <code>labs/10-serve/arm64</code> or <code>labs/10-serve/amd64</code> with <code>kubectl apply -k</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="routing">
+    <h2>Trace the route and the picker callback</h2>
+    <div class="stack">
+      <div class="flow"><div class="box">Chat client</div><div class="arrow">→</div><div class="box good">Envoy gateway<span>HTTPRoute matches the request</span></div><div class="arrow">→</div><div class="box">Selected vLLM pod</div></div>
+      <div class="flow"><div class="box good">Envoy gateway</div><div class="arrow blue">⇄</div><div class="box"><strong>llm-d Endpoint Picker</strong><span>Evaluates the InferencePool</span></div><div class="arrow blue">←</div><div class="box faint">Ready endpoints and signals</div></div>
+      <div class="split">
+        <pre><code>spec:
+  replicas: 2
+  router:
+    route: {}
+    scheduler: {}</code></pre>
+        <div class="stack"><p>The workshop overlay also supplies a CPU tokenizer image.</p><pre><code>kubectl -n workshop get \
+  httproute,inferencepool,pods -o wide</code></pre></div>
+      </div>
+      <p class="small"><a href="https://gateway-api-inference-extension.sigs.k8s.io/api-types/inferencepool/">Gateway API Inference Extension</a></p>
+    </div>
+  </section>
+
+  <section id="workload-shapes">
+    <h2>Replicas, shards and serving roles</h2>
+    <div class="grid3">
+      <div class="stack"><h3>Independent replicas</h3><div class="box good">Model copy A</div><div class="box good">Model copy B</div><p>Each copy can serve the entire request.</p></div>
+      <div class="stack"><h3>Tensor-parallel ranks</h3><div class="box">Rank 0</div><div class="box">Rank 1</div><p>Ranks hold shards and exchange data during one invocation.</p></div>
+      <div class="stack"><h3>Separate role pools</h3><div class="box">Prefill pool</div><div class="box wait">↓ KV transfer</div><div class="box">Decode pool</div><p>Each role can have its own capacity and readiness.</p></div>
+    </div>
+  </section>
+
+  <section id="capacity">
+    <h2>What happens with one free slot?</h2>
+    <div class="stack">
+      <div class="slots"><p></p><h3>Worker A</h3><h3>Worker B</h3></div>
+      <div class="slots"><p>Before submission</p><div class="box good">18080 free</div><div class="box wait">Blocker</div></div>
+      <div class="slots"><p>Two independent pods</p><div class="box good">One member</div><div class="box wait">Blocker</div></div>
+      <div class="slots"><p>Two gang members</p><div class="box faint">18080 free</div><div class="box wait">Blocker</div></div>
+      <div class="slots"><p>After slot release</p><div class="box good">First member</div><div class="box good">Second member</div></div>
+      <p class="small">Compare the <code>NODE</code> column with the <code>Ready</code> condition.</p>
+    </div>
+  </section>
+
+  <section id="native">
+    <h2>The native scheduler places a minimum group</h2>
+    <div class="split">
+      <pre><code>apiVersion: scheduling.k8s.io/v1beta1
+kind: PodGroup
+metadata:
+  name: worker-gang
+  namespace: workshop
+spec:
+  schedulingPolicy:
+    gang:
+      minCount: 2</code></pre>
+      <div class="stack">
+        <pre><code># In each member pod
+spec:
+  schedulingGroup:
+    podGroupName: worker-gang</code></pre>
+        <p>Watch both pods wait. Delete the blocker and verify both receive node assignments.</p>
+        <p class="small"><a href="labs/30-gang/README.md">Native gang scheduling lab</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="kai">
+    <h2>KAI adds queue policy to placement</h2>
+    <div class="split">
+      <pre><code>kind: Job
+metadata:
+  annotations:
+    kai.scheduler/batch-min-member: "2"
+spec:
+  parallelism: 2
+  template:
+    metadata:
+      labels:
+        kai.scheduler/queue: default-queue
+    spec:
+      schedulerName: kai-scheduler</code></pre>
+      <div class="stack">
+        <div class="box">Job pod template</div>
+        <div class="box good">KAI PodGroup<span>default-queue · minMember 2</span></div>
+        <p>Inspect the group event for the one-slot shortage before releasing the blocker.</p>
+        <p class="small"><a href="labs/40-kai/README.md">KAI Scheduler lab</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="diagnostics">
+    <h2>Find the layer that is waiting</h2>
+    <table>
+      <thead><tr><th>Observation</th><th>Inspect</th><th>Question</th></tr></thead>
+      <tbody>
+        <tr><td>Missing node assignment</td><td><code>PodScheduled</code> and group events</td><td>Can the required members fit?</td></tr>
+        <tr><td>Node assigned, pod unready</td><td>Initializer logs and readiness probe</td><td>Did the runtime load the weights?</td></tr>
+        <tr><td>Direct request succeeds</td><td><code>HTTPRoute</code> and gateway conditions</td><td>Did the route attach and resolve?</td></tr>
+        <tr><td>Route works, endpoint choice surprises</td><td>InferencePool and picker signals</td><td>Which backends were eligible?</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="dynamo">
+    <h2>From a Dynamo graph to scheduled pods</h2>
+    <div class="stack">
+      <div class="flow"><div class="box">DynamoGraphDeployment<span>Frontend, Prefill, Decode</span></div><div class="arrow">→</div><div class="box good">Dynamo operator</div><div class="arrow">→</div><div class="box">Grove PodCliqueSet<span>When Grove is configured</span></div></div>
+      <div class="flow"><div class="box">Grove role groups</div><div class="arrow">→</div><div class="box good">Compatible scheduling backend</div><div class="arrow">→</div><div class="box">Placement</div></div>
+      <p class="note">A bound group can still wait for ranks to rendezvous, communicate and become ready.</p>
+      <p class="small"><a href="https://docs.nvidia.com/dynamo/dev/knowledge-base/modular-components/orchestration">Dynamo orchestration</a></p>
+    </div>
+  </section>
+
+  <section id="scaling">
+    <h2>What would KEDA scale?</h2>
+    <div class="stack">
+      <div class="flow"><div class="box">Watched metric</div><div class="arrow">→</div><div class="box good">KEDA ScaledObject<span>Explicit scaleTargetRef</span></div><div class="arrow">→</div><div class="box">Role capacity<span>Ready endpoints become eligible</span></div></div>
+      <div class="split">
+        <p>Compare a prompt-heavy workload with a generation-heavy workload. Measure which phase contributes to the delay.</p>
+        <p>Observe readiness, route membership and drain when a role scales. Check the effect of KV transfer.</p>
+      </div>
+      <p class="small">Optional GPU follow-up with a verified prefill/decode topology.</p>
+    </div>
+  </section>
+</main>
+<nav aria-label="Slide navigation">
+  <button type="button" id="prev" aria-label="Previous slide">←</button>
+  <output id="page" aria-live="polite"></output>
+  <button type="button" id="next" aria-label="Next slide">→</button>
+</nav>
+<script>
+  const slides = [...document.querySelectorAll('main section')];
+  const previous = document.getElementById('prev');
+  const next = document.getElementById('next');
+  const page = document.getElementById('page');
+  let index = 0;
+
+  function show(target, updateHash = true) {
+    index = Math.max(0, Math.min(target, slides.length - 1));
+    for (const [position, slide] of slides.entries()) slide.hidden = position !== index;
+    page.value = `${index + 1} / ${slides.length}`;
+    previous.disabled = index === 0;
+    next.disabled = index === slides.length - 1;
+    if (updateHash) history.replaceState(null, '', `#${slides[index].id}`);
+  }
+
+  function showHash() {
+    const target = slides.findIndex(slide => `#${slide.id}` === location.hash);
+    show(target < 0 ? 0 : target, false);
+  }
+
+  previous.addEventListener('click', () => show(index - 1));
+  next.addEventListener('click', () => show(index + 1));
+  window.addEventListener('hashchange', showHash);
+  window.addEventListener('keydown', event => {
+    const targets = {ArrowLeft: index - 1, PageUp: index - 1, ArrowRight: index + 1, PageDown: index + 1, Home: 0, End: slides.length - 1};
+    if (!Object.hasOwn(targets, event.key)) return;
+    event.preventDefault();
+    show(targets[event.key]);
+  });
+  showHash();
+</script>
+</html>

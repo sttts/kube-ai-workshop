@@ -2,6 +2,8 @@
 
 A 90-minute, terminal-first workshop for Kubernetes users. Deploy a small Qwen model on CPU, add inference-aware request routing, and observe how gang scheduling changes pod placement. The local cluster uses kind and has two workers.
 
+Open [`slides.html`](slides.html) in a browser from your local checkout. Use the arrow keys to advance and the browser print dialog to export the complete deck as a PDF.
+
 ## Table of contents
 
 1. [Agenda and learning outcomes](WORKSHOP.md#agenda)

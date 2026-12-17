@@ -33,18 +33,19 @@ Use the same placement constraint in the independent and grouped runs. The local
 | Slide | Title | Visual and technical content |
 | --- | --- | --- |
 | 1 | Building Distributed AI Workloads on Kubernetes | One model service on a two-worker cluster and the three live outcomes. |
-| 2 | From YAML to a Running Model | `LLMInferenceService` on the left, its generated Deployment, Service and pod on the right. Trace an actual reconciled child at the terminal. |
-| 3 | From Prompt to Stream | Prefill, first token, repeated decode; place TTFT and inter-token latency on the timeline. |
-| 4 | Model Weights and KV Cache | Draw model weights and dynamic cache blocks separately. Show the effect of context and concurrency on the latter, and where a warm prefix can save work. |
-| 5 | Run Qwen on CPU | Highlight the model reference, runtime preset and replica count. Show the corresponding checkpoint output. |
-| 6 | One Model, Two Endpoints | Add a second replica. The generation API stays the same while the router gains a choice of endpoint. |
-| 7 | How llm-d Picks a Backend | Draw the picker callback and the forward request as separate arrows. Map the route, pool and picker configuration to those arrows. |
-| 8 | Replicas, Shards, and Prefill/Decode | Side-by-side shapes for identical replicas, tensor-parallel ranks, and separate prefill/decode pools. Draw rendezvous or KV transfer where applicable. |
-| 9 | One Free Slot | Two workers, one occupied slot and two independent candidates. Ask for the predicted result before applying the YAML. |
-| 10 | Schedule Both Together | Highlight `minCount` and `spec.schedulingGroup`. Animate the transition from zero bound to two bound when a slot is released. |
-| 11 | Groups and Queues with KAI | Highlight scheduler selection, queue membership and the job's minimum member count. Inspect the generated group. |
-| 12 | Find the Layer That Is Waiting | A diagnosis path through node assignment, pod readiness, route status and endpoint selection. |
-| 13 | From a Deployment Graph to Pods | Optional Dynamo/Grove slide with Frontend, Prefill, Decode, and the orchestrator and scheduler boundaries. |
+| 2 | Workshop agenda | Terminal task and observable checkpoint for each block. |
+| 3 | What each controller decides | Reconciliation, request routing and pod placement in three lanes. |
+| 4 | From prompt to streamed tokens | Prefill, first token and repeated decode with TTFT and inter-token latency on the timeline. |
+| 5 | Prefix locality can change the best endpoint | Two prompts share a cached prefix. Queue depth gives the picker another reason to favor an endpoint. |
+| 6 | Serve a real model on CPU | Model reference, runtime preset and replica count next to the startup sequence. |
+| 7 | Trace the route and the picker callback | Separate arrows for backend selection and the forwarded request. |
+| 8 | Replicas, shards and serving roles | Identical replicas, tensor-parallel ranks and separate prefill/decode pools. |
+| 9 | What happens with one free slot? | The same two workers before submission, with independent candidates, with the gang, and after slot release. |
+| 10 | The native scheduler places a minimum group | `minCount` and `spec.schedulingGroup` next to the transition from zero to two bound. |
+| 11 | KAI adds queue policy to placement | Scheduler selection, queue membership and the Job's minimum member count. |
+| 12 | Find the layer that is waiting | A diagnosis path through node assignment, pod readiness, route status and endpoint selection. |
+| 13 | From a Dynamo graph to scheduled pods | Optional Dynamo/Grove walkthrough with the orchestrator and scheduler boundaries. |
+| 14 | What would KEDA scale? | Optional role-specific scaling exercise with a metric, scale target, readiness and drain. |
 
 Slides show the fields that change next to the resource or status those fields affect. Put the full manifest and exact commands in the repository so participants can copy them without transcribing slides.
 
