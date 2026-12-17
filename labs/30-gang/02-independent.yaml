@@ -1,0 +1,43 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: independent-a
+  namespace: workshop
+  labels:
+    app.kubernetes.io/name: independent
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    workshop.local/worker: "true"
+  containers:
+    - name: member
+      image: registry.k8s.io/pause:3.10.1
+      ports:
+        - containerPort: 8080
+          hostPort: 18080
+      resources:
+        requests:
+          cpu: 20m
+          memory: 16Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: independent-b
+  namespace: workshop
+  labels:
+    app.kubernetes.io/name: independent
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    workshop.local/worker: "true"
+  containers:
+    - name: member
+      image: registry.k8s.io/pause:3.10.1
+      ports:
+        - containerPort: 8080
+          hostPort: 18080
+      resources:
+        requests:
+          cpu: 20m
+          memory: 16Mi

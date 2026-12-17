@@ -1,0 +1,30 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kai-gang
+  namespace: workshop
+  annotations:
+    kai.scheduler/batch-min-member: "2"
+spec:
+  parallelism: 2
+  completions: 2
+  template:
+    metadata:
+      labels:
+        kai.scheduler/queue: default-queue
+    spec:
+      schedulerName: kai-scheduler
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      nodeSelector:
+        workshop.local/worker: "true"
+      containers:
+        - name: member
+          image: registry.k8s.io/pause:3.10.1
+          ports:
+            - containerPort: 8080
+              hostPort: 18080
+          resources:
+            requests:
+              cpu: 20m
+              memory: 16Mi

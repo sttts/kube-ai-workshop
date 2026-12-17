@@ -23,4 +23,9 @@ kubectl api-resources --api-group=scheduling.k8s.io
 
 Expect three Ready nodes and `podgroups` in `scheduling.k8s.io/v1beta1`. Open another terminal with the same `KUBECONFIG` for port forwarding or watches.
 
+## Scheduling labs
+
+- [Kubernetes gang scheduling](labs/30-gang/README.md) shows the placement difference with one slot available and two candidate pods.
+- [KAI Scheduler](labs/40-kai/README.md) repeats the exercise with a queue and a minimum gang size.
+
 To remove the workshop cluster after the labs, run `kind delete cluster --name kube-ai-workshop` with the workshop kubeconfig still selected.
