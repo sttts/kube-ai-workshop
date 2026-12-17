@@ -731,7 +731,7 @@
           </tr>
           <tr>
             <td data-slide-number></td>
-            <td><a href="#vllm-pod">Standalone vLLM on CPU</a><span class="agenda-checkpoint">Generate a chat completion with Qwen.</span></td>
+            <td><a href="#vllm-lab-section">Standalone vLLM on CPU</a><span class="agenda-checkpoint">Generate a chat completion with Qwen.</span></td>
             <td><a class="lab-link agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/05-vllm/README.md#start-the-pod" target="_blank" rel="noopener" aria-label="Open the standalone vLLM lab" title="Open the standalone vLLM lab"></a></td>
           </tr>
           <tr>
@@ -801,11 +801,25 @@
           </tr>
           <tr>
             <td data-slide-number></td>
-            <td><a href="#scaling">KEDA role scaling</a><span class="agenda-checkpoint">Follow the queue metric through HPA to RoleScaler.</span></td>
+            <td><a href="#keda-section">KEDA role scaling</a><span class="agenda-checkpoint">Follow the queue metric through HPA to RoleScaler.</span></td>
             <td><a class="lab-link agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/WORKSHOP.md#keda-walkthrough" target="_blank" rel="noopener" aria-label="Open the KEDA walkthrough" title="Open the KEDA walkthrough"></a></td>
           </tr>
         </tbody>
       </table>
+    </div>
+  </section>
+
+  <section id="foundations-section" hidden>
+    <div class="section-divider-layout">
+      <div>
+        <h2>Foundations</h2>
+        <p>Start inside the model, then locate the components around it.</p>
+      </div>
+      <figure class="section-diagram" aria-label="Preview the model, serving engine and Kubernetes control plane.">
+        <div class="section-step"><strong>Model</strong><span>Turns tokens into next-token scores</span></div>
+        <div class="section-step"><strong>Serving engine</strong><span>Runs inference inside a Pod</span></div>
+        <div class="section-step"><strong>Kubernetes</strong><span>Reconciles and places workloads</span></div>
+      </figure>
     </div>
   </section>
 
@@ -867,6 +881,20 @@
           <span class="llma-arrow" aria-hidden="true">↑</span>
           <div class="llma-edge-label">Attention output for one token</div>
         </div>
+      </figure>
+    </div>
+  </section>
+
+  <section id="vllm-lab-section" hidden>
+    <div class="section-divider-layout">
+      <div>
+        <h2>Lab 1 · Run vLLM on CPU</h2>
+        <p>Get a real Qwen completion from one Pod on kind.</p>
+      </div>
+      <figure class="section-diagram" aria-label="Preview the standalone Qwen CPU lab.">
+        <div class="section-step"><strong>Apply</strong><span>Start the vLLM Pod</span></div>
+        <div class="section-step"><strong>Port-forward</strong><span>Reach its HTTP endpoint</span></div>
+        <div class="section-step"><strong>Send a request</strong><span>Read the generated response</span></div>
       </figure>
     </div>
   </section>
@@ -1153,6 +1181,21 @@ kubectl -n workshop wait \
       </div>
       <output class="demo-status screen-only" aria-live="polite"></output>
       <p class="small"><a href="#continuous-batching">Continuous batching</a> · <a href="https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin">DistServe</a> · <a href="#disaggregatedset-objects">DisaggregatedSet object graph</a></p>
+    </div>
+  </section>
+
+  <section id="parallelism-section" hidden>
+    <div class="section-divider-layout">
+      <div>
+        <h2>Model parallelism</h2>
+        <p>See where model weights, layers and experts live across Pods and ranks.</p>
+      </div>
+      <figure class="section-diagram" aria-label="Preview model placement and the TP=2 and PP=2 CPU exercises.">
+        <div class="section-step"><strong>DP</strong><span>Replicate the model</span></div>
+        <div class="section-step"><strong>TP</strong><span>Split tensors within layers</span></div>
+        <div class="section-step"><strong>PP</strong><span>Split the layer stack</span></div>
+        <div class="section-step"><strong>EP</strong><span>Distribute experts</span></div>
+      </figure>
     </div>
   </section>
 
@@ -2135,6 +2178,20 @@ kubectl -n workshop describe pod dra-no-match</code></pre>
     </div>
   </section>
 
+  <section id="gpu-node-section" hidden>
+    <div class="section-divider-layout">
+      <div>
+        <h2>Inside a GPU node</h2>
+        <p>Follow an allocated GPU into a container, then follow a CUDA kernel launch.</p>
+      </div>
+      <figure class="section-diagram" aria-label="Preview device preparation, CDI injection and the CUDA driver stack.">
+        <div class="section-step"><strong>kubelet + DRA driver</strong><span>Prepare the allocated device</span></div>
+        <div class="section-step"><strong>CRI + CDI</strong><span>Expose it inside the container</span></div>
+        <div class="section-step"><strong>CUDA + NVIDIA driver</strong><span>Submit work to the GPU</span></div>
+      </figure>
+    </div>
+  </section>
+
   <section id="node-device-setup" hidden>
     <p class="chapter">GPU node internals</p>
     <h2>One allocated GPU reaches a container</h2>
@@ -2275,6 +2332,20 @@ spec:
     <h2>From a Dynamo graph to scheduled pods</h2>
     <p class="graph-question">Grove if enabled and allowed. Otherwise an explicit DisaggregatedSet opt-in must pass validation. Component is the default. <a href="https://github.com/ai-dynamo/dynamo/blob/v1.7.1/deploy/operator/internal/controller/dgd_workload_provider.go">Versioned provider selection</a></p>
     <figure><div class="object-graph" data-object-graph="dynamo" aria-label="Three possible DynamoGraphDeployment providers. With DisaggregatedSet, the frontend follows the Component path."></div></figure>
+  </section>
+
+  <section id="keda-section" hidden>
+    <div class="section-divider-layout">
+      <div>
+        <h2>Autoscaling with KEDA</h2>
+        <p>Follow a prefill queue metric to a change in ready replica groups.</p>
+      </div>
+      <figure class="section-diagram" aria-label="Preview metric-driven scaling of a single serving role.">
+        <div class="section-step"><strong>Prometheus</strong><span>Measures the queue</span></div>
+        <div class="section-step"><strong>KEDA + HPA</strong><span>Set the desired role size</span></div>
+        <div class="section-step"><strong>RoleScaler + LWS</strong><span>Bring up replica groups</span></div>
+      </figure>
+    </div>
   </section>
 
   <section id="scaling" hidden>
@@ -2425,11 +2496,11 @@ kubectl -n hierarchy-lab get lws,pods -l disaggregatedset.x-k8s.io/role=prefill<
   const chapter = document.getElementById('nav-chapter');
   const fullscreen = document.getElementById('fullscreen');
   const chapterStarts = new Map([
-    ['cover', 'Start'], ['closing', 'Start'], ['llm-architecture', 'Foundations'], ['vllm-pod', 'Lab 1'], ['inference-section', 'Inference'],
-    ['model-parallelism', 'Parallelism'], ['cache', 'Inference'], ['vllm-command', 'Parallelism'], ['serving-section', 'KServe'], ['routing-section', 'Routing'],
+    ['cover', 'Start'], ['closing', 'Start'], ['foundations-section', 'Foundations'], ['vllm-lab-section', 'Lab 1'], ['inference-section', 'Inference'],
+    ['parallelism-section', 'Parallelism'], ['cache', 'Inference'], ['vllm-command', 'Parallelism'], ['serving-section', 'KServe'], ['routing-section', 'Routing'],
     ['gang-scheduling', 'Scheduling'], ['dra-section', 'DRA'],
-    ['node-device-setup', 'GPU node'], ['workload-section', 'Workload APIs'],
-    ['dynamo', 'Orchestration'], ['scaling', 'KEDA'],
+    ['gpu-node-section', 'GPU node'], ['workload-section', 'Workload APIs'],
+    ['dynamo', 'Orchestration'], ['keda-section', 'KEDA'],
   ]);
   let chapterName = '';
   const chapters = slides.map((slide, position) => {
