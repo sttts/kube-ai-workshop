@@ -40,6 +40,10 @@
   .blue { color: #a9cbff; }
   .split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 3cqw; align-items: start; }
   .stack { display: grid; gap: 1.35cqw; }
+  .lab-split { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.65cqw; }
+  .lab-split pre { font-size: 1.36cqw; padding: 1.03cqw; }
+  .lab-split h3 { margin-bottom: .48cqw; }
+  #agenda :is(th, td) { padding-block: .62cqw; }
   .launch-slide { display: grid; gap: .8cqw; }
   .launch-slide h3 { font-size: 1.62cqw; }
   .launch-slide pre { padding: .8cqw .92cqw; font-size: 1.28cqw; line-height: 1.27; }
@@ -326,16 +330,17 @@
 
   <section id="agenda">
     <h2>Workshop agenda</h2>
-    <p class="small"><strong>Before the clock</strong> · Bootstrap KServe, warm Qwen and verify KAI and the mock DRA driver. <a href="README.md#before-the-workshop">Ready check</a></p>
+    <p class="small"><strong>Before the clock</strong> · Cache the vLLM image, bootstrap KServe and verify KAI and DRA. <a href="README.md#before-the-workshop">Ready check</a></p>
     <table>
       <thead><tr><th>Time</th><th>At the terminal</th><th>Checkpoint</th></tr></thead>
       <tbody>
-        <tr><td>00–10</td><td>Check the kind cluster</td><td>Control plane, two workers and the PodGroup API</td></tr>
-        <tr><td>10–26</td><td>Serve one CPU model with KServe</td><td>A real answer from Qwen</td></tr>
-        <tr><td>26–44</td><td>Route across replicas with llm-d</td><td>An identifiable backend</td></tr>
-        <tr><td>44–63</td><td>Compare independent pods and a gang</td><td>One, zero, then two placements</td></tr>
-        <tr><td>63–74</td><td>Repeat the gang with KAI</td><td>Queue and minimum member count</td></tr>
-        <tr><td>74–91</td><td>Allocate a mock device with DRA</td><td>One matching claim and one pending pod</td></tr>
+        <tr><td>00–06</td><td>Check the kind cluster</td><td>Control plane, two workers and the PodGroup API</td></tr>
+        <tr><td>06–20</td><td><a href="#vllm-pod">Start a vLLM Pod and send a request</a></td><td>A real answer from Qwen</td></tr>
+        <tr><td>20–33</td><td>Deploy the same model with KServe</td><td>Trace the generated vLLM launch command</td></tr>
+        <tr><td>33–48</td><td>Route across replicas with llm-d</td><td>An identifiable backend</td></tr>
+        <tr><td>48–64</td><td>Compare independent pods and a gang</td><td>One, zero, then two placements</td></tr>
+        <tr><td>64–75</td><td>Repeat the gang with KAI</td><td>Queue and minimum member count</td></tr>
+        <tr><td>75–91</td><td>Allocate a mock device with DRA</td><td>One matching claim and one pending pod</td></tr>
         <tr><td>91–102</td><td>Trace one workload hierarchy</td><td>Follow a LeaderWorkerSet down to its pods</td></tr>
         <tr><td>102–105</td><td>Diagnose a stalled workload</td><td>Choose the first kubectl check</td></tr>
       </tbody>
@@ -350,6 +355,82 @@
       <div class="lane"><p>Request routing</p><div class="flow"><div class="box">Incoming chat request</div><div class="arrow">→</div><div class="box good">llm-d Endpoint Picker</div><div class="arrow">→</div><div class="box">Backend selection</div></div></div>
       <div class="lane"><p>Pod placement</p><div class="flow"><div class="box">Pending pods</div><div class="arrow">→</div><div class="box good">kube-scheduler or KAI</div><div class="arrow">→</div><div class="box">Pod bound to a node</div></div></div>
       <div class="lane"><p>Request execution</p><div class="flow"><div class="box">Request at chosen pod</div><div class="arrow">→</div><div class="box good">vLLM</div><div class="arrow">→</div><div class="box">Queues request and checks local KV</div></div></div>
+    </div>
+  </section>
+
+  <section id="vllm-pod">
+    <p class="chapter">Lab 1 · Terminal 1</p>
+    <h2>Start vLLM in a Pod</h2>
+    <div class="split lab-split">
+      <div>
+        <h3><a href="labs/05-vllm/pod.yaml">pod.yaml</a> excerpt</h3>
+        <pre><code>apiVersion: v1
+kind: Pod
+metadata:
+  name: qwen-direct
+  namespace: workshop
+spec:
+  containers:
+    - name: vllm
+      image: docker.io/vllm/vllm-openai-cpu:v0.31.0
+      command: [vllm, serve]
+      args:
+        - <span class="accent">Qwen/Qwen2.5-0.5B-Instruct</span>
+        # CPU and server flags continue in pod.yaml</code></pre>
+      </div>
+      <div class="stack">
+        <div>
+          <h3>Apply and wait</h3>
+          <pre><code>kubectl apply -f labs/00-namespace.yaml \
+  -f labs/05-vllm/pod.yaml
+kubectl -n workshop wait pod/qwen-direct \
+  --for=condition=Ready --timeout=10m</code></pre>
+        </div>
+        <div>
+          <h3>Open the tunnel</h3>
+          <pre><code>kubectl -n workshop port-forward \
+  pod/qwen-direct 18000:8000</code></pre>
+        </div>
+        <p class="small">The 0.5B model downloads on first start. Watch <code>kubectl -n workshop logs -f qwen-direct</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="vllm-completion">
+    <p class="chapter">Lab 1 · Terminal 2</p>
+    <h2>Generate a chat completion</h2>
+    <div class="stack">
+      <div class="flow" aria-label="curl sends JSON through the local port-forward to vLLM in the Pod">
+        <div class="box"><strong>curl</strong><span>HTTP POST with JSON</span></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="box"><strong>127.0.0.1:18000</strong><span>kubectl port-forward</span></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="box good"><strong>Pod qwen-direct:8000</strong><span>vLLM chat endpoint</span></div>
+      </div>
+      <div class="split lab-split">
+        <div>
+          <h3>Send the request</h3>
+          <pre><code>curl -fsS \
+  http://127.0.0.1:18000<span class="accent">/v1/chat/completions</span> \
+  -H 'Content-Type: application/json' \
+  --data-binary @labs/chat.json \
+  | jq -r '<span class="gold">.choices[0].message.content</span>'</code></pre>
+        </div>
+        <div>
+          <h3><a href="labs/chat.json">labs/chat.json</a></h3>
+          <pre><code>{
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "messages": [
+    {"role": "system", "content":
+      "Answer in one short sentence."},
+    {"role": "user", "content":
+      "What does a Kubernetes scheduler do?"}
+  ],
+  "max_tokens": 32, "temperature": 0
+}</code></pre>
+        </div>
+      </div>
+      <p class="small">Expect a short answer about Pod placement. <a href="labs/05-vllm/README.md#release-the-pod">Release the Pod before the KServe lab</a>.</p>
     </div>
   </section>
 
@@ -551,7 +632,7 @@ spec:
   <section id="routing">
     <h2>Trace the route and the picker callback</h2>
     <div class="stack">
-      <div class="flow"><div class="box">Chat client</div><div class="flow-label">⇄<br>HTTP / SSE</div><div class="box good">Envoy gateway<span>HTTPRoute matches the request</span></div><div class="flow-label">⇄<br>HTTP / SSE</div><div class="box">Selected vLLM pod<span>Checks its local KV cache</span></div></div>
+      <div class="flow"><div class="box">curl<span>127.0.0.1:18080</span></div><div class="flow-label">→<br>POST</div><div class="box good">Envoy gateway<span>HTTPRoute matches the request</span></div><div class="flow-label">⇄<br>HTTP / SSE</div><div class="box">Selected vLLM pod<span>Checks its local KV cache</span></div></div>
       <div class="flow"><div class="box good">Envoy gateway</div><div class="flow-label">⇄<br>gRPC pick / endpoint</div><div class="box"><strong>llm-d Endpoint Picker</strong><span>Estimates prefix locality and considers load</span></div><div class="arrow blue">←</div><div class="box faint">Ready endpoints and signals</div></div>
       <div class="split">
         <pre><code>apiVersion: serving.kserve.io/v1alpha2
@@ -565,7 +646,7 @@ spec:
         <div class="stack"><p>The full overlay supplies the CPU tokenizer. In the lab, identify the selected Pod and explain the change in its cache-hit counter.</p><pre><code>kubectl -n workshop get \
   httproute,inferencepool,pods -o wide</code></pre></div>
       </div>
-      <p class="small"><a href="https://gateway-api-inference-extension.sigs.k8s.io/api-types/inferencepool/">Gateway API Inference Extension</a></p>
+      <p class="small">POST <code>http://127.0.0.1:18080/workshop/qwen/v1/chat/completions</code> · <a href="labs/20-route/README.md#send-two-requests-with-a-shared-prefix">Gateway lab commands</a></p>
     </div>
   </section>
 
@@ -645,7 +726,7 @@ spec:
 
   <section id="gateway-objects">
     <h2>Gateway, route, pool and endpoint selection</h2>
-    <p class="graph-question">Follow one request to its selected Pod. Switch to Object wiring to inspect the configuration.</p>
+    <p class="graph-question">POST <code>http://127.0.0.1:18080/workshop/qwen/v1/chat/completions</code> · <a href="labs/20-route/README.md#send-two-requests-with-a-shared-prefix">Open the Envoy port-forward</a></p>
     <figure><div class="object-graph" data-object-graph="gateway" aria-label="Gateway API references and the llm-d request path"></div></figure>
   </section>
 
@@ -1008,7 +1089,7 @@ spec:
   const page = document.getElementById('page');
   const chapter = document.getElementById('nav-chapter');
   const chapterStarts = new Map([
-    ['cover', 'Start'], ['tokens', 'Serving'], ['model-parallelism', 'Parallelism'],
+    ['cover', 'Start'], ['vllm-pod', 'Lab 1'], ['tokens', 'Serving'], ['model-parallelism', 'Parallelism'],
     ['kserve-objects', 'Serving'], ['capacity', 'Scheduling'], ['dra-inventory', 'DRA'],
     ['node-device-setup', 'GPU node'], ['hierarchy-manifests', 'Workload APIs'],
     ['diagnostics', 'Diagnosis'], ['dynamo', 'Optional'],

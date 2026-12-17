@@ -6,22 +6,24 @@ Participants should already know Deployments, Services, container resource reque
 
 | Time | Block | Terminal task | Checkpoint |
 | --- | --- | --- | --- |
-| 00–10 | Orientation and preflight | Open the workshop kubeconfig, verify nodes and the PodGroup API, and identify the two workers. | Three Ready nodes and a discoverable `PodGroup` API. |
-| 10–26 | One model on a CPU | Apply the CPU preset and single-replica `LLMInferenceService`. Inspect the generated workload and port-forward to the model server. | A real answer from Qwen via `/v1/chat/completions`. |
-| 26–44 | Two replicas and request routing | Apply the second serving stage. Compare direct model access with requests through the gateway. Inspect the `HTTPRoute`, `InferencePool`, and llm-d Endpoint Picker. | The gateway accepts the request and a selected backend is observable. |
-| 44–63 | Native gang scheduling | Occupy one placement slot. Submit two independent pods, then two fresh pods in a `PodGroup`. Release capacity while watching placement. | One independently scheduled pod, then zero gang members bound, then both gang members bound. |
-| 63–74 | KAI Scheduler | Repeat the capacity exercise with an explicit queue and a minimum group size of two. | Inspect the generated KAI group and queue, then release capacity. |
-| 74–91 | Dynamic Resource Allocation | Compare the node inventory with a claim template and the resulting claim. Inspect device preparation in the container. Apply a request that cannot match the inventory. | One allocated mock device and a second pod with a failed-scheduling event. |
+| 00–06 | Orientation and preflight | Open the workshop kubeconfig, verify nodes and the PodGroup API, and identify the two workers. | Three Ready nodes and a discoverable `PodGroup` API. |
+| 06–20 | Lab 1 · Standalone vLLM on CPU | Apply `pod.yaml`, wait for readiness, port-forward into the Pod, then send `labs/chat.json` with `curl`. | A generated answer from Qwen via `/v1/chat/completions`. |
+| 20–33 | One model with KServe | Apply the CPU preset and single-replica `LLMInferenceService`. Inspect the generated workload and running vLLM arguments. | Trace the manifest fields to the running server and confirm the same API. |
+| 33–48 | Two replicas and request routing | Apply the second serving stage. Compare direct model access with requests through the gateway. Inspect the `HTTPRoute`, `InferencePool`, and llm-d Endpoint Picker. | The gateway accepts the request and a selected backend is observable. |
+| 48–64 | Native gang scheduling | Occupy one placement slot. Submit two independent pods, then two fresh pods in a `PodGroup`. Release capacity while watching placement. | One independently scheduled pod, then zero gang members bound, then both gang members bound. |
+| 64–75 | KAI Scheduler | Repeat the capacity exercise with an explicit queue and a minimum group size of two. | Inspect the generated KAI group and queue, then release capacity. |
+| 75–91 | Dynamic Resource Allocation | Compare the node inventory with a claim template and the resulting claim. Inspect device preparation in the container. Apply a request that cannot match the inventory. | One allocated mock device and a second pod with a failed-scheduling event. |
 | 91–102 | One workload hierarchy | Trace the LeaderWorkerSet’s leader and worker Pods, ownership and per-replica Service. | Identify the owner of the worker StatefulSet and confirm the Service selector. |
 | 102–105 | Diagnosis exit check | Pick the first kubectl command for a Pod stuck before binding, after binding, or behind the gateway. | Identify the waiting layer by a concrete status or event. |
 
 ## Lab sequence
 
-[Before the clock](README.md#before-the-workshop), prepare the serving bootstrap, model and image cache, the KAI controllers and the DRA inventory. A warmed instructor routing endpoint provides a fallback when a new replica is still downloading weights. The live path includes one hierarchy. Run additional hierarchy labs, Dynamo and KEDA as optional extensions. Apply one numbered phase at a time and inspect the checkpoint before moving on. Each live phase should have a complete YAML file, a copyable apply command and a reset or cleanup command. Keep installer manifests versioned and expose waits for CRD establishment, controller availability, and model readiness.
+[Before the clock](README.md#before-the-workshop), prepare the serving bootstrap, cache the vLLM image, and check the KAI controllers and DRA inventory. A warmed instructor routing endpoint provides a fallback when a new replica is still downloading weights. The live path includes one hierarchy. Run additional hierarchy labs, Dynamo and KEDA as optional extensions. Apply one numbered phase at a time and inspect the checkpoint before moving on. Each live phase should have a complete YAML file, a copyable apply command and a reset or cleanup command. Keep installer manifests versioned and expose waits for CRD establishment, controller availability, and model readiness.
 
 | Phase | Change in YAML | What to inspect |
 | --- | --- | --- |
 | 00 | kind feature gates, namespaces, serving dependencies | API discovery, controller availability and active kubeconfig. |
+| 05 | CPU-only vLLM `Pod` with Qwen2.5-0.5B-Instruct | Inspect readiness, then send a chat completion through a Pod port-forward. Delete the Pod before the KServe lab. |
 | 10 | CPU model preset and a single `LLMInferenceService` | Requested CR, applied configs, rendered container spec, running vLLM argv and a real response. Follow image pull, weight download, load and readiness in order. |
 | 20 | `replicas: 2` and a managed route and picker | Inspect the generated route, pool and effective picker profile. Stream the two shared-prefix requests from the slides. Identify the selected pods and compare their vLLM cache counters. |
 | 30 | One worker slot blocker and two independent pods | With one slot left, one pod gets a node and its peer waits. Delete the independent pods before the next phase. |
@@ -39,34 +41,36 @@ Use the same placement constraint in the independent and grouped runs. The local
 | 1 | Building Distributed AI Workloads on Kubernetes | Karaoke cover and workshop title. |
 | 2 | Workshop agenda | Preflight, live checkpoints, optional paths and a three-minute diagnosis. |
 | 3 | Who makes each decision | Workload reconciliation, request routing, Pod placement and vLLM request execution. |
-| 4 | From prompt to streamed tokens | Play one cold request. Watch prefill build KV layer by layer, follow the arrival-to-first-token bracket, and trace how each decode step uses the previous token. |
-| 5 | Same prefix, different questions | Trace how Request 1 warms Pod A. Compare full-block reuse with recomputation for Request 2. Play the warm and cold paths together, then add queueing to Pod A to see which first token arrives sooner. |
-| 6 | Start vLLM, then add ranks | Compare a plain vLLM server with a two-Pod GPU example. Identify shared TP and DP flags and the worker’s DP start rank. |
-| 7 | KServe overlays to vLLM argv | Separate local Kustomize overlays, optional Server-Side Apply, KServe strategic merge and template rendering. Inspect applied configs and the running Pod’s PID 1. |
-| 8 | Serve a real model on CPU | Model reference, runtime preset and replica count next to the startup sequence. |
-| 9 | Trace the route and the picker callback | Trace the picker’s endpoint selection and the model pod’s local KV lookup. Check the effective picker profile and the runtime cache counters in the lab. |
-| 10 | LLM parallelism across Pods | Read the transformer stack from embeddings to logits. Trace model copies, tensor shards, vertical pipeline stages and a four-rank expert group over two two-rank attention groups. |
-| 11 | KServe and llm-d down to the pods | Model Deployment, ReplicaSet, Pods, preset, Service, EndpointSlice and TLS Secret. |
-| 12 | Gateway, route, pool and endpoint selection | GatewayClass, Gateway, EnvoyProxy, HTTPRoute, InferencePool, Envoy workloads and the request path. |
-| 13 | Endpoint Picker and tokenizer workloads | Deployments, ReplicaSets, Pods, Services and picker ServiceAccount. |
-| 14 | What happens with one free slot? | Switch from independent pods to a gang and remove the blocker to animate the bindings. |
-| 15 | The native scheduler places a minimum group | `minCount` and `spec.schedulingGroup` next to the transition from zero to two bound. |
-| 16 | Workload templates and running PodGroups | Optional alpha Job integration. Contrast the controller-generated chain with the manual PodGroup lab. |
-| 17 | KAI adds queue policy to placement | Scheduler selection, queue membership and the Job's minimum member count. |
-| 18 | KAI queue admission and pod binding | Queue, PodGroup, BindRequest, binder and selected Node. |
-| 19 | Discover devices before making a claim | Conventional extended GPU resources, ResourceSlice inventory and DeviceClass. |
-| 20 | Follow a claim into the container | Walk inventory, CEL matching, allocation and reservation, Pod binding and runtime CDI injection. |
-| 21 | Wire a claim to the container | Compare the lab's CEL selector, Pod-level claim reference and container claim name. |
-| 22 | Allocate one device and explain a failure | Matching and impossible device requirements on the same kind cluster. |
-| 23 | One allocated GPU reaches a container | Trace DRA node preparation, CDI device IDs and CRI container creation on an NVIDIA node. |
-| 24 | What runs when CUDA launches a kernel? | Trace the inference process, CUDA runtime, user-mode driver, host kernel module and physical GPU. |
-| 25 | Which unit does each manifest define? | Compare group sizes, role slices and clique scaling using excerpts from the three lab manifests. |
-| 26 | LeaderWorkerSet down to the pods | Leader and worker StatefulSets, pod ownership and headless DNS. |
-| 27 | DisaggregatedSet down to the pods | Slices, revisions, roles, child LWS, role Services and the RoleScaler. |
-| 28 | Grove down to the pods | PodCliqueSet, PodCliqueScalingGroup, PodClique, PodGangMap, PodGang and the KAI PodGroup. |
-| 29 | Find the layer that is waiting | Exit exercise with node assignment, pod readiness, route conditions and endpoint selection. |
-| 30 | From a Dynamo graph to scheduled pods | Optional Dynamo v1.7.1 comparison of Grove, component and DisaggregatedSet providers. |
-| 31 | What would KEDA scale? | Optional prefill queue metric → KEDA-managed HPA → RoleScaler → ready role groups. |
+| 4 | Start vLLM in a Pod | Lab 1 Pod excerpt, readiness and a direct Pod port-forward. |
+| 5 | Generate a chat completion | HTTP `POST`, request JSON and the response field displayed by `jq`. |
+| 6 | From prompt to streamed tokens | Play one cold request. Watch prefill build KV layer by layer, follow the arrival-to-first-token bracket, and trace how each decode step uses the previous token. |
+| 7 | Same prefix, different questions | Trace how Request 1 warms Pod A. Compare full-block reuse with recomputation for Request 2. Play the warm and cold paths together, then add queueing to Pod A to see which first token arrives sooner. |
+| 8 | Start vLLM, then add ranks | Compare a plain vLLM server with a two-Pod GPU example. Identify shared TP and DP flags and the worker’s DP start rank. |
+| 9 | KServe overlays to vLLM argv | Separate local Kustomize overlays, optional Server-Side Apply, KServe strategic merge and template rendering. Inspect applied configs and the running Pod’s PID 1. |
+| 10 | Serve a real model on CPU | Model reference, runtime preset and replica count next to the startup sequence. |
+| 11 | Trace the route and the picker callback | Trace the picker’s endpoint selection and the model pod’s local KV lookup. Check the effective picker profile and the runtime cache counters in the lab. |
+| 12 | LLM parallelism across Pods | Read the transformer stack from embeddings to logits. Trace model copies, tensor shards, vertical pipeline stages and a four-rank expert group over two two-rank attention groups. |
+| 13 | KServe and llm-d down to the pods | Model Deployment, ReplicaSet, Pods, preset, Service, EndpointSlice and TLS Secret. |
+| 14 | Gateway, route, pool and endpoint selection | Follow the external POST through the Envoy Service port-forward, the route and pool, the picker and the selected vLLM Pod. |
+| 15 | Endpoint Picker and tokenizer workloads | Deployments, ReplicaSets, Pods, Services and picker ServiceAccount. |
+| 16 | What happens with one free slot? | Switch from independent pods to a gang and remove the blocker to animate the bindings. |
+| 17 | The native scheduler places a minimum group | `minCount` and `spec.schedulingGroup` next to the transition from zero to two bound. |
+| 18 | Workload templates and running PodGroups | Optional alpha Job integration. Contrast the controller-generated chain with the manual PodGroup lab. |
+| 19 | KAI adds queue policy to placement | Scheduler selection, queue membership and the Job's minimum member count. |
+| 20 | KAI queue admission and pod binding | Queue, PodGroup, BindRequest, binder and selected Node. |
+| 21 | Discover devices before making a claim | Conventional extended GPU resources, ResourceSlice inventory and DeviceClass. |
+| 22 | Follow a claim into the container | Walk inventory, CEL matching, allocation and reservation, Pod binding and runtime CDI injection. |
+| 23 | Wire a claim to the container | Compare the lab's CEL selector, Pod-level claim reference and container claim name. |
+| 24 | Allocate one device and explain a failure | Matching and impossible device requirements on the same kind cluster. |
+| 25 | One allocated GPU reaches a container | Trace DRA node preparation, CDI device IDs and CRI container creation on an NVIDIA node. |
+| 26 | What runs when CUDA launches a kernel? | Trace the inference process, CUDA runtime, user-mode driver, host kernel module and physical GPU. |
+| 27 | Which unit does each manifest define? | Compare group sizes, role slices and clique scaling using excerpts from the three lab manifests. |
+| 28 | LeaderWorkerSet down to the pods | Leader and worker StatefulSets, pod ownership and headless DNS. |
+| 29 | DisaggregatedSet down to the pods | Slices, revisions, roles, child LWS, role Services and the RoleScaler. |
+| 30 | Grove down to the pods | PodCliqueSet, PodCliqueScalingGroup, PodClique, PodGangMap, PodGang and the KAI PodGroup. |
+| 31 | Find the layer that is waiting | Exit exercise with node assignment, pod readiness, route conditions and endpoint selection. |
+| 32 | From a Dynamo graph to scheduled pods | Optional Dynamo v1.7.1 comparison of Grove, component and DisaggregatedSet providers. |
+| 33 | What would KEDA scale? | Optional prefill queue metric → KEDA-managed HPA → RoleScaler → ready role groups. |
 
 
 Graph edges use distinct styles for ownership, references or selectors, controller actions, and request traffic. Play or step through the highlighted edges to distinguish an `ownerReferences` edge from an `HTTPRoute` reference, a Service selector, or a scheduler action. Select a resource to inspect its labeled YAML excerpt while keeping your place on the graph. Generated names reflect example snapshots; use the lab selectors for your own object names. Use the [YAML reference](YAML-REFERENCE.md) for all object excerpts and the lab files for complete manifests and commands.
@@ -80,7 +84,7 @@ Graph edges use distinct styles for ownership, references or selectors, controll
 ## Workshop verification
 
 - Run the participant commands in order on a fresh named kind cluster with its own kubeconfig.
-- Capture a real completion, an identifiable llm-d pick, the native gang's `0/2 → 2/2` transition, a KAI queue observation, and both outcomes of the DRA lab.
+- Capture a real completion through the standalone Pod and through Envoy, an identifiable llm-d pick, the native gang's `0/2 → 2/2` transition, a KAI queue observation, and both outcomes of the DRA lab.
 - Verify YAML names and field paths in the slide deck against the files actually applied. Use demonstrated outputs on the slides and mark illustrative scenarios as such.
 - Record the client architecture, pinned platform versions, and any stage that needs a simulation or a different environment.
 

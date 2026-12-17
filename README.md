@@ -1,6 +1,6 @@
 # Building Distributed AI Workloads on Kubernetes
 
-A 105-minute, terminal-first workshop for Kubernetes users. Deploy a small Qwen model on CPU, add inference-aware request routing, compare gang schedulers, and allocate a mock device with DRA. The local cluster uses kind and has two workers.
+A 105-minute, terminal-first workshop for Kubernetes users. Start a small Qwen model in a vLLM Pod on CPU, deploy the same model with KServe, add inference-aware request routing, compare gang schedulers, and allocate a mock device with DRA. The local cluster uses kind and has two workers.
 
 Open [`slides.html`](slides.html) in a browser from your local checkout. Use the arrow keys to change slides. On the object graphs, step through a trace or play it and select any resource to open its YAML. The token timeline, gang placement board and DRA claim outcomes are browser demos.
 
@@ -28,14 +28,15 @@ kubectl api-resources --api-group=scheduling.k8s.io
 
 Expect three Ready nodes and `podgroups` in `scheduling.k8s.io/v1beta1`. Open another terminal with the same `KUBECONFIG` for port forwarding or watches.
 
-Complete the serving bootstrap, cache the runtime image, apply the first serving stage, and confirm one response directly from Qwen. Prepare the KAI installation and the DRA driver inventory before the clock starts. For a live fallback, bring up the two-replica routing stage on the instructor cluster and verify a gateway request. Participant nodes may still need time to download weights for a new replica.
+Cache the vLLM image on both workers and complete the serving bootstrap for the later KServe lab. Have the instructor run the first lab once from start through completion. Prepare the KAI installation and the DRA driver inventory before the clock starts. For a live fallback, bring up the two-replica routing stage on the instructor cluster and verify a gateway request. Participants' Pods download weights on first start, including when they switch to KServe.
 
-- [Serving preparation and direct request](labs/10-serve/README.md#prepare-before-the-session)
+- [Image cache and KServe bootstrap](labs/10-serve/README.md#prepare-before-the-session)
 - [KAI installation and default queue](labs/40-kai/README.md)
 - [DRA driver readiness and worker inventory](labs/50-dra/README.md#driver-inventory)
 
 ## Labs
 
+- [Start a standalone vLLM Pod](labs/05-vllm/README.md) applies `pod.yaml` and sends a real chat completion request straight to the Pod.
 - [Serve Qwen on CPU with KServe](labs/10-serve/README.md) applies a model and confirms a real completion by calling the runtime directly.
 - [Route across replicas with llm-d](labs/20-route/README.md) applies a route and observes which of two model replicas serves a request.
 - [Kubernetes gang scheduling](labs/30-gang/README.md) shows the placement difference with one slot available and two candidate pods.
