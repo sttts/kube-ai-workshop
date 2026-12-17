@@ -29,6 +29,7 @@ Trace the Pod's claim name to the generated ResourceClaim. Compare the allocated
 
 ```sh
 kubectl apply -f labs/50-dra/02-no-match.yaml
+kubectl -n workshop wait --for=condition=PodScheduled=false pod/dra-no-match --timeout=90s
 kubectl -n workshop get pods dra-client dra-no-match -o wide
 kubectl -n workshop describe pod dra-no-match
 ```

@@ -8,12 +8,30 @@ Run the [workshop bootstrap](../../README.md#before-the-workshop) once. It insta
 
 ```sh
 kubectl apply -k labs/10-serve
+kubectl -n workshop wait --for=create deployment/qwen-kserve --timeout=2m
 kubectl get -n workshop llmisvc,deploy,pod,svc
 kubectl rollout status -n workshop deployment/qwen-kserve --timeout=10m
 kubectl wait -n workshop --for=condition=Ready llmisvc/qwen --timeout=2m
 ```
 
 The CPU preset mounts the local Qwen snapshot read-only at `/mnt/models`. The service sets `storageInitializer.enabled: false` and uses `file:///mnt/models`. Watch vLLM load the prewarmed model with `kubectl logs -n workshop deployment/qwen-kserve -c main -f`. If a Pod reports a missing hostPath directory, rerun the workshop bootstrap with the same cluster selected.
+
+## Send a request directly to the model
+
+```sh
+kubectl -n workshop port-forward svc/qwen-kserve-workload-svc 18000:8000
+```
+
+From a second terminal in the repository directory:
+
+```sh
+curl --fail-with-body --silent --show-error \
+  http://127.0.0.1:18000/v1/chat/completions \
+  -H 'Content-Type: application/json' --data-binary @labs/chat.json \
+  | jq -r '.choices[0].message.content'
+```
+
+Expect a short generated answer. Stop the port-forward once the request completes. Leave the service deployed for the [routing lab](../20-route/README.md).
 
 ## Inspect the objects this creates
 
@@ -28,10 +46,10 @@ kubectl -n workshop get pods -l 'app.kubernetes.io/name=qwen,kserve.io/component
 
 ## Trace the launch command
 
-Start at the API boundary. Lab 20 overlays the base resources from this lab with `routing.yaml`. The local Kustomize result contains the desired `LLMInferenceService` before KServe reads the built-in presets or `baseRefs`.
+Start with the one-replica service you just deployed. Kustomize renders the input before KServe reads its built-in presets or `baseRefs`. In Lab 20, the `routing.yaml` overlay adds the route and Endpoint Picker and increases the replica count.
 
 ```sh
-kubectl kustomize labs/20-route | yq 'select(.kind == "LLMInferenceService") | .spec'
+kubectl kustomize labs/10-serve | yq 'select(.kind == "LLMInferenceService") | .spec'
 ```
 
 KServe v0.21.0 merges built-in presets, `baseRefs` in order, and the service spec using strategic merge. Container and env entries merge by name. An env override replaces that entry's complete value. The [CPU override](cpu.yaml) changes `main.image` and supplies `VLLM_ADDITIONAL_ARGS`. It inherits the start script from the built-in preset. Setting a `command` list for `main` in a later layer replaces the whole list.
@@ -94,20 +112,3 @@ kubectl -n workshop get deployment qwen-kserve --show-managed-fields -o json \
 ```
 
 [Installed preset source](https://github.com/kserve/kserve/blob/v0.21.0/config/llmisvcconfig/config-llm-template.yaml) · [KServe v0.21.0 controller config loader](https://github.com/kserve/kserve/blob/v0.21.0/pkg/controller/v1alpha2/llmisvc/config_loader.go) · [KServe v0.21.0 config merge and rendering](https://github.com/kserve/kserve/blob/v0.21.0/pkg/controller/v1alpha2/llmisvc/config_merge.go) · [KServe v0.21.0 resource reconciliation](https://github.com/kserve/kserve/blob/v0.21.0/pkg/controller/v1alpha2/llmisvc/lifecycle_crud.go) · [Kubernetes Server-Side Apply](https://kubernetes.io/docs/reference/using-api/server-side-apply/)
-
-## Send a request directly to the model
-
-```sh
-kubectl -n workshop port-forward svc/qwen-kserve-workload-svc 18000:8000
-```
-
-From a second terminal in the repository directory:
-
-```sh
-curl --fail-with-body --silent --show-error \
-  http://127.0.0.1:18000/v1/chat/completions \
-  -H 'Content-Type: application/json' --data-binary @labs/chat.json \
-  | jq -r '.choices[0].message.content'
-```
-
-Expect a short generated answer. Leave the service deployed for the [routing lab](../20-route/README.md).

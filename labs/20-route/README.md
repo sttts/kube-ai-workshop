@@ -90,7 +90,15 @@ kubectl -n workshop port-forward "pod/$MODEL_POD" 18081:8000
 
 ## Reset or release capacity
 
-Reapply `labs/10-serve` to return to the direct, single-replica service. To release the model workers for another lab, stop the port forwards and delete the serving resources.
+Stop the port-forward. To return to the direct, single-replica service:
+
+```sh
+kubectl apply -k labs/10-serve
+kubectl -n workshop wait --for=jsonpath='{.status.readyReplicas}'=1 \
+  deployment/qwen-kserve --timeout=5m
+```
+
+To release both workers before the placement labs, delete the serving resources:
 
 ```sh
 kubectl delete -k labs/20-route
