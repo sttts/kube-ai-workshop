@@ -218,6 +218,10 @@
   .demo-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .55cqw; }
   .demo-controls :is(button,select), .yaml-inspector button { background: #19313e; color: #eef5f8; border: 1px solid #688292; padding: .44cqw .7cqw; min-height: 2.45cqw; font-family: inherit; font-size: 1.13cqw; font-weight: 600; line-height: 1.12; cursor: pointer; }
   .demo-controls button:is(:hover,[aria-pressed='true']):not(:disabled) { background: #22504a; border-color: #69e1ca; }
+  .demo-controls button[data-action='play'] { background: #54ff5e; color: #0b1c10; border-color: #54ff5e; box-shadow: 0 0 .68cqw #54ff5e52; font-weight: 750; }
+  .demo-controls button[data-action='play'][aria-pressed='true'] { background: #3fe852; border-color: #54ff5e; }
+  .demo-controls button[data-action='play']:hover { background: #85ff89; border-color: #85ff89; }
+  .demo-controls button[data-action='play']:focus-visible { outline: 2px solid #eef5f8; outline-offset: 2px; }
   .demo-controls button:disabled { opacity: .45; cursor: default; }
   .demo-status { display: block; color: #d3e0e5; font-size: 1.25cqw; line-height: 1.32; }
   .print-only { display: none; }
