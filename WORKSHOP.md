@@ -24,7 +24,8 @@ Participants should already know Deployments, Services, container resource reque
 | --- | --- | --- |
 | 00 | kind feature gates, namespaces, serving dependencies | API discovery, controller availability and active kubeconfig. |
 | 05 | CPU-only vLLM `Pod` with Qwen2.5-0.5B-Instruct | Inspect readiness, then send a chat completion through a Pod port-forward. Delete the Pod before the KServe lab. |
-| 06 | CPU vLLM overlay with `--tensor-parallel-size=2` | Observe both Gloo ranks inside one Pod and send a real completion. |
+| 06 | Optional CPU vLLM `pod-tp2.yaml` | Shard each layer across two local Gloo ranks and send a real completion. |
+| 07 | Optional CPU vLLM `pod-pp2.yaml` | Split the layer stack across two pipeline stages in one Pod and send a real completion. |
 | 10 | CPU model preset and a single `LLMInferenceService` | Requested CR, applied configs, rendered container spec, running vLLM argv and a real response. Follow image pull, weight download, load and readiness in order. |
 | 20 | `replicas: 2` and a managed route and picker | Inspect the generated route, pool and effective picker profile. Stream the two shared-prefix requests from the slides. Identify the selected pods and compare their vLLM cache counters. |
 | 30 | One worker slot blocker and two independent pods | With one slot left, one pod gets a node and its peer waits. Delete the independent pods before the next phase. |
@@ -43,13 +44,13 @@ Use the same placement constraint in the independent and grouped runs. The local
 | 1 | Building Distributed AI Workloads on Kubernetes | Karaoke cover and workshop title. |
 | 2 | Workshop agenda | Preflight, live checkpoints, optional paths and a three-minute diagnosis. |
 | 3 | Who makes each decision | Workload reconciliation, request routing, Pod placement and vLLM request execution. |
-| 4 | Start vLLM in a Pod | Lab 1 Pod excerpt, readiness and a direct Pod port-forward. |
+| 4 | Start vLLM in a Pod | Annotated Lab 1 Pod command and arguments, readiness and a direct Pod port-forward. |
 | 5 | Generate a chat completion | HTTP `POST`, request JSON and the response field displayed by `jq`. |
 | 6 | From prompt to streamed tokens | Play one cold request. Watch prefill build KV layer by layer, follow the arrival-to-first-token bracket, and trace how each decode step uses the previous token. |
 | 7 | Continuous batching reshapes each step | Step through a three-request batch. See one token per decoding request, a short prompt joining, and a completed request leaving. |
 | 8 | Why separate prefill and decode? | Watch three named prompt tokens fill KV from the bottom layer up. Compare 1 versus 4 requests in a decode batch and count their independent KV histories. Explain HBM capacity, per-step reads and the handoff cost. |
 | 9 | Same prefix, different questions | Trace how Request 1 warms Pod A. Compare full-block reuse with recomputation for Request 2. Play the warm and cold paths together, then add queueing to Pod A to see which first token arrives sooner. |
-| 10 | Start vLLM, then add ranks | Compare a plain server with the GPU example and follow the CPU TP=2 lab to observe two local ranks. |
+| 10 | Start vLLM, then add ranks | Compare a plain server with the GPU example and run TP=2 and PP=2 in separate CPU Pod exercises. |
 | 11 | KServe overlays to vLLM argv | Separate local Kustomize overlays, optional Server-Side Apply and KServe strategic merge. Follow the CPU preset’s image and env overrides. |
 | 12 | Where the vLLM launch script comes from | Locate the installed script and trace the merged spec, service metadata and controller configuration into Go template rendering. Compare it with the running vLLM argv. |
 | 13 | Serve a real model on CPU | Model reference, runtime preset and replica count next to the startup sequence. |

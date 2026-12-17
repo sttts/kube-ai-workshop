@@ -1,0 +1,68 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  labels:
+    app.kubernetes.io/name: qwen-direct
+  name: qwen-direct-tp2
+  namespace: workshop
+spec:
+  automountServiceAccountToken: false
+  containers:
+  - args:
+    - Qwen/Qwen2.5-0.5B-Instruct
+    - --host=0.0.0.0
+    - --port=8000
+    - --enforce-eager
+    - --dtype=float16
+    - --max-model-len=1024
+    - --max-num-seqs=4
+    - --kv-cache-memory-bytes=268435456
+    - --distributed-executor-backend=mp
+    - --max-num-batched-tokens=512
+    - --tensor-parallel-size=2
+    command:
+    - vllm
+    - serve
+    env:
+    - name: OMP_NUM_THREADS
+      value: "1"
+    - name: XDG_CACHE_HOME
+      value: /model-cache
+    - name: HF_HUB_DISABLE_XET
+      value: "1"
+    - name: VLLM_CPU_OMP_THREADS_BIND
+      value: nobind
+    image: docker.io/vllm/vllm-openai-cpu:v0.31.0
+    name: vllm
+    ports:
+    - containerPort: 8000
+      name: http
+    readinessProbe:
+      httpGet:
+        path: /health
+        port: http
+      timeoutSeconds: 4
+    resources:
+      limits:
+        cpu: "3"
+        memory: 7Gi
+      requests:
+        cpu: "2"
+        memory: 3Gi
+    securityContext:
+      runAsGroup: 1000
+      runAsUser: 1000
+    volumeMounts:
+    - mountPath: /model-cache
+      name: model-cache
+    - mountPath: /dev/shm
+      name: shared-memory
+  securityContext:
+    fsGroup: 1000
+  volumes:
+  - emptyDir:
+      medium: Memory
+      sizeLimit: 512Mi
+    name: shared-memory
+  - emptyDir: {}
+    name: model-cache

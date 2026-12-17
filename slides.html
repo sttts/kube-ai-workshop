@@ -4,6 +4,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Building Distributed AI Workloads on Kubernetes</title>
 <style>
+  @font-face {
+    font-family: Caveat;
+    src: url("assets/caveat-bold-latin.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+  }
   :root { color-scheme: dark; font-family: "Helvetica Neue", Arial, sans-serif; background: #070e15; color: #eef5f8; }
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100dvh; display: grid; align-content: center; justify-items: center; gap: 12px; }
@@ -62,6 +69,36 @@
   .lab-split { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.65cqw; }
   .lab-split pre { font-size: 1.36cqw; padding: 1.03cqw; }
   .lab-split h3 { margin-bottom: .48cqw; }
+  .vllm-pod-layout { grid-template-columns: minmax(0, 62cqw) minmax(0, 1fr); gap: 1.2cqw; }
+  .annotated-code {
+    --code-line: 1.75cqw;
+    --code-padding: .85cqw;
+    display: grid; grid-template-columns: minmax(0, 38cqw) minmax(0, 1fr); gap: .65cqw;
+  }
+  .annotated-code pre { font-size: 1.16cqw; line-height: var(--code-line); padding: var(--code-padding); white-space: pre; }
+  .code-notes { display: grid; grid-auto-rows: var(--code-line); align-items: center; padding-block: var(--code-padding); white-space: nowrap; }
+  .marker-note {
+    display: flex; align-items: center; gap: .38cqw; color: var(--ink, #ffe287);
+    font: 700 1.84cqw/1 Caveat, "Bradley Hand", "Segoe Print", cursive;
+  }
+  .marker-note::before {
+    content: ''; flex: 0 0 1.3cqw; height: .69cqw; background: currentColor;
+    clip-path: polygon(0 53%, 38% 4%, 43% 17%, 29% 42%, 100% 34%, 100% 57%, 29% 61%, 45% 88%, 39% 100%);
+    transform: rotate(-6deg);
+  }
+  .marker-note span { transform: rotate(-.8deg); }
+  .marker-note:nth-child(even) span { transform: rotate(.6deg); }
+  .marker-note[data-ink="network"] { --ink: #83d8ff; }
+  .marker-note[data-ink="execution"] { --ink: #efa8ff; }
+  .marker-note[data-ink="capacity"] { --ink: #a4f479; }
+  .marker-note[data-ink="memory"] { --ink: #ffac86; }
+  .vllm-pod-layout > .stack pre { font-size: 1.12cqw; padding: .76cqw; }
+  .vllm-pod-layout > .stack p { font-size: 1.27cqw; }
+  .cpu-rank-labs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.3cqw; }
+  .cpu-rank-lab { display: grid; gap: .37cqw; border-top: 1px solid #536e81; padding-top: .55cqw; }
+  .cpu-rank-lab strong, .cpu-rank-lab code { font-size: 1.34cqw; }
+  .cpu-rank-lab .marker-note { font-size: 1.81cqw; }
+  .cpu-rank-lab .marker-note::before { transform: rotate(86deg); }
   #agenda :is(th, td) { padding-block: .62cqw; }
   .epp-policy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .94fr); gap: 1.55cqw; align-items: start; }
   .epp-policy pre { font-size: 1.17cqw; line-height: 1.25; padding: .8cqw 1cqw; }
@@ -465,10 +502,11 @@
   <section id="vllm-pod" hidden>
     <p class="chapter">Lab 1 · Terminal 1</p>
     <h2>Start vLLM in a Pod</h2>
-    <div class="split lab-split">
+    <div class="split lab-split vllm-pod-layout">
       <div>
         <h3><a href="labs/05-vllm/pod.yaml">pod.yaml</a> excerpt</h3>
-        <pre><code>apiVersion: v1
+        <div class="annotated-code">
+          <pre><code>apiVersion: v1
 kind: Pod
 metadata:
   name: qwen-direct
@@ -479,23 +517,44 @@ spec:
       image: docker.io/vllm/vllm-openai-cpu:v0.31.0
       command: [vllm, serve]
       args:
-        - <span class="accent">Qwen/Qwen2.5-0.5B-Instruct</span>
-        # CPU and server flags continue in pod.yaml</code></pre>
+        - Qwen/Qwen2.5-0.5B-Instruct
+        - --host=0.0.0.0
+        - --port=8000
+        - --enforce-eager
+        - --dtype=float16
+        - --max-model-len=1024
+        - --max-num-seqs=4
+        - --kv-cache-memory-bytes=268435456</code></pre>
+          <div class="code-notes" role="group" aria-label="What the vLLM arguments do">
+            <div class="marker-note" style="grid-row:10"><span>Starts the HTTP server</span></div>
+            <div class="marker-note" style="grid-row:12"><span>Loads this Qwen model</span></div>
+            <div class="marker-note" style="grid-row:13" data-ink="network"><span>Binds all Pod interfaces</span></div>
+            <div class="marker-note" style="grid-row:14" data-ink="network"><span>Listens on port 8000</span></div>
+            <div class="marker-note" style="grid-row:15" data-ink="execution"><span>Skips compilation and graphs</span></div>
+            <div class="marker-note" style="grid-row:16" data-ink="execution"><span>FP16 weights and activations</span></div>
+            <div class="marker-note" style="grid-row:17" data-ink="capacity"><span>1024 tokens, prompt + reply</span></div>
+            <div class="marker-note" style="grid-row:18" data-ink="capacity"><span>Up to 4 sequences per step</span></div>
+            <div class="marker-note" style="grid-row:19" data-ink="memory"><span>256 MiB for KV cache</span></div>
+          </div>
+        </div>
       </div>
       <div class="stack">
         <div>
           <h3>Apply and wait</h3>
-          <pre><code>kubectl apply -f labs/00-namespace.yaml \
+          <pre><code>kubectl apply \
+  -f labs/00-namespace.yaml \
   -f labs/05-vllm/pod.yaml
-kubectl -n workshop wait pod/qwen-direct \
-  --for=condition=Ready --timeout=10m</code></pre>
+kubectl -n workshop wait \
+  --for=condition=Ready \
+  pod/qwen-direct --timeout=10m</code></pre>
         </div>
         <div>
           <h3>Open the tunnel</h3>
           <pre><code>kubectl -n workshop port-forward \
   pod/qwen-direct 18000:8000</code></pre>
         </div>
-        <p class="small">The 0.5B model downloads on first start. Watch <code>kubectl -n workshop logs -f qwen-direct</code>.</p>
+        <p>Watch the first model download with <code>kubectl -n workshop logs -f qwen-direct</code>.</p>
+        <p><a href="labs/05-vllm/README.md#precision-and-kv-cache">FP8 weights and FP8 KV storage</a> have separate flags and hardware requirements. This lab uses FP16.</p>
       </div>
     </div>
   </section>
@@ -758,7 +817,20 @@ kubectl -n workshop wait pod/qwen-direct \
           <p class="small">Use Pod A’s reachable IP for the DP address. Each DP rank starts two local TP workers, one per GPU.</p>
         </div>
       </div>
-      <p class="small"><a href="labs/06-tp2/README.md">kind lab · two TP ranks in one CPU Pod</a> · Qwen has 14 query heads. TP=2 gives 7 per rank. <a href="https://docs.vllm.ai/en/v0.31.0/serving/data_parallel_deployment/#internal-load-balancing">vLLM DP reference</a></p>
+      <h3 id="cpu-rank-labs-title">CPU labs · two ranks inside one Pod</h3>
+      <div class="cpu-rank-labs" role="group" aria-labelledby="cpu-rank-labs-title">
+        <div class="cpu-rank-lab">
+          <strong><a href="labs/06-tp2/pod-tp2.yaml">pod-tp2.yaml</a> · <a href="labs/06-tp2/README.md">Run TP=2 on kind</a></strong>
+          <code>--tensor-parallel-size=2</code>
+          <div class="marker-note" data-ink="network"><span>Shard each layer across two ranks</span></div>
+        </div>
+        <div class="cpu-rank-lab">
+          <strong><a href="labs/07-pp2/pod-pp2.yaml">pod-pp2.yaml</a> · <a href="labs/07-pp2/README.md">Run PP=2 on kind</a></strong>
+          <code>--pipeline-parallel-size=2</code>
+          <div class="marker-note"><span>Split the layer stack between two ranks</span></div>
+        </div>
+      </div>
+      <p class="small"><a href="https://docs.vllm.ai/en/v0.31.0/serving/data_parallel_deployment/#internal-load-balancing">vLLM data-parallel deployment reference</a></p>
     </div>
   </section>
 

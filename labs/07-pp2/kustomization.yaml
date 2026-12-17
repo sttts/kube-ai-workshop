@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../05-vllm
+components:
+  - ../05-vllm/parallel
+nameSuffix: -pp2
+patches:
+  - target:
+      kind: Pod
+      name: qwen-direct
+    patch: |-
+      # CPU PP initializes its intermediate tensors during model warmup.
+      - op: test
+        path: /spec/containers/0/args/3
+        value: --enforce-eager
+      - op: replace
+        path: /spec/containers/0/args/3
+        value: '--compilation-config={"mode":2,"backend":"eager"}'
+      - op: add
+        path: /spec/containers/0/args/-
+        value: --pipeline-parallel-size=2

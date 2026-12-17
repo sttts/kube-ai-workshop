@@ -32,7 +32,8 @@ Use `bash scripts/bootstrap-kind.sh --cluster-only` for a quicker setup of the s
 ## Labs
 
 - [Start a standalone vLLM Pod](labs/05-vllm/README.md) applies `pod.yaml` and sends a real chat completion request straight to the Pod.
-- [Shard Qwen across two CPU ranks](labs/06-tp2/README.md) runs TP=2 in one Pod and checks both ranks and a real completion.
+- [Shard each Qwen layer across two CPU ranks](labs/06-tp2/README.md) applies [pod-tp2.yaml](labs/06-tp2/pod-tp2.yaml) and checks both ranks and a real completion.
+- [Split the Qwen layer stack between two CPU ranks](labs/07-pp2/README.md) applies [pod-pp2.yaml](labs/07-pp2/pod-pp2.yaml) and checks both pipeline stages and a real completion.
 - [Serve Qwen on CPU with KServe](labs/10-serve/README.md) applies a model and confirms a real completion by calling the runtime directly.
 - [Route across replicas with llm-d](labs/20-route/README.md) applies a route and observes which of two model replicas serves a request.
 - [Kubernetes gang scheduling](labs/30-gang/README.md) shows the placement difference with one slot available and two candidate pods.
@@ -40,6 +41,6 @@ Use `bash scripts/bootstrap-kind.sh --cluster-only` for a quicker setup of the s
 - [Dynamic Resource Allocation](labs/50-dra/README.md) follows device inventory, matching, allocation and container injection, then contrasts an unsatisfiable request. The static inventory variant shows allocation with both node calls skipped.
 - [Inspect controller hierarchies](labs/60-hierarchies/README.md) walks down the live LWS, DisaggregatedSet and Grove object trees to Pods.
 
-The 105-minute path follows one LeaderWorkerSet hierarchy live and ends with a diagnosis exercise. TP=2, the static DRA variant, DisaggregatedSet and Grove are extensions on the same kind cluster. The deck also includes architecture comparisons for GPU nodes, Dynamo and KEDA.
+The 105-minute path follows one LeaderWorkerSet hierarchy live and ends with a diagnosis exercise. TP=2, PP=2, the static DRA variant, DisaggregatedSet and Grove are extensions on the same kind cluster. The deck also includes architecture comparisons for GPU nodes, Dynamo and KEDA.
 
 To remove the workshop cluster after the labs, run `kind delete cluster --name kube-ai-workshop` with the workshop kubeconfig still selected.
