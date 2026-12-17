@@ -244,7 +244,7 @@
   #llm-architecture .llma-dispatch::before, #llm-architecture .llma-dispatch::after {
     clip-path: polygon(47.7% 100%, 38.8% 28%, 38.5% 35%, 37.2% 0%, 40.7% 20%, 39.9% 22%, 48.6% 100%);
   }
-  #model-parallelism { padding-block: 3cqw; }
+  #model-parallelism { padding-block: 2.5cqw; }
   #model-parallelism h2 { margin-bottom: 1.05cqw; font-size: 4cqw; }
   .parallelism-layout { display: grid; grid-template-columns: 22cqw 1fr; gap: 1.5cqw; margin: .85cqw 0; }
   .model-stack { display: grid; align-content: start; gap: .38cqw; padding-right: 1.5cqw; border-right: 1px solid #536e81; }
@@ -258,7 +258,7 @@
   .model-stack .up { justify-self: center; color: #69e1ca; line-height: 1; font-size: 1.38cqw; }
   .model-stack figcaption { margin-top: .28cqw; }
   .parallel-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1cqw; align-items: stretch; }
-  .parallel-card { display: grid; align-content: start; gap: .56cqw; padding: .85cqw; border: 1px solid #536e81; background: #14232f; }
+  .parallel-card { display: grid; align-content: start; gap: .45cqw; padding: .74cqw; border: 1px solid #536e81; background: #14232f; }
   .parallel-card h3 { display: flex; align-items: center; gap: .55cqw; font-size: 1.65cqw; }
   .parallel-card p { color: #d3e0e5; font-size: 1.26cqw; line-height: 1.25; }
   .parallel-tag { padding: .18cqw .36cqw; border: 1px solid currentColor; color: #69e1ca; font: 1.16cqw/1.1 ui-monospace, monospace; }
@@ -269,6 +269,17 @@
   .parallel-visual.connected { grid-template-columns: 1fr minmax(3.9cqw, auto) 1fr; }
   .parallel-unit { min-width: 0; display: grid; gap: .42cqw; text-align: center; }
   .parallel-caption { color: #e1edf4; font-size: 1.16cqw; line-height: 1.12; }
+  .parallel-layer-stack { display: grid; gap: .16cqw; }
+  .rank-pod .parallel-layer-stack span {
+    display: block; padding: .06cqw .22cqw; box-shadow: inset 0 0 0 1px #69e1ca;
+    background: #183a39; color: #eef5f8; font: 1.07cqw/1.05 ui-monospace, monospace;
+  }
+  .tensor-shard .parallel-layer-stack span {
+    box-shadow: inset 0 0 0 1px #a9cbff;
+    background: linear-gradient(var(--shard-direction), #29456b 50%, #101c27 50%);
+  }
+  .tensor-shard-left { --shard-direction: to right; }
+  .tensor-shard-right { --shard-direction: to left; }
   .parallel-chips { display: flex; gap: .25cqw; min-width: 0; }
   .parallel-chips span { flex: 1; min-width: 0; text-align: center; padding: .34cqw .18cqw; border: 1px solid #69e1ca; background: #183a39; font: 1.14cqw/1.12 ui-monospace, monospace; }
   .parallel-chips .part { border-color: #a9cbff; background: #203450; }
@@ -1196,21 +1207,42 @@ spec:
       </figure>
       <div class="parallel-panels">
         <article class="parallel-card">
-          <h3><span class="parallel-tag">DP</span> Data parallelism</h3>
-          <div class="parallel-visual" aria-label="The requests go to separate Pods, each containing a copy of the full model">
-            <div class="parallel-unit"><span class="parallel-caption">Request A ↓</span><div class="rank-pod"><strong>Pod A · full model</strong><div class="parallel-chips"><span>L1</span><span>L2</span><span>L3</span><span>L4</span></div></div></div>
-            <div class="parallel-unit"><span class="parallel-caption">Request B ↓</span><div class="rank-pod"><strong>Pod B · full model</strong><div class="parallel-chips"><span>L1</span><span>L2</span><span>L3</span><span>L4</span></div></div></div>
+          <h3><span class="parallel-tag">DP=2</span> Data parallelism</h3>
+          <div class="parallel-visual" aria-label="Two independent requests go to two Pods, each containing a full copy of all four layers.">
+            <div class="parallel-unit">
+              <span class="parallel-caption">Request A ↓</span>
+              <div class="rank-pod">
+                <strong>Pod A · full model</strong>
+                <div class="parallel-layer-stack"><span>L4</span><span>L3</span><span>L2</span><span>L1</span></div>
+              </div>
+            </div>
+            <div class="parallel-unit">
+              <span class="parallel-caption">Request B ↓</span>
+              <div class="rank-pod">
+                <strong>Pod B · full model</strong>
+                <div class="parallel-layer-stack"><span>L4</span><span>L3</span><span>L2</span><span>L1</span></div>
+              </div>
+            </div>
           </div>
-          <p>Copy all the weights. Each dense replica handles its own requests.</p>
+          <p>Each Pod has all the weights and handles its own requests.</p>
         </article>
         <article class="parallel-card">
-          <h3><span class="parallel-tag tp">TP</span> Tensor parallelism</h3>
-          <div class="parallel-visual connected" aria-label="One layer weight matrix is split between ranks, which exchange results">
-            <div class="rank-pod"><strong>Pod A · rank 0</strong><div class="parallel-chips"><span>L2 · shard 0</span></div></div>
-            <span class="parallel-edge"><b aria-hidden="true">⇄</b>Collective</span>
-            <div class="rank-pod"><strong>Pod B · rank 1</strong><div class="parallel-chips"><span class="part">L2 · shard 1</span></div></div>
+          <h3><span class="parallel-tag tp">TP=2</span> Tensor parallelism</h3>
+          <div class="parallel-unit">
+            <span class="parallel-caption">One request ↓</span>
+            <div class="parallel-visual connected" aria-label="Both Pods participate in every layer. Each holds its own shard of the split tensors in each layer.">
+              <div class="rank-pod tensor-shard tensor-shard-left">
+                <strong>Pod A · rank 0</strong>
+                <div class="parallel-layer-stack"><span>L4</span><span>L3</span><span>L2</span><span>L1</span></div>
+              </div>
+              <span class="parallel-edge"><b aria-hidden="true">⇄</b>Collectives</span>
+              <div class="rank-pod tensor-shard tensor-shard-right">
+                <strong>Pod B · rank 1</strong>
+                <div class="parallel-layer-stack"><span>L4</span><span>L3</span><span>L2</span><span>L1</span></div>
+              </div>
+            </div>
           </div>
-          <p>Split tensor operations within a layer and exchange partial results.</p>
+          <p>Every layer spans both ranks. They exchange partial results within each layer.</p>
         </article>
         <article class="parallel-card">
           <h3><span class="parallel-tag pp">PP</span> Pipeline (layer) parallelism</h3>
@@ -1230,7 +1262,7 @@ spec:
             </div>
             <div class="expert-pool"><span class="parallel-caption">MoE · EP 4 spans the same four Pods</span><div class="parallel-chips"><span class="expert">A · E0</span><span class="expert selected">B · E1</span><span class="expert selected">C · E2</span><span class="expert">D · E3</span></div></div>
           </div>
-          <p>The model’s MoE router can dispatch a token to E1 and E2 across the DP boundary, then combine their results.</p>
+          <p>The MoE router sends a token to E1 and E2 across DP groups, then combines their results.</p>
         </article>
       </div>
     </div>
