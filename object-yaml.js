@@ -22,7 +22,7 @@ kind: Deployment
 metadata:
   name: qwen-kserve
   ownerReferences:
-    - {kind: LLMInferenceService, name: qwen}
+    - {apiVersion: serving.kserve.io/v1alpha2, kind: LLMInferenceService, name: qwen}
 spec:
   replicas: 2
   template: {metadata: {labels: {kserve.io/component: workload}}}`],
@@ -30,7 +30,7 @@ spec:
 kind: ReplicaSet
 metadata:
   ownerReferences:
-    - {kind: Deployment, name: qwen-kserve}
+    - {apiVersion: apps/v1, kind: Deployment, name: qwen-kserve}
 spec:
   template:
     metadata:
@@ -272,14 +272,14 @@ kind: StatefulSet
 metadata:
   name: engine
   ownerReferences:
-    - {kind: LeaderWorkerSet, name: engine}
+    - {apiVersion: leaderworkerset.x-k8s.io/v1, kind: LeaderWorkerSet, name: engine}
 spec: {replicas: 2}`],
     ['worker-sts', 'Worker StatefulSet', `apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: engine-0
   ownerReferences:
-    - {kind: Pod, name: engine-0}
+    - {apiVersion: v1, kind: Pod, name: engine-0}
 spec:
   replicas: 1
   ordinals: {start: 1}`],
@@ -298,19 +298,19 @@ kind: Pod
 metadata:
   name: engine-0
   ownerReferences:
-    - {kind: StatefulSet, name: engine}`],
+    - {apiVersion: apps/v1, kind: StatefulSet, name: engine}`],
     ['worker-pod', 'Worker Pod', `apiVersion: v1
 kind: Pod
 metadata:
   name: engine-0-1
   ownerReferences:
-    - {kind: StatefulSet, name: engine-0}`],
+    - {apiVersion: apps/v1, kind: StatefulSet, name: engine-0}`],
     ['role-lws', 'Child LeaderWorkerSet', `apiVersion: leaderworkerset.x-k8s.io/v1
 kind: LeaderWorkerSet
 metadata:
   name: inference-0-9726aca6-prefill
   ownerReferences:
-    - {kind: DisaggregatedSet, name: inference}`],
+    - {apiVersion: disaggregatedset.x-k8s.io/v1, kind: DisaggregatedSet, name: inference}`],
     ['role-service', 'Revision-aware role Service', `apiVersion: v1
 kind: Service
 metadata: {name: inference-0-9726aca6-prefill-prv}
@@ -374,7 +374,7 @@ spec:
 kind: Pod
 metadata:
   ownerReferences:
-    - {kind: PodClique, name: inference-0-frontend}
+    - {apiVersion: grove.io/v1beta1, kind: PodClique, name: inference-0-frontend}
 spec:
   schedulerName: kai-scheduler`],
   ]],
@@ -383,12 +383,12 @@ spec:
 kind: PodGangMap
 metadata:
   ownerReferences:
-    - {kind: PodCliqueSet, name: inference}`],
+    - {apiVersion: grove.io/v1beta1, kind: PodCliqueSet, name: inference}`],
     ['podgang', 'PodGang', `apiVersion: scheduler.grove.io/v1alpha1
 kind: PodGang
 metadata:
   ownerReferences:
-    - {kind: PodCliqueSet, name: inference}
+    - {apiVersion: grove.io/v1beta1, kind: PodCliqueSet, name: inference}
 spec:
   podgroups:
     - name: inference-0-frontend
@@ -398,7 +398,7 @@ spec:
 kind: Service
 metadata:
   ownerReferences:
-    - {kind: PodCliqueSet, name: inference}
+    - {apiVersion: grove.io/v1beta1, kind: PodCliqueSet, name: inference}
 spec:
   clusterIP: None
   publishNotReadyAddresses: true
@@ -507,7 +507,7 @@ spec:
 kind: DynamoComponentDeployment
 metadata:
   ownerReferences:
-    - {kind: DynamoGraphDeployment, name: text-generation}
+    - {apiVersion: nvidia.com/v1beta1, kind: DynamoGraphDeployment, name: text-generation}
 spec:
   type: prefill
   replicas: 1`],
