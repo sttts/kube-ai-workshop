@@ -8,12 +8,12 @@ Participants should already know Deployments, Services, container resource reque
 | --- | --- | --- | --- | --- |
 | 00–06 | [Orientation and preflight](https://sttts.github.io/kube-ai-workshop/slides.html#control-planes) | Open the workshop kubeconfig, verify nodes and the PodGroup API, and identify the two workers. | Three Ready nodes and a discoverable `PodGroup` API. | [🔗](README.md#before-the-workshop "Open the kind preflight checks") |
 | 06–20 | [Lab 1 · Standalone vLLM on CPU](https://sttts.github.io/kube-ai-workshop/slides.html#vllm-pod) | Apply `pod.yaml`, wait for readiness, port-forward into the Pod, then send `labs/chat.json` with `curl`. | A generated answer from Qwen via `/v1/chat/completions`. | [🔗](labs/05-vllm/README.md#start-the-pod "Open the standalone vLLM lab") |
-| 20–33 | [One model with KServe](https://sttts.github.io/kube-ai-workshop/slides.html#serve) | Apply the CPU preset and single-replica `LLMInferenceService`. Wait for readiness and send a direct completion. Inspect the generated workload and running vLLM arguments. | Trace the manifest fields to the running server and confirm the same API. | [🔗](labs/10-serve/README.md#apply-the-service "Open the KServe lab") |
-| 33–48 | [Two replicas and request routing](https://sttts.github.io/kube-ai-workshop/slides.html#routing) | Apply the second serving stage. Compare direct model access with requests through the gateway. Inspect the `HTTPRoute`, `InferencePool`, and llm-d Endpoint Picker. | The gateway accepts the request and a selected backend is observable. | [🔗](labs/20-route/README.md "Open the llm-d routing lab") |
-| 48–64 | [Native gang scheduling](https://sttts.github.io/kube-ai-workshop/slides.html#capacity) | Occupy one placement slot. Submit two independent pods, then two fresh pods in a `PodGroup`. Release capacity while watching placement. | One independently scheduled pod, then zero gang members bound, then both gang members bound. | [🔗](labs/30-gang/README.md#schedule-two-independent-pods "Open the native gang scheduling lab") |
+| 20–33 | [One model with KServe](https://sttts.github.io/kube-ai-workshop/slides.html#serving-section) | Apply the CPU preset and single-replica `LLMInferenceService`. Wait for readiness and send a direct completion. Inspect the generated workload and running vLLM arguments. | Trace the manifest fields to the running server and confirm the same API. | [🔗](labs/10-serve/README.md#apply-the-service "Open the KServe lab") |
+| 33–48 | [Two replicas and request routing](https://sttts.github.io/kube-ai-workshop/slides.html#routing-section) | Apply the second serving stage. Compare direct model access with requests through the gateway. Inspect the `HTTPRoute`, `InferencePool`, and llm-d Endpoint Picker. | The gateway accepts the request and a selected backend is observable. | [🔗](labs/20-route/README.md "Open the llm-d routing lab") |
+| 48–64 | [Native gang scheduling](https://sttts.github.io/kube-ai-workshop/slides.html#gang-scheduling) | Occupy one placement slot. Submit two independent pods, then two fresh pods in a `PodGroup`. Release capacity while watching placement. | One independently scheduled pod, then zero gang members bound, then both gang members bound. | [🔗](labs/30-gang/README.md#schedule-two-independent-pods "Open the native gang scheduling lab") |
 | 64–75 | [KAI Scheduler](https://sttts.github.io/kube-ai-workshop/slides.html#kai) | Repeat the capacity exercise with an explicit queue and a minimum group size of two. | Inspect the generated KAI group and queue, then release capacity. | [🔗](labs/40-kai/README.md#repeat-the-one-slot-experiment "Open the KAI Scheduler lab") |
-| 75–91 | [Dynamic Resource Allocation](https://sttts.github.io/kube-ai-workshop/slides.html#dra-inventory) | Compare the node inventory with a claim template and the resulting claim. Inspect device preparation in the container. Apply a request that cannot match the inventory. | One allocated mock device and a second pod with a failed-scheduling event. | [🔗](labs/50-dra/README.md#driver-inventory "Open the DRA driver lab") |
-| 91–102 | [One workload hierarchy](https://sttts.github.io/kube-ai-workshop/slides.html#lws-objects) | Trace the LeaderWorkerSet’s leader and worker Pods, ownership and per-replica Service. | Identify the owner of the worker StatefulSet and confirm the Service selector. | [🔗](labs/60-hierarchies/README.md#leaderworkerset "Open the LeaderWorkerSet lab") |
+| 75–91 | [Dynamic Resource Allocation](https://sttts.github.io/kube-ai-workshop/slides.html#dra-section) | Compare the node inventory with a claim template and the resulting claim. Inspect device preparation in the container. Apply a request that cannot match the inventory. | One allocated mock device and a second pod with a failed-scheduling event. | [🔗](labs/50-dra/README.md#driver-inventory "Open the DRA driver lab") |
+| 91–102 | [One workload hierarchy](https://sttts.github.io/kube-ai-workshop/slides.html#workload-section) | Trace the LeaderWorkerSet’s leader and worker Pods, ownership and per-replica Service. | Identify the owner of the worker StatefulSet and confirm the Service selector. | [🔗](labs/60-hierarchies/README.md#leaderworkerset "Open the LeaderWorkerSet lab") |
 | 102–105 | [Diagnosis exit check](https://sttts.github.io/kube-ai-workshop/slides.html#diagnostics) | Pick the first kubectl command for a Pod stuck before binding, after binding, or behind the gateway. | Identify the waiting layer by a concrete status or event. | [🔗](#diagnosis-exercise "Open the diagnosis exercise") |
 
 ## Lab sequence
@@ -48,43 +48,49 @@ Use the same placement constraint in the independent and grouped runs. The local
 | 5 | Who makes each decision | Distinguish workload reconciliation, request routing, Pod placement and request execution. Map Dynamo Operator, Modelplane, Dynamo Router, SGLang and TensorRT-LLM to the relevant roles. |
 | 6 | Start vLLM in a Pod | Annotated Lab 1 Pod command, local model path, readiness and a direct Pod port-forward. |
 | 7 | Generate a chat completion | HTTP `POST`, request JSON and the response field displayed by `jq`. |
-| 8 | From prompt to streamed tokens | Play one cold request. Watch prefill build KV layer by layer, follow the arrival-to-first-token bracket, and trace how each decode step uses the previous token. |
-| 9 | Continuous batching reshapes each step | Step through a three-request batch. See one token per decoding request, a short prompt joining, and a completed request leaving. |
-| 10 | Why separate prefill and decode? | Watch three named prompt tokens fill KV from the bottom layer up. Compare 1 versus 4 requests in a decode batch and count their independent KV histories. Explain HBM capacity, per-step reads and the handoff cost. |
-| 11 | LLM parallelism across Pods | Read the transformer stack from embeddings to logits. Trace model copies, tensor shards, vertical pipeline stages and a four-rank expert group over two two-rank attention groups. |
-| 12 | Same prefix, different questions | Trace how Request 1 warms Pod A. Compare full-block reuse with recomputation for Request 2. Play the warm and cold paths together, then add queueing to Pod A to see which first token arrives sooner. |
-| 13 | Start vLLM, then add ranks | Compare a plain server with the GPU example and run TP=2 and PP=2 in separate CPU Pod exercises. |
-| 14 | Serve a real model on CPU | Trace the preloaded Qwen snapshot from the host through kind and the Pod mount to vLLM. |
-| 15 | What KServe rolls out for one replica | Walk from the applied Lab 10 service and two preset inputs to the Deployment, ReplicaSet and Pod. Trace the Service, EndpointSlice, TLS Secret and namespace defaults. |
-| 16 | Inside the generated KServe Pod | Read the main container, port, probes, CPU limits and seven mounts. Open the complete observed Pod spec. |
-| 17 | KServe overlays to vLLM argv | Separate local Kustomize overlays, optional Server-Side Apply and KServe strategic merge. Follow the CPU preset’s image and env overrides. |
-| 18 | Where the vLLM launch script comes from | Locate the installed script and trace the merged spec, service metadata and controller configuration into Go template rendering. Compare it with the running vLLM argv. |
-| 19 | Trace the route and the picker callback | Trace the picker’s endpoint selection and the model pod’s local KV lookup. Check the effective picker profile and the runtime cache counters in the lab. |
-| 20 | Gateway, route, pool and endpoint selection | Follow the external POST through the Envoy Service port-forward, the route and pool, the picker and the selected vLLM Pod. |
-| 21 | Endpoint Picker and tokenizer workloads | Inspect the Kubernetes objects behind endpoint selection and optional render-backed tokenization. |
-| 22 | Where the tokenizer fits | Revisit the decoder stack with the tokenizer at the bottom. Trace token IDs to embeddings in the model Pod and to prefix matching in the picker. |
-| 23 | [How an InferencePool wires in the picker](https://sttts.github.io/kube-ai-workshop/slides.html#inference-pool) | Compare the generated InferencePool spec and chat rule backend reference. Follow the Pod selector, model port, EPP Service port and fallback policy. |
-| 24 | How the Endpoint Picker is configured | Read the effective `EndpointPickerConfig`, resolve plugin instances and weights, and trace the policy from KServe to the EPP Pod. |
-| 25 | How EPP scores and picks a backend | Follow the profile handler, four weighted scorers and endpoint picker. Compare two Pods to see when estimated prefix reuse outweighs queue depth. |
-| 26 | [How EPP finds prefill and decode Pods](https://sttts.github.io/kube-ai-workshop/slides.html#disaggset-role-matching) | Follow the DisaggregatedSet Pod templates into one shared InferencePool and two llm-d role filters. |
-| 27 | What happens with one free slot? | Switch from independent pods to a gang and remove the blocker to animate the bindings. |
-| 28 | The native scheduler places a minimum group | `minCount` and `spec.schedulingGroup` next to the transition from zero to two bound. |
-| 29 | Workload templates and running PodGroups | Optional alpha Job integration. Contrast the controller-generated chain with the manual PodGroup lab. |
-| 30 | KAI adds queue policy to placement | Scheduler selection, queue membership and the Job's minimum member count. |
-| 31 | KAI queue admission and pod binding | Queue, PodGroup, BindRequest, binder and selected Node. |
-| 32 | Discover devices before making a claim | Conventional extended GPU resources, ResourceSlice inventory and DeviceClass. |
-| 33 | Follow a claim into the container | Walk inventory, CEL matching, allocation and reservation, Pod binding and runtime CDI injection. |
-| 34 | Wire a claim to the container | Compare the lab's CEL selector, Pod-level claim reference and container claim name. |
-| 35 | Allocate one device and explain a failure | Matching and impossible device requirements on the same kind cluster. |
-| 36 | One allocated GPU reaches a container | Trace DRA node preparation, CDI device IDs and CRI container creation on an NVIDIA node. |
-| 37 | What runs when CUDA launches a kernel? | Trace the inference process, CUDA runtime, user-mode driver, host kernel module and physical GPU. |
-| 38 | Which unit does each manifest define? | Compare group sizes, role slices and clique scaling. Follow each manifest’s nesting down to its Pod spec. |
-| 39 | LeaderWorkerSet down to the pods | Leader and worker StatefulSets, pod ownership and headless DNS. |
-| 40 | DisaggregatedSet down to the pods | Slices, revisions, roles, child LWS, role Services and the RoleScaler. |
-| 41 | Grove down to the pods | PodCliqueSet, PodCliqueScalingGroup, PodClique, PodGangMap, PodGang and the KAI PodGroup. |
-| 42 | Find the layer that is waiting | Exit exercise with node assignment, pod readiness, route conditions and endpoint selection. |
-| 43 | From a Dynamo graph to scheduled pods | Optional Dynamo v1.7.1 comparison of Grove, component and DisaggregatedSet providers. |
-| 44 | What would KEDA scale? | Optional prefill queue metric → KEDA-managed HPA → RoleScaler → ready role groups. |
+| 8 | [Inside LLM inference](https://sttts.github.io/kube-ai-workshop/slides.html#inference-section) | Preview prompt processing, time to first token and decode cadence. |
+| 9 | From prompt to streamed tokens | Play one cold request. Watch prefill build KV layer by layer, follow the arrival-to-first-token bracket, and trace how each decode step uses the previous token. |
+| 10 | Continuous batching reshapes each step | Step through a three-request batch. See one token per decoding request, a short prompt joining, and a completed request leaving. |
+| 11 | Why separate prefill and decode? | Watch three named prompt tokens fill KV from the bottom layer up. Compare 1 versus 4 requests in a decode batch and count their independent KV histories. Explain HBM capacity, per-step reads and the handoff cost. |
+| 12 | LLM parallelism across Pods | Read the transformer stack from embeddings to logits. Trace model copies, tensor shards, vertical pipeline stages and a four-rank expert group over two two-rank attention groups. |
+| 13 | Same prefix, different questions | Trace how Request 1 warms Pod A. Compare full-block reuse with recomputation for Request 2. Play the warm and cold paths together, then add queueing to Pod A to see which first token arrives sooner. |
+| 14 | Start vLLM, then add ranks | Compare a plain server with the GPU example and run TP=2 and PP=2 in separate CPU Pod exercises. |
+| 15 | [Serving on Kubernetes](https://sttts.github.io/kube-ai-workshop/slides.html#serving-section) | Introduce model workload reconciliation and request routing. |
+| 16 | Serve a real model on CPU | Trace the preloaded Qwen snapshot from the host through kind and the Pod mount to vLLM. |
+| 17 | What KServe rolls out for one replica | Walk from the applied Lab 10 service and two preset inputs to the Deployment, ReplicaSet and Pod. Trace the Service, EndpointSlice, TLS Secret and namespace defaults. |
+| 18 | Inside the generated KServe Pod | Read the main container, port, probes, CPU limits and seven mounts. Open the complete observed Pod spec. |
+| 19 | KServe overlays to vLLM argv | Separate local Kustomize overlays, optional Server-Side Apply and KServe strategic merge. Follow the CPU preset’s image and env overrides. |
+| 20 | Where the vLLM launch script comes from | Locate the installed script and trace the merged spec, service metadata and controller configuration into Go template rendering. Compare it with the running vLLM argv. |
+| 21 | [Route requests to model replicas](https://sttts.github.io/kube-ai-workshop/slides.html#routing-section) | Separate HTTPRoute matching, endpoint selection and forwarding to the chosen Pod. |
+| 22 | Trace the route and the picker callback | Trace the picker’s endpoint selection and the model pod’s local KV lookup. Check the effective picker profile and the runtime cache counters in the lab. |
+| 23 | Gateway, route, pool and endpoint selection | Follow the external POST through the Envoy Service port-forward, the route and pool, the picker and the selected vLLM Pod. |
+| 24 | Endpoint Picker and tokenizer workloads | Inspect the Kubernetes objects behind endpoint selection and optional render-backed tokenization. |
+| 25 | Where the tokenizer fits | Revisit the decoder stack with the tokenizer at the bottom. Trace token IDs to embeddings in the model Pod and to prefix matching in the picker. |
+| 26 | [How an InferencePool wires in the picker](https://sttts.github.io/kube-ai-workshop/slides.html#inference-pool) | Compare the generated InferencePool spec and chat rule backend reference. Follow the Pod selector, model port, EPP Service port and fallback policy. |
+| 27 | How the Endpoint Picker is configured | Read the effective `EndpointPickerConfig`, resolve plugin instances and weights, and trace the policy from KServe to the EPP Pod. |
+| 28 | How EPP scores and picks a backend | Follow the profile handler, four weighted scorers and endpoint picker. Compare two Pods to see when estimated prefix reuse outweighs queue depth. |
+| 29 | [How EPP finds prefill and decode Pods](https://sttts.github.io/kube-ai-workshop/slides.html#disaggset-role-matching) | Follow the DisaggregatedSet Pod templates into one shared InferencePool and two llm-d role filters. |
+| 30 | [Gang scheduling](https://sttts.github.io/kube-ai-workshop/slides.html#gang-scheduling) | Introduce the PodGroup and its minimum size before the one-slot exercise. |
+| 31 | What happens with one free slot? | Switch from independent pods to a gang and remove the blocker to animate the bindings. |
+| 32 | The native scheduler places a minimum group | `minCount` and `spec.schedulingGroup` next to the transition from zero to two bound. |
+| 33 | Workload templates and running PodGroups | Optional alpha Job integration. Contrast the controller-generated chain with the manual PodGroup lab. |
+| 34 | KAI adds queue policy to placement | Scheduler selection, queue membership and the Job's minimum member count. |
+| 35 | KAI queue admission and pod binding | Queue, PodGroup, BindRequest, binder and selected Node. |
+| 36 | [Dynamic Resource Allocation](https://sttts.github.io/kube-ai-workshop/slides.html#dra-section) | Show how the scheduler matches a ResourceClaim to advertised devices. |
+| 37 | Discover devices before making a claim | Conventional extended GPU resources, ResourceSlice inventory and DeviceClass. |
+| 38 | Follow a claim into the container | Walk inventory, CEL matching, allocation and reservation, Pod binding and runtime CDI injection. |
+| 39 | Wire a claim to the container | Compare the lab's CEL selector, Pod-level claim reference and container claim name. |
+| 40 | Allocate one device and explain a failure | Matching and impossible device requirements on the same kind cluster. |
+| 41 | One allocated GPU reaches a container | Trace DRA node preparation, CDI device IDs and CRI container creation on an NVIDIA node. |
+| 42 | What runs when CUDA launches a kernel? | Trace the inference process, CUDA runtime, user-mode driver, host kernel module and physical GPU. |
+| 43 | [Workload hierarchies](https://sttts.github.io/kube-ai-workshop/slides.html#workload-section) | Preview the leader ownership chain from a LeaderWorkerSet to a Pod. |
+| 44 | Which unit does each manifest define? | Compare group sizes, role slices and clique scaling. Follow each manifest’s nesting down to its Pod spec. |
+| 45 | LeaderWorkerSet down to the pods | Leader and worker StatefulSets, pod ownership and headless DNS. |
+| 46 | DisaggregatedSet down to the pods | Slices, revisions, roles, child LWS, role Services and the RoleScaler. |
+| 47 | Grove down to the pods | PodCliqueSet, PodCliqueScalingGroup, PodClique, PodGangMap, PodGang and the KAI PodGroup. |
+| 48 | Find the layer that is waiting | Exit exercise with node assignment, pod readiness, route conditions and endpoint selection. |
+| 49 | From a Dynamo graph to scheduled pods | Optional Dynamo v1.7.1 comparison of Grove, component and DisaggregatedSet providers. |
+| 50 | How KEDA scales a standalone DisaggregatedSet | Optional prefill queue metric → KEDA-managed HPA → RoleScaler → ready role groups. |
 
 
 Graph edges use distinct styles for ownership, references or selectors, controller actions, and request traffic. Play or step through the highlighted edges to distinguish an `ownerReferences` edge from an `HTTPRoute` reference, a Service selector, or a scheduler action. Select a resource to inspect its labeled YAML excerpt while keeping your place on the graph. Generated names reflect example snapshots; use the lab selectors for your own object names. Use the [YAML reference](YAML-REFERENCE.md) for all object excerpts and the lab files for complete manifests and commands.
