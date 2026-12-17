@@ -18,36 +18,49 @@ function mountSlidePlayer(slide, controls, sequence, render, { name, resetLabel 
   controls.append(reset, back, play, next);
   let step = -1;
   let timer;
+  let deadline;
+  let remaining;
 
-  function show() {
+  function updateControls() {
+    const playing = timer !== undefined;
     reset.disabled = step < 0;
     back.disabled = step <= 0;
     next.disabled = step >= sequence.length - 1;
-    play.textContent = timer !== undefined ? 'Pause' : step >= sequence.length - 1 ? 'Replay' : `Play ${name}`;
-    play.setAttribute('aria-pressed', String(timer !== undefined));
+    play.textContent = playing ? 'Pause' : step >= sequence.length - 1 ? 'Replay' : `Play ${name}`;
+    play.setAttribute('aria-pressed', String(playing));
+    controls.dataset.playing = String(playing);
+  }
+
+  function show() {
+    updateControls();
     render(sequence[step], step, sequence.length);
   }
 
   function pause() {
+    if (timer === undefined) return;
     clearTimeout(timer);
-    if (timer !== undefined) {
-      timer = undefined;
-      play.textContent = step >= sequence.length - 1 ? 'Replay' : `Play ${name}`;
-      play.setAttribute('aria-pressed', 'false');
-    }
+    remaining = Math.max(0, deadline - performance.now());
+    timer = undefined;
+    updateControls();
   }
 
   function place(target) {
     pause();
+    remaining = undefined;
     step = Math.max(-1, Math.min(target, sequence.length - 1));
     show();
   }
 
+  function schedule(delay) {
+    deadline = performance.now() + delay;
+    timer = setTimeout(advance, delay);
+  }
+
   function advance() {
     step++;
-    timer = step < sequence.length - 1
-      ? setTimeout(advance, typeof pace === 'function' ? pace(sequence[step]) : pace)
-      : undefined;
+    timer = undefined;
+    remaining = undefined;
+    if (step < sequence.length - 1) schedule(typeof pace === 'function' ? pace(sequence[step]) : pace);
     show();
   }
 
@@ -57,6 +70,11 @@ function mountSlidePlayer(slide, controls, sequence, render, { name, resetLabel 
   play.addEventListener('click', () => {
     if (timer !== undefined) {
       pause();
+      return;
+    }
+    if (remaining !== undefined) {
+      schedule(remaining);
+      updateControls();
       return;
     }
     if (step === sequence.length - 1) step = -1;
@@ -75,37 +93,58 @@ function mountTokenDemo() {
   const slide = document.getElementById('tokens');
   const demo = slide.querySelector('.token-demo');
   const controls = demo.querySelector('.demo-controls');
-  const format = demo.querySelector('select');
-  const track = [...demo.querySelectorAll('.token-phase')];
+  const replica = demo.querySelector('select');
+  const queue = demo.querySelector('.request-queue');
+  const prefillGrid = demo.querySelector('.prefill-grid');
   const stream = [...demo.querySelectorAll('.stream-token')];
   const status = demo.querySelector('.demo-status');
   const ttft = demo.querySelector('[data-metric="ttft"]');
+  const prefillMetric = demo.querySelector('[data-metric="prefill"]');
+  const slowdown = 8;
+  const queueMs = 120;
+  const decodeMs = 65;
 
   function stages(warm) {
-    const prefill = warm ? 180 : 690;
+    const prefillMs = warm ? 180 : 690;
+    prefillMetric.value = `${prefillMs} ms`;
+    prefillGrid.style.setProperty('--prefill-time', `${prefillMs * slowdown}ms`);
     return [
-      { phase: 0, tokens: 0, duration: 120, text: 'The request waits for an execution slot.' },
-      { phase: 1, tokens: 0, duration: prefill, text: warm
-        ? 'Prefill reuses matching prefix KV blocks and processes the remaining prompt tokens.'
-        : 'Prefill processes the prompt and writes its attention KV blocks.' },
-      { phase: 2, tokens: 1, duration: 65, ttft: 120 + prefill + 65, text: 'The first token arrives. TTFT includes queueing and prefill.' },
-      { phase: 3, tokens: 2, duration: 65, ttft: 120 + prefill + 65, text: 'Decode appends one token and extends its KV state.' },
-      { phase: 3, tokens: 3, duration: 65, ttft: 120 + prefill + 65, text: 'The stream advances by another token. The example inter-token gap is 65 ms.' },
-      { phase: 3, tokens: 4, duration: 65, ttft: 120 + prefill + 65, text: 'The example completes. Prefix caching changes prefill work in this replay.' },
+      { duration: queueMs, text: 'Request B waits for an execution slot.' },
+      { duration: prefillMs, text: warm
+        ? 'Request B reuses A’s cached prefix KV at every layer. Only the new question needs prefill.'
+        : 'Request B computes KV for the entire prompt, layer by layer.' },
+      ...stream.map((_, index) => ({
+        duration: decodeMs,
+        ttft: queueMs + prefillMs,
+        text: index === 0
+          ? 'Token 1 arrives when prefill finishes. This marks the time to first token.'
+          : `Decode step ${index} emits token ${index + 1}, 65 ms after the preceding token.`,
+      })),
     ];
   }
 
-  const setStages = mountSlidePlayer(slide, controls, stages(false), stage => {
-    for (const [index, cell] of track.entries()) {
-      cell.dataset.state = !stage || index > stage.phase ? 'waiting' : index < stage.phase ? 'done' : 'active';
-      if (stage?.phase === index) cell.style.setProperty('--phase-time', `${Math.max(550, stage.duration * 2.4)}ms`);
-    }
-    for (const [index, token] of stream.entries()) token.hidden = index >= (stage?.tokens ?? 0);
+  const setStages = mountSlidePlayer(slide, controls, stages(false), (stage, step) => {
+    queue.dataset.state = step === 0 ? 'active' : 'idle';
+    prefillGrid.dataset.state = step < 1 ? 'waiting' : step === 1 ? 'active' : 'done';
+    prefillGrid.dataset.animated = controls.dataset.playing;
+    for (const [index, token] of stream.entries()) token.hidden = step < index + 2;
     ttft.value = stage?.ttft ? `${stage.ttft} ms` : '—';
-    status.value = stage?.text ?? 'Illustrative timings. Choose a prefix state and replay the request.';
-  }, { name: 'request', pace: stage => Math.max(850, stage.duration * 2.4) });
+    status.value = stage?.text ?? 'Choose a replica and play Request B. The diagrams show its prefill work and each output token.';
+  }, { name: 'request', pace: stage => stage.duration * slowdown });
 
-  format.addEventListener('change', () => setStages(stages(format.value === 'warm')));
+  function selectReplica() {
+    const warm = replica.value === 'warm';
+    demo.dataset.warm = String(warm);
+    setStages(stages(warm));
+  }
+
+  replica.addEventListener('change', selectReplica);
+  for (const link of document.querySelectorAll('#cache [data-prefix-mode]')) {
+    link.addEventListener('click', () => {
+      replica.value = link.dataset.prefixMode;
+      selectReplica();
+    });
+  }
 }
 
 function mountGangDemo() {

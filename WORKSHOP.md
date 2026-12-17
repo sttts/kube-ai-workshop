@@ -38,8 +38,8 @@ Use the same placement constraint in the independent and grouped runs. The local
 | 1 | Building Distributed AI Workloads on Kubernetes | One model service on a two-worker cluster and the three live outcomes. |
 | 2 | Workshop agenda | Terminal task and observable checkpoint for each block. |
 | 3 | Who makes each decision | Reconciliation, request routing and pod placement in three lanes. |
-| 4 | From prompt to streamed tokens | Replay the queue, prefill and decode with a cold or warm prefix. TTFT and inter-token latency use illustrative timings. |
-| 5 | Prefix locality can change the best endpoint | Two prompts share a cached prefix. Queue depth gives the picker another reason to favor an endpoint. |
+| 4 | From prompt to streamed tokens | Watch prefill fill KV across prompt positions layer by layer. The first output marks TTFT, then decode emits subsequent tokens one at a time. Compare an illustrative replay on a cold and a warm replica. |
+| 5 | Same prefix, different questions | Compare the exact shared prefix and the different question in two prompts. Trace which KV blocks Request B reuses on Replica A and what it recomputes on Replica B. Discuss when a shorter queue outweighs the prefill savings. |
 | 6 | Serve a real model on CPU | Model reference, runtime preset and replica count next to the startup sequence. |
 | 7 | Trace the route and the picker callback | Separate arrows for backend selection and the forwarded request. |
 | 8 | Replicas, shards and serving roles | Identical replicas, tensor-parallel ranks and separate prefill/decode pools. |

@@ -37,11 +37,6 @@
   .wait { border-color: #ffcd7d; background: #3c3028; }
   .faint { border-color: #4a6374; color: #b7c8d3; }
   .box span { display: block; margin-top: .45cqw; color: #d3e0e5; font-size: 1.34cqw; }
-  .track { display: grid; grid-template-columns: .48fr 1fr .14fr .8fr .8fr; gap: .45cqw; }
-  .track > span { padding: .8cqw .6cqw; font-size: 1.36cqw; }
-  .bracket { border: solid #a9cbff; border-width: 0 .11cqw .11cqw; text-align: center; color: #a9cbff; font-size: 1.43cqw; padding: .7cqw; }
-  .cache { display: grid; grid-template-columns: 12cqw 1fr 1fr; gap: .6cqw; align-items: center; }
-  .cache strong { font-size: 1.6cqw; }
   .note { border-left: .3cqw solid #ffcd7d; padding-left: 1.2cqw; }
   .lanes { display: grid; gap: .9cqw; }
   .lane { display: grid; grid-template-columns: 22cqw 1fr; gap: 2cqw; align-items: center; }
@@ -80,17 +75,47 @@
   .demo-status { display: block; color: #d3e0e5; font-size: 1.25cqw; line-height: 1.32; }
   .print-only { display: none; }
   .token-demo .demo-controls select { margin-right: .4cqw; }
-  .token-phases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .55cqw; }
-  .token-phase { position: relative; overflow: hidden; min-height: 4.4cqw; display: grid; align-items: center; text-align: center; isolation: isolate; }
-  .token-phase[data-state='done'] { background: #183a39; border-color: #69e1ca; }
-  .token-phase[data-state='active'] { border-color: #69e1ca; }
-  .token-phase[data-state='active']::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #286959; transform-origin: left center; animation: cue-fill var(--phase-time, 850ms) linear both; }
-  .stream { display: flex; align-items: center; flex-wrap: wrap; min-height: 4.35cqw; gap: .55cqw; padding: .7cqw 1cqw; background: #070e15; font-size: 1.75cqw; }
-  .stream-token:not([hidden]) { color: #99eedc; animation: token-enter 220ms ease-out both; }
-  .stream-label { color: #a9cbff; font-size: 1.2cqw; margin-right: .7cqw; }
-  .token-metrics { display: flex; gap: 2.1cqw; flex-wrap: wrap; }
-  .token-metrics p { font-size: 1.4cqw; }
-  .token-metrics output { color: #99eedc; font-weight: 650; }
+  .token-demo .demo-controls .small { order: 1; margin-left: auto; }
+  .inference-flow { display: grid; grid-template-columns: 9cqw 1.12fr .75fr; gap: 1.6cqw; }
+  .inference-flow article { display: grid; gap: .65cqw; align-content: start; }
+  .inference-flow article > .small { min-height: 3.8cqw; }
+  .inference-flow h3 { font-size: 1.85cqw; }
+  .request-queue { color: #b7c8d3; padding-right: .75cqw; border-right: 1px solid #536e81; }
+  .request-queue[data-state='active'] { color: #ffcd7d; border-color: currentColor; }
+  .prefill-grid { display: grid; grid-template-columns: 5.2cqw repeat(3, 1fr); gap: .45cqw; }
+  .prefill-grid .prompt-piece { min-height: 3.75cqw; display: grid; place-items: center; }
+  .prompt-piece { padding: .55cqw .7cqw; border: 1px solid #688292; background: #19313e; font-size: 1.24cqw; line-height: 1.15; }
+  .prompt-piece.shared { border-color: #a9cbff; background: #203450; color: #d7e7ff; }
+  .prefill-layers { align-self: center; color: #b7c8d3; font-size: 1.22cqw; }
+  .kv-column { position: relative; height: 7.3cqw; display: grid; place-items: center; isolation: isolate; overflow: hidden; border: 1px solid #536e81; background: #070e15; }
+  .kv-column::before { content: ''; position: absolute; inset: 0; z-index: -2; background: #286959; transform-origin: top; transform: scaleY(0); }
+  .kv-column::after { content: ''; position: absolute; inset: 0; z-index: -1; background: repeating-linear-gradient(to bottom, transparent 0 calc(25% - 1px), #101c27 0 25%); }
+  .prefill-grid[data-state='active'] .kv-column::before, .prefill-grid[data-state='done'] .kv-column::before { transform: scaleY(1); }
+  .prefill-grid[data-state='active'][data-animated='true'] .kv-column::before { animation: prefill-fill var(--prefill-time) linear both; }
+  .demo-controls[data-playing='false'] ~ .inference-flow .kv-column::before { animation-play-state: paused; }
+  .token-demo[data-warm='true'] .kv-column.shared { background: #304c73; border-color: #a9cbff; }
+  .token-demo[data-warm='true'] .kv-column.shared::before { content: none; }
+  .cached-kv { display: none; padding: .28cqw .4cqw; background: #203450; color: #d7e7ff; font-size: 1.1cqw; }
+  .token-demo[data-warm='true'] .cached-kv { display: block; }
+  .stream { display: grid; grid-template-columns: repeat(4, 1fr); padding: 1.18cqw 0 0; }
+  .stream-tick { position: relative; min-width: 0; border-top: 1px solid #536e81; padding: 1.15cqw 0 .45cqw; color: #b7c8d3; font-size: 1.07cqw; }
+  .stream-tick::before { content: ''; position: absolute; width: 1px; height: .7cqw; top: -.35cqw; left: 0; background: #b7c8d3; }
+  .stream-tick:first-child { color: #ffcd7d; border-color: #ffcd7d; }
+  .stream-token { display: block; width: max-content; margin-bottom: .65cqw; padding: .38cqw .65cqw; border: 1px solid currentColor; color: #99eedc; background: #183a39; font: 1.5cqw/1.1 ui-monospace, monospace; animation: token-enter 180ms ease-out both; }
+  .stream-token[hidden] { visibility: hidden; animation: none; }
+  .stream-tick:first-child .stream-token { color: #ffcd7d; background: #3c3028; }
+  .token-ttft { color: #ffcd7d; font-weight: 650; }
+  .token-demo .demo-status { min-height: 2.1cqw; }
+  .prefix-prompts { display: grid; grid-template-columns: 9cqw 1fr 1fr 1.15fr; gap: .45cqw .6cqw; align-items: stretch; }
+  .prefix-prompts strong { align-self: center; font-size: 1.42cqw; }
+  .prefix-prompts .prompt-piece { font-size: 1.5cqw; }
+  .prefix-match { grid-column: 2 / span 2; border: solid #a9cbff; border-width: 1px 1px 0; text-align: center; color: #a9cbff; }
+  .prefix-results { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25cqw; }
+  .prefix-results article { display: grid; gap: .62cqw; align-content: start; padding: 1.1cqw; border: 1px solid #536e81; }
+  .prefix-results h3 { font-size: 1.75cqw; }
+  .prefix-work { display: grid; grid-template-columns: repeat(3, 1fr); gap: .45cqw; }
+  .prefix-work span { padding: .48cqw .3cqw; border: 1px solid #69e1ca; color: #99eedc; background: #183a39; font-size: 1.16cqw; text-align: center; }
+  .prefix-work .reused { border-color: #a9cbff; color: #d7e7ff; background: #203450; }
   .gang-board { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); min-height: 16cqw; border-block: 1px solid #536e81; }
   .gang-lane { padding: .9cqw; border-inline-start: 1px solid #536e81; }
   .gang-lane:first-child { border-inline-start: 0; }
@@ -113,11 +138,11 @@
   .yaml-inspector footer { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 12px; font-size: 14px; }
   .yaml-inspector button { font-size: 14px; min-height: 32px; }
   .yaml-inspector .copy-status { margin-top: 8px; font-size: 13px; }
-  @keyframes cue-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes prefill-fill { from { transform: scaleY(0); } to { transform: scaleY(1); } }
   @keyframes token-enter { from { opacity: 0; transform: translateY(28%); } to { opacity: 1; transform: translateY(0); } }
   @media (prefers-reduced-motion: reduce) {
     .graph-node, .sim-pod, .slot-blocker { transition: none; }
-    .token-phase[data-state='active']::before, .stream-token { animation: none; }
+    .prefill-grid[data-state='active'][data-animated='true'] .kv-column::before, .stream-token { animation: none; }
   }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: .75cqw 1.1cqw .75cqw 0; border-bottom: .1cqw solid #3b5263; }
@@ -140,6 +165,11 @@
     .screen-only, .object-graph .graph-trail, .yaml-inspector { display: none !important; }
     .print-only { display: block; }
     .print-only.stack { display: grid; }
+    .token-demo[data-warm] .kv-column.shared { background: #070e15; border-color: #536e81; }
+    .token-demo[data-warm] .prefill-grid .kv-column::before { content: ''; transform: scaleY(1); animation: none !important; }
+    .token-demo[data-warm] .cached-kv { display: none; }
+    .token-demo .stream-token[hidden] { visibility: visible; }
+    .token-demo .stream-token { animation: none; }
   }
 </style>
 <main>
@@ -175,45 +205,81 @@
 
   <section id="tokens">
     <h2>From prompt to streamed tokens</h2>
-    <div class="stack token-demo screen-only">
-      <div class="demo-controls">
-        <select aria-label="Prompt prefix state">
-          <option value="cold">Cold prefix</option>
-          <option value="warm">Shared prefix in cache</option>
+    <div class="stack token-demo" data-warm="false">
+      <div class="demo-controls screen-only">
+        <select aria-label="Replica serving request B">
+          <option value="cold">Replica B · cold cache</option>
+          <option value="warm">Replica A · warm prefix</option>
         </select>
+        <p class="small muted">Illustrative timings · replay at ⅛ speed</p>
       </div>
-      <div class="token-phases" aria-label="Request phase">
-        <div class="token-phase box">Queue</div>
-        <div class="token-phase box">Prefill</div>
-        <div class="token-phase box">First token</div>
-        <div class="token-phase box">Decode</div>
+      <p class="print-only small muted">Request B on replica B · cold cache · illustrative timings</p>
+      <div class="inference-flow">
+        <article class="request-queue">
+          <h3>Queue</h3>
+          <p class="small">Wait for a slot</p>
+          <p class="small">120 ms <span aria-hidden="true">→</span></p>
+        </article>
+        <article>
+          <h3>Prefill</h3>
+          <p class="small muted">Process prompt positions in parallel at each layer. Store their attention keys and values (KV).</p>
+          <div class="prefill-grid" aria-label="Request B prompt and its KV state by model layer">
+            <span aria-hidden="true"></span>
+            <div class="prompt-piece shared">You are a<br>Kubernetes tutor.</div>
+            <div class="prompt-piece shared">Answer in<br>one sentence.</div>
+            <div class="prompt-piece">What is a<br>PodGroup?</div>
+            <span class="prefill-layers">Model<br>layers ↓</span>
+            <div class="kv-column shared"><span class="cached-kv">KV cached</span></div>
+            <div class="kv-column shared"><span class="cached-kv">KV cached</span></div>
+            <div class="kv-column"></div>
+          </div>
+          <p class="small screen-only"><output data-metric="prefill">690 ms</output> <span aria-hidden="true">→</span> Sample token 1 from prefill logits</p>
+          <p class="small print-only">690 ms <span aria-hidden="true">→</span> Sample token 1 from prefill logits</p>
+        </article>
+        <article>
+          <h3>Output stream</h3>
+          <p class="small muted">Each following decode step uses the previous token and extends KV.</p>
+          <div class="stream" aria-label="Output tokens spaced by their arrival time">
+            <div class="stream-tick"><span class="stream-token" hidden>#1</span>TTFT</div>
+            <div class="stream-tick"><span class="stream-token" hidden>#2</span>+65 ms</div>
+            <div class="stream-tick"><span class="stream-token" hidden>#3</span>+130 ms</div>
+            <div class="stream-tick"><span class="stream-token" hidden>#4</span>+195 ms</div>
+          </div>
+          <p class="small">One token per decode step</p>
+          <p class="small token-ttft screen-only">Time to first token <output data-metric="ttft">—</output></p>
+          <p class="small token-ttft print-only">Time to first token 810 ms</p>
+        </article>
       </div>
-      <div class="stream" aria-live="polite"><span class="stream-label">Response</span><span class="stream-token" hidden>Pods</span><span class="stream-token" hidden>run</span><span class="stream-token" hidden>on</span><span class="stream-token" hidden>nodes.</span></div>
-      <div class="token-metrics">
-        <p>Illustrative TTFT <output data-metric="ttft">—</output></p>
-        <p>Illustrative inter-token gap <strong>65 ms</strong></p>
-      </div>
-      <output class="demo-status" aria-live="polite"></output>
-      <p class="small"><a href="https://docs.vllm.ai/en/latest/design/metrics/">vLLM latency metrics</a></p>
-    </div>
-    <div class="stack print-only">
-      <div class="track" aria-label="Request timeline"><span class="box faint">Queue</span><span class="box good">Prefill</span><span class="box wait">1</span><span class="box faint">Decode</span><span class="box faint">Decode</span></div>
-      <div class="track"><div class="bracket" style="grid-column: 1 / 4">Time to first token</div><div class="bracket" style="grid-column: 4 / 6">Time between outputs</div></div>
-      <div class="split">
-        <p>Prefill processes the prompt and populates the attention KV cache.</p>
-        <p>Decode extends the sequence and its cached state as generation proceeds.</p>
-      </div>
-      <p class="small"><a href="https://docs.vllm.ai/en/latest/design/metrics/">vLLM latency metrics</a></p>
+      <output class="demo-status screen-only" aria-live="polite"></output>
+      <p class="small"><a class="screen-only" href="#cache">Where does the warm prefix come from?</a> <a class="print-only" href="https://docs.vllm.ai/en/latest/design/metrics/">vLLM latency metrics</a></p>
     </div>
   </section>
 
   <section id="cache">
-    <h2>Prefix locality can change the best endpoint</h2>
+    <h2>Same prefix, different questions</h2>
     <div class="stack">
-      <div class="cache"><strong>Request A</strong><div class="box good">Shared system prompt</div><div class="box">Question A</div></div>
-      <div class="cache"><strong>Request B</strong><div class="box good">Shared system prompt</div><div class="box">Question B</div></div>
-      <div class="flow"><div class="box good"><strong>Replica A</strong><span>Matching KV blocks and a growing queue</span></div><div class="box"><strong>Replica B</strong><span>Idle capacity and a cold prefix</span></div></div>
-      <p>A cache hit saves work on the shared prefix. Queue depth can still change which replica is the better choice.</p>
+      <div class="prefix-prompts" aria-label="Two requests with matching first tokens and different suffixes">
+        <div class="prefix-match small">Shared prefix · exact token match</div><div class="small muted">New question</div>
+        <strong>Request A</strong><div class="prompt-piece shared">You are a Kubernetes tutor.</div><div class="prompt-piece shared">Answer in one sentence.</div><div class="prompt-piece">What is a Pod?</div>
+        <strong>Request B</strong><div class="prompt-piece shared">You are a Kubernetes tutor.</div><div class="prompt-piece shared">Answer in one sentence.</div><div class="prompt-piece">What is a PodGroup?</div>
+      </div>
+      <p class="small">Replica A served Request A and still holds its KV blocks. What happens when Request B arrives?</p>
+      <div class="prefix-results">
+        <article>
+          <h3>Send B to Replica A</h3>
+          <p class="small muted">Cache hit · prefill the new question only</p>
+          <div class="prefix-work"><span class="reused">Reuse prefix KV</span><span class="reused">Reuse prefix KV</span><span>Compute suffix KV</span></div>
+          <p class="small screen-only"><a href="#tokens" data-prefix-mode="warm">Open warm replay →</a></p>
+        </article>
+        <article>
+          <h3>Send B to Replica B</h3>
+          <p class="small muted">Cache miss · prefill the entire prompt</p>
+          <div class="prefix-work"><span>Compute prefix KV</span><span>Compute prefix KV</span><span>Compute suffix KV</span></div>
+          <p class="small screen-only"><a href="#tokens" data-prefix-mode="cold">Open cold replay →</a></p>
+        </article>
+      </div>
+      <p>Both replicas generate a fresh answer. A shorter queue can outweigh the prefill savings.</p>
+      <p class="small muted">Block boundaries are schematic. vLLM reuses full cached token blocks from the start of the prompt.</p>
       <p class="small"><a href="https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/">vLLM automatic prefix caching</a></p>
     </div>
   </section>
