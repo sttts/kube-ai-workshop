@@ -1,0 +1,36 @@
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: qwen
+  namespace: workshop
+spec:
+  replicas: 2
+  router:
+    route: {}
+    scheduler:
+      tokenizer:
+        template:
+          securityContext:
+            fsGroup: 1000
+          initContainers:
+            - name: storage-initializer
+              env:
+                - name: STORAGE_ALLOW_PATTERNS
+                  value: '["*.json", "merges.txt", "chat_template.jinja", "tokenizer.model"]'
+          containers:
+            - name: main
+              image: docker.io/vllm/vllm-openai-cpu:v0.31.0
+              securityContext:
+                runAsUser: 1000
+              env:
+                - name: USER
+                  value: nonroot
+                - name: XDG_CACHE_HOME
+                  value: /tmp/cache
+              resources:
+                requests:
+                  cpu: 250m
+                  memory: 512Mi
+                limits:
+                  cpu: "1"
+                  memory: 2Gi

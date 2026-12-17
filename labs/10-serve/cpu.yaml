@@ -1,0 +1,48 @@
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceServiceConfig
+metadata:
+  name: workshop-cpu
+  namespace: workshop
+spec:
+  template:
+    securityContext:
+      fsGroup: 1000
+    initContainers:
+      - name: storage-initializer
+        env:
+          - name: TOKIO_WORKER_THREADS
+            value: "1"
+          - name: HF_XET_HIGH_PERFORMANCE
+            value: "0"
+          - name: HF_XET_NUM_CONCURRENT_RANGE_GETS
+            value: "2"
+        resources:
+          requests:
+            cpu: 250m
+            memory: 256Mi
+          limits:
+            cpu: "1"
+            memory: 3Gi
+    containers:
+      - name: main
+        image: docker.io/vllm/vllm-openai-cpu:v0.31.0
+        securityContext:
+          runAsUser: 1000
+        env:
+          - name: USER
+            value: nonroot
+          - name: TORCHINDUCTOR_CACHE_DIR
+            value: /tmp/torchinductor-cache
+          - name: VLLM_ADDITIONAL_ARGS
+            value: --enforce-eager --dtype float16 --max-model-len 1024 --max-num-seqs 4 --enable-prefix-caching --kv-cache-memory-bytes 268435456
+          - name: VLLM_CPU_OMP_THREADS_BIND
+            value: nobind
+          - name: OMP_NUM_THREADS
+            value: "2"
+        resources:
+          requests:
+            cpu: "1"
+            memory: 2Gi
+          limits:
+            cpu: "2"
+            memory: 5Gi

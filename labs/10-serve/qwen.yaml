@@ -1,0 +1,12 @@
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: qwen
+  namespace: workshop
+spec:
+  baseRefs:
+    - name: workshop-cpu
+  model:
+    uri: hf://Qwen/Qwen2.5-0.5B-Instruct
+    name: Qwen/Qwen2.5-0.5B-Instruct
+  replicas: 1

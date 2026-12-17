@@ -1,0 +1,9 @@
+{
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "messages": [
+    {"role": "system", "content": "Answer in one short sentence."},
+    {"role": "user", "content": "What does a Kubernetes scheduler do?"}
+  ],
+  "max_tokens": 32,
+  "temperature": 0
+}
