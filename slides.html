@@ -213,6 +213,8 @@
   #llm-architecture .llma-panel > p { margin-top: .38cqw; font-size: 1.34cqw; line-height: 1.2; color: #c1d2de; }
   #llm-architecture .llma-flow { display: grid; justify-items: stretch; gap: .29cqw; margin-top: 1.1cqw; }
   #llm-architecture .llma-block { border: 1px solid var(--edge); background: #19313e; padding: .62cqw .8cqw; }
+  #llm-architecture .llma-block.embedding-step { border-color: #a9cbff; color: #d7e7ff; background: #203450; }
+  #llm-architecture .llma-block.embedding-step:target { outline: .2cqw solid #ffcd7d; outline-offset: .15cqw; }
   #llm-architecture .llma-block strong, #llm-architecture .llma-expert strong {
     display: block; font-size: 1.51cqw; line-height: 1.16;
   }
@@ -773,7 +775,7 @@ kubectl -n workshop wait \
           <span class="llma-arrow" aria-hidden="true">↑</span>
           <div class="llma-block llma-layer"><strong>Layer 1</strong></div>
           <span class="llma-arrow" aria-hidden="true">↑</span>
-          <div class="llma-block"><strong>Token embeddings</strong><small>Turn token IDs into vectors</small></div>
+          <div class="llma-block embedding-step" id="input-embeddings"><strong>Token embeddings</strong><small>Turn token IDs into vectors</small></div>
         </div>
       </figure>
 
@@ -1348,7 +1350,11 @@ spec:
 
   <section id="picker-objects" hidden>
     <h2>Endpoint Picker and tokenizer workloads</h2>
-    <p class="graph-question">The optional tokenizer has its own Deployment and Service. <a href="#epp-config">Which plugins does this picker actually run?</a></p>
+    <p class="graph-question">
+      A render tokenizer can return <strong class="blue">token IDs</strong> for prefix scoring.
+      <a href="#input-embeddings">See the embedding lookup in the model Pod</a>.<br>
+      The workshop profile estimates prefix overlap from text. <a href="#epp-config">Which plugins does this picker actually run?</a>
+    </p>
     <figure><div class="object-graph" data-object-graph="picker" aria-label="Endpoint Picker and tokenizer Deployments, ReplicaSets, Pods and Services"></div></figure>
   </section>
 

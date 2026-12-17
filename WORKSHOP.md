@@ -60,7 +60,7 @@ Use the same placement constraint in the independent and grouped runs. The local
 | 17 | Trace the route and the picker callback | Trace the picker’s endpoint selection and the model pod’s local KV lookup. Check the effective picker profile and the runtime cache counters in the lab. |
 | 18 | LLM parallelism across Pods | Read the transformer stack from embeddings to logits. Trace model copies, tensor shards, vertical pipeline stages and a four-rank expert group over two two-rank attention groups. |
 | 19 | Gateway, route, pool and endpoint selection | Follow the external POST through the Envoy Service port-forward, the route and pool, the picker and the selected vLLM Pod. |
-| 20 | Endpoint Picker and tokenizer workloads | Deployments, ReplicaSets, Pods, Services and picker ServiceAccount. |
+| 20 | Endpoint Picker and tokenizer workloads | Inspect the Kubernetes objects. Follow token IDs from optional render-backed prefix scoring to the embedding lookup in the model architecture. |
 | 21 | How the Endpoint Picker is configured | Read the effective `EndpointPickerConfig`, resolve plugin instances and weights, and trace the policy from KServe to the EPP Pod. |
 | 22 | What happens with one free slot? | Switch from independent pods to a gang and remove the blocker to animate the bindings. |
 | 23 | The native scheduler places a minimum group | `minCount` and `spec.schedulingGroup` next to the transition from zero to two bound. |
