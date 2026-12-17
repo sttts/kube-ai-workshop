@@ -1,6 +1,6 @@
 # Building Distributed AI Workloads on Kubernetes
 
-A terminal-first workshop for Kubernetes users. Start a small Qwen model in a vLLM Pod on CPU, deploy the same model with KServe, add inference-aware request routing, compare gang schedulers, and allocate a mock device with DRA. The local cluster uses kind and has two workers.
+A terminal-first workshop for Kubernetes users. Start a small Qwen model in a vLLM Pod on CPU, deploy the same model with KServe, add inference-aware request routing, compare gang schedulers, and allocate a mock device with DRA. The local kind cluster has three workers. Two form the placement lab pool.
 
 ## Preload the model before using workshop Wi-Fi
 
@@ -29,7 +29,7 @@ The [PDF deck](slides.pdf) shows the explanations and the short excerpts from th
 
 ## Before the workshop
 
-Use Docker, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), kubectl v1.37, Helm 3, yq 4, curl and jq. Set aside 8 CPU cores and 16 GiB RAM for Docker. Run this from the repository directory to create the three-node cluster and prepare every numbered lab.
+Use Docker, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), kubectl v1.37, Helm 3, yq 4, curl and jq. Set aside 8 CPU cores and 16 GiB RAM for Docker. Run this from the repository directory to create the four-node cluster and prepare every numbered lab.
 
 ```sh
 bash scripts/bootstrap-kind.sh
@@ -38,9 +38,9 @@ kubectl get nodes -o wide
 kubectl api-resources --api-group=scheduling.k8s.io
 ```
 
-Expect one control-plane node, two labeled workers and a `PodGroup` API in `scheduling.k8s.io/v1beta1`. The bootstrap installs the pinned Gateway, KServe, LWS/DisaggregatedSet, KAI and Grove dependencies. It puts the mock DRA driver on both workers, waits for inventory and caches the vLLM CPU image. Rerun the same bootstrap to reconcile an existing workshop cluster. Open each lab terminal with the dedicated kubeconfig.
+Expect one control-plane node, three workers and a `PodGroup` API in `scheduling.k8s.io/v1beta1`. The bootstrap installs the pinned Gateway, KServe, LWS/DisaggregatedSet, KAI and Grove dependencies. It puts the mock DRA driver on the two placement workers and caches the vLLM CPU image on all three workers. Rerun the same bootstrap to reconcile an existing workshop cluster. Open each lab terminal with the dedicated kubeconfig.
 
-Both new kind workers bind-mount this same host directory read-only through `extraMounts`. The standalone, TP, PP and KServe model Pods mount the snapshot under `/mnt/models`. The separate llm-d tokenizer mounts it under `/mnt/models/base`. All serving Pods read local files. For an existing cluster without the bind mount, bootstrap copies the snapshot from the host into each worker once. Run bootstrap before reapplying any model manifests. The model weights stay on the workstation when you delete the cluster. Container images and controller packages are separate first-time downloads.
+All three kind workers bind-mount this same host directory read-only through `extraMounts`. The standalone, TP, PP and KServe model Pods mount the snapshot under `/mnt/models`. The separate llm-d tokenizer mounts it under `/mnt/models/base`. All serving Pods read local files. For an existing cluster without the bind mount, bootstrap copies the snapshot from the host into each worker once. Run bootstrap before reapplying any model manifests. The model weights stay on the workstation when you delete the cluster. Container images and controller packages are separate first-time downloads.
 
 Use `bash scripts/bootstrap-kind.sh --cluster-only` for a quicker setup of the standalone vLLM and native scheduling labs. The same cluster also supports the [static DRA inventory lab](labs/50-dra/README.md#static-inventory-without-a-node-plugin). A newly created workshop cluster includes the Kubernetes 1.37 `DRAOptionalNodeOperations` gate for that variant. Existing clusters keep their original feature gates. `WORKSHOP_CLUSTER_NAME` and `WORKSHOP_KUBECONFIG` select a separate named workshop cluster and kubeconfig file when needed.
 
@@ -48,7 +48,7 @@ Use `bash scripts/bootstrap-kind.sh --cluster-only` for a quicker setup of the s
 
 - [Start a standalone vLLM Pod](labs/05-vllm/README.md) applies `pod.yaml` and sends a real chat completion request straight to the Pod.
 - [Shard each Qwen layer across two CPU ranks](labs/06-tp2/README.md) applies [pod-tp2.yaml](labs/06-tp2/pod-tp2.yaml) and checks both ranks and a real completion.
-- [Run TP=2 across two Pods](labs/06-tp2/README.md#run-one-tp-replica-across-two-pods) uses a headless Service to discover rank 0 and runs one shard on each kind worker.
+- [Run TP=2 across two Pods](labs/06-tp2/README.md#run-one-tp-replica-across-two-pods) uses a headless Service to discover rank 0 and runs the two ranks on separate placement workers.
 - [Split the Qwen layer stack between two CPU ranks](labs/07-pp2/README.md) applies [pod-pp2.yaml](labs/07-pp2/pod-pp2.yaml) and checks both pipeline stages and a real completion.
 - [Serve Qwen on CPU with KServe](labs/10-serve/README.md) applies a model and confirms a real completion by calling the runtime directly.
 - [Route across replicas with llm-d](labs/20-route/README.md) applies a route and observes which of two model replicas serves a request.

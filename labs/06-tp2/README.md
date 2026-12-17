@@ -65,7 +65,7 @@ curl -fsS --max-time 120 http://127.0.0.1:18002/v1/chat/completions \
   | jq -er 'select(.usage.completion_tokens > 0) | .choices[0].message.content'
 ```
 
-Expect a short answer about Pod placement. The end-to-end test returned HTTP 200 and generated 26 tokens with one TP rank on each kind worker.
+Expect a short answer about Pod placement. The end-to-end test returned HTTP 200 and generated 26 tokens with one TP rank per placement worker.
 
 Stop the port-forward and remove both ranks together. Apply the same manifest again to restart the group.
 

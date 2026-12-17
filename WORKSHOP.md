@@ -6,7 +6,7 @@ Participants should already know Deployments, Services, container resource reque
 
 | Topic | What to do | Lab or walkthrough |
 | --- | --- | --- |
-| [kind preflight](https://sttts.github.io/kube-ai-workshop/slides.html#control-planes) | Verify three nodes and the PodGroup API. | [🔗](README.md#before-the-workshop "Open the kind preflight checks") |
+| [kind preflight](https://sttts.github.io/kube-ai-workshop/slides.html#control-planes) | Verify four nodes and the PodGroup API. | [🔗](README.md#before-the-workshop "Open the kind preflight checks") |
 | [Standalone vLLM on CPU](https://sttts.github.io/kube-ai-workshop/slides.html#vllm-pod) | Generate a chat completion with Qwen. | [🔗](labs/05-vllm/README.md#start-the-pod "Open the standalone vLLM lab") |
 | [Tensor parallelism (TP=2)](https://sttts.github.io/kube-ai-workshop/slides.html#vllm-command) | Shard each layer across two CPU ranks. | [🔗](labs/06-tp2/README.md#start-two-ranks-and-generate-a-completion "Open the tensor parallelism lab") |
 | [Pipeline parallelism (PP=2)](https://sttts.github.io/kube-ai-workshop/slides.html#vllm-command) | Split the model layers across two stages. | [🔗](labs/07-pp2/README.md#start-two-stages "Open the pipeline parallelism lab") |
@@ -24,7 +24,7 @@ Participants should already know Deployments, Services, container resource reque
 
 ## Lab sequence
 
-[Before the clock](README.md#before-the-workshop), run `bash scripts/bootstrap-kind.sh` to prepare three nodes, the model image, a shared Qwen snapshot, the controllers and the mock DRA inventory. For the live serving labs, all Pods read the snapshot from the workers. The live labs run on kind. Dynamo and KEDA are architecture walkthroughs. Apply one numbered phase at a time and inspect the checkpoint before moving on. Each live phase should have a complete YAML file, a copyable apply command and a reset or cleanup command. Keep installer manifests versioned and expose waits for CRD establishment, controller availability, and model readiness.
+[Before the clock](README.md#before-the-workshop), run `bash scripts/bootstrap-kind.sh` to prepare four nodes, the model image, a shared Qwen snapshot, the controllers and the mock DRA inventory. For the live serving labs, all Pods read the snapshot from the workers. The live labs run on kind. Dynamo and KEDA are architecture walkthroughs. Apply one numbered phase at a time and inspect the checkpoint before moving on. Each live phase should have a complete YAML file, a copyable apply command and a reset or cleanup command. Keep installer manifests versioned and expose waits for CRD establishment, controller availability, and model readiness.
 
 | Phase | Change in YAML | What to inspect |
 | --- | --- | --- |

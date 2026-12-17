@@ -98,7 +98,7 @@ kubectl -n workshop wait --for=jsonpath='{.status.readyReplicas}'=1 \
   deployment/qwen-kserve --timeout=5m
 ```
 
-To release both workers before the placement labs, delete the serving resources:
+To release serving capacity before the placement labs, delete the serving resources:
 
 ```sh
 kubectl delete -k labs/20-route

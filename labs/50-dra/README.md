@@ -4,7 +4,7 @@ This workshop section uses the Kubernetes example DRA driver. The devices and th
 
 ## Driver inventory
 
-The [kind bootstrap](../../README.md#before-the-workshop) starts the pinned upstream mock driver on both workers and waits for each worker to publish fake GPUs. If you started with `--cluster-only`, you can install the mock driver on its own. Run this from the repository root with the workshop kubeconfig selected.
+The [kind bootstrap](../../README.md#before-the-workshop) starts the pinned upstream mock driver on the two placement workers and waits for both to publish fake GPUs. If you started with `--cluster-only`, you can install the mock driver on its own. Run this from the repository root with the workshop kubeconfig selected.
 
 ```sh
 bash scripts/bootstrap-dra-mock.sh

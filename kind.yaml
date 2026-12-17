@@ -26,3 +26,10 @@ nodes:
     labels:
       workshop.local/worker: "true"
       workshop.local/blocked: "true"
+  # This worker can run serving Pods and stays outside the placement lab pool.
+  - role: worker
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+    extraMounts:
+      - hostPath: ./.workshop-models
+        containerPath: /opt/workshop/models
+        readOnly: true

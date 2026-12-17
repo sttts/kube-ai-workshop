@@ -746,14 +746,14 @@
 
   <section id="agenda" hidden>
     <h2>Workshop agenda</h2>
-    <p class="small"><strong>Setup</strong> · Run <code>scripts/bootstrap-kind.sh</code> for three nodes, controllers, the preloaded Qwen snapshot and mock device inventory.</p>
+    <p class="small"><strong>Setup</strong> · Run <code>scripts/bootstrap-kind.sh</code> for four nodes, controllers, the preloaded Qwen snapshot and mock device inventory.</p>
     <div class="agenda-grid">
       <table aria-label="Serving and scheduling">
         <thead><tr><th scope="col">Slide</th><th scope="col">Topic</th><th scope="col">Lab</th></tr></thead>
         <tbody>
           <tr>
             <td data-slide-number></td>
-            <td><a href="#control-planes">kind preflight</a><span class="agenda-checkpoint">Verify three nodes and the PodGroup API.</span></td>
+            <td><a href="#control-planes">kind preflight</a><span class="agenda-checkpoint">Verify four nodes and the PodGroup API.</span></td>
             <td><a class="lab-link agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/README.md#before-the-workshop" target="_blank" rel="noopener" aria-label="Open the kind preflight checks" title="Open the kind preflight checks"></a></td>
           </tr>
           <tr>
@@ -1432,7 +1432,7 @@ kubectl -n workshop port-forward \
           <p class="small">vLLM starts both ranks inside the Pod. <a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/06-tp2/README.md#start-two-ranks-and-generate-a-completion">One-Pod exercise and cleanup</a></p>
         </div>
         <div class="tight">
-          <h3>Two Pods · one rank on each kind worker</h3>
+          <h3>Two Pods · one rank per placement worker</h3>
           <pre><code>kubectl apply -f labs/06-tp2/two-pods.yaml
 kubectl -n workshop wait --for=condition=Ready \
   pod/qwen-tp2-leader --timeout=10m

@@ -2,7 +2,7 @@
 
 ## Prepare before the session
 
-Run the [workshop bootstrap](../../README.md#before-the-workshop) once. It installs the pinned Gateway and KServe dependencies and caches the multi-architecture vLLM CPU image on both workers. If you started a cluster with `--cluster-only`, run `bash scripts/bootstrap-serving.sh` with the workshop kubeconfig selected to install the serving dependencies. Run these and all following commands from the repository root.
+Run the [workshop bootstrap](../../README.md#before-the-workshop) once. It installs the pinned Gateway and KServe dependencies and caches the multi-architecture vLLM CPU image on all three workers. If you started a cluster with `--cluster-only`, run `bash scripts/bootstrap-serving.sh` with the workshop kubeconfig selected to install the serving dependencies. Run these and all following commands from the repository root.
 
 ## Apply the service
 
