@@ -196,6 +196,20 @@
   .epp-scorer h4 code { font-size: 1.05cqw; }
   .epp-scorer h4 span { flex: none; color: #ffcd7d; font-size: 1.22cqw; }
   .epp-pipeline-source { margin-top: .75cqw; }
+  #disaggset-role-matching h2 { margin-bottom: .72cqw; }
+  .disagg-match { display: grid; grid-template-columns: minmax(0, .86fr) minmax(0, 1fr); gap: 1.5cqw; margin-top: 1cqw; }
+  .disagg-match h3 { margin-bottom: .42cqw; font-size: 1.65cqw; }
+  .disagg-match pre { padding: .68cqw .85cqw; font-size: 1.17cqw; line-height: 1.26; }
+  .disagg-match-pool pre { border-color: #a9cbff; }
+  .disagg-match-lanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75cqw; }
+  .disagg-match-lane { display: grid; gap: .44cqw; --role-color: #69e1ca; }
+  .disagg-match-lane:first-child { --role-color: #ffcd7d; }
+  .disagg-match-edge { text-align: center; color: #a9cbff; font-size: 1.24cqw; line-height: 1.3; }
+  .disagg-match-edge span { font-size: 1.55cqw; }
+  .disagg-match-pod, .disagg-match-filter { display: grid; gap: .22cqw; border: 1px solid var(--role-color); padding: .48cqw .65cqw; background: #19313e; }
+  .disagg-match-pod strong, .disagg-match-filter strong { font-size: 1.48cqw; }
+  .disagg-match-pod code, .disagg-match-filter code { color: var(--role-color); font-size: 1.29cqw; }
+  .disagg-match-note { margin-top: .63cqw; }
   .epp-score-example { margin-top: 1.25cqw; }
   .epp-score-example caption { margin-bottom: .35cqw; text-align: left; font-size: 1.57cqw; font-weight: 700; }
   .epp-score-example :is(th, td) { font-size: 1.4cqw; padding-block: .53cqw; font-variant-numeric: tabular-nums; }
@@ -1604,6 +1618,70 @@ kind: EndpointPickerConfig
         <tr><th scope="row">B · 0 waiting</th><td>1.00</td><td>0.70</td><td>0.00</td><td>0.50</td><td>4.40</td></tr>
       </tbody>
     </table>
+  </section>
+
+  <section id="disaggset-role-matching" hidden>
+    <h2>How EPP finds prefill and decode Pods</h2>
+    <p class="small">One DisaggregatedSet slice creates a LeaderWorkerSet for each role. Here each role has one serving Pod.</p>
+    <div class="disagg-match">
+      <div>
+        <h3>DisaggregatedSet · label the Pod templates</h3>
+        <pre><code>apiVersion: disaggregatedset.x-k8s.io/v1
+kind: DisaggregatedSet
+metadata: {name: <span class="blue">qwen-pd</span>}
+spec:
+  slices: 1
+  roles:
+  - name: <span class="gold">prefill</span>
+    spec:
+      replicas: 1
+      leaderWorkerTemplate:
+        size: 1
+        workerTemplate:
+          metadata:
+            labels: {<span class="gold">llm-d.ai/role: prefill</span>}
+          # Pod spec omitted
+  - name: <span class="accent">decode</span>
+    spec:
+      replicas: 1
+      leaderWorkerTemplate:
+        size: 1
+        workerTemplate:
+          metadata:
+            labels: {<span class="accent">llm-d.ai/role: decode</span>}
+          # Pod spec omitted</code></pre>
+      </div>
+      <figure aria-label="An InferencePool matches both Pods by DisaggregatedSet name. EPP filters the candidates by their llm-d role labels.">
+        <div class="disagg-match-pool">
+          <h3>InferencePool · discover both roles</h3>
+          <pre><code>apiVersion: inference.networking.k8s.io/v1
+kind: InferencePool
+metadata: {name: qwen-pd}
+spec:
+  selector:
+    matchLabels:
+      <span class="blue">disaggregatedset.x-k8s.io/name: qwen-pd</span>
+  # Ports and picker reference omitted</code></pre>
+        </div>
+        <div class="disagg-match-lanes">
+          <div class="disagg-match-lane">
+            <div class="disagg-match-edge"><span aria-hidden="true">↓</span> pool selector matches</div>
+            <div class="disagg-match-pod"><strong>Prefill Pod</strong><code>llm-d.ai/role: prefill</code></div>
+            <div class="disagg-match-edge"><span aria-hidden="true">↓</span> stays eligible in</div>
+            <div class="disagg-match-filter"><strong>EPP <code>prefill</code> profile</strong><code>prefill-filter</code></div>
+          </div>
+          <div class="disagg-match-lane">
+            <div class="disagg-match-edge"><span aria-hidden="true">↓</span> pool selector matches</div>
+            <div class="disagg-match-pod"><strong>Decode Pod</strong><code>llm-d.ai/role: decode</code></div>
+            <div class="disagg-match-edge"><span aria-hidden="true">↓</span> stays eligible in</div>
+            <div class="disagg-match-filter"><strong>EPP <code>decode</code> profile</strong><code>decode-filter</code></div>
+          </div>
+        </div>
+        <p class="small disagg-match-note">The controller adds <code class="blue">disaggregatedset.x-k8s.io/name</code> and <code>disaggregatedset.x-k8s.io/role</code> to the Pods.</p>
+        <p class="small disagg-match-note">EPP picks decode first and runs the prefill profile when the configured decider asks for it.</p>
+      </figure>
+    </div>
+    <p class="small disagg-match-note"><a href="#disaggregatedset-objects">Trace the generated objects</a> · <a href="https://github.com/llm-d/llm-d-router/blob/v0.10.0/deploy/config/pd-epp-config.yaml">Full llm-d P/D picker config</a></p>
   </section>
 
   <section id="capacity" hidden>
