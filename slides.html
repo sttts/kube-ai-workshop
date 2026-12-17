@@ -154,7 +154,10 @@
   .note { border-left: .3cqw solid #ffcd7d; padding-left: 1.2cqw; }
   .lanes { display: grid; gap: .9cqw; }
   .lane { display: grid; grid-template-columns: 22cqw 1fr; gap: 2cqw; align-items: center; }
-  .lane > p { font-weight: 650; }
+  .decision-role { display: grid; gap: .48cqw; }
+  .decision-role > p:first-child { font-weight: 650; }
+  .decision-role .marker-note { font-size: 1.98cqw; }
+  .decision-role .marker-note::before { transform: rotate(86deg); align-self: start; margin-top: .63cqw; }
   .slots { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .8cqw; align-items: center; }
   .slots > p { font-size: 1.5cqw; }
   .slots .box { padding: .75cqw; }
@@ -516,10 +519,55 @@
   <section id="control-planes" hidden>
     <h2>Who makes each decision</h2>
     <div class="lanes">
-      <div class="lane"><p>Reconciliation</p><div class="flow"><div class="box">LLMInferenceService</div><div class="arrow">→</div><div class="box good">KServe</div><div class="arrow">→</div><div class="box">Deployment and Service</div></div></div>
-      <div class="lane"><p>Request routing</p><div class="flow"><div class="box">Incoming chat request</div><div class="arrow">→</div><div class="box good">llm-d Endpoint Picker</div><div class="arrow">→</div><div class="box">Backend selection</div></div></div>
-      <div class="lane"><p>Pod placement</p><div class="flow"><div class="box">Pending pods</div><div class="arrow">→</div><div class="box good">kube-scheduler or KAI</div><div class="arrow">→</div><div class="box">Pod bound to a node</div></div></div>
-      <div class="lane"><p>Request execution</p><div class="flow"><div class="box">Request at chosen pod</div><div class="arrow">→</div><div class="box good">vLLM</div><div class="arrow">→</div><div class="box">Queues request and checks local KV</div></div></div>
+      <div class="lane">
+        <div class="decision-role">
+          <p>Reconciliation</p>
+          <p class="marker-note"><span>Also Dynamo Operator<br>or Modelplane</span></p>
+        </div>
+        <div class="flow">
+          <div class="box">LLMInferenceService</div>
+          <div class="arrow">→</div>
+          <div class="box good">KServe</div>
+          <div class="arrow">→</div>
+          <div class="box">Deployment and Service</div>
+        </div>
+      </div>
+      <div class="lane">
+        <div class="decision-role">
+          <p>Request routing</p>
+          <p class="marker-note" data-ink="network"><span>Also Dynamo Router</span></p>
+        </div>
+        <div class="flow">
+          <div class="box">Incoming chat request</div>
+          <div class="arrow">→</div>
+          <div class="box good">llm-d Endpoint Picker</div>
+          <div class="arrow">→</div>
+          <div class="box">Backend selection</div>
+        </div>
+      </div>
+      <div class="lane">
+        <div class="decision-role"><p>Pod placement</p></div>
+        <div class="flow">
+          <div class="box">Pending pods</div>
+          <div class="arrow">→</div>
+          <div class="box good">kube-scheduler or KAI</div>
+          <div class="arrow">→</div>
+          <div class="box">Pod bound to a node</div>
+        </div>
+      </div>
+      <div class="lane">
+        <div class="decision-role">
+          <p>Request execution</p>
+          <p class="marker-note" data-ink="execution"><span>Also SGLang<br>or TensorRT-LLM</span></p>
+        </div>
+        <div class="flow">
+          <div class="box">Request at chosen pod</div>
+          <div class="arrow">→</div>
+          <div class="box good">vLLM</div>
+          <div class="arrow">→</div>
+          <div class="box">Queues request and checks local KV</div>
+        </div>
+      </div>
     </div>
     <p class="small preflight-checks"><strong>Preflight</strong> · <code>kubectl get nodes</code> · <code>kubectl api-resources --api-group=scheduling.k8s.io</code></p>
   </section>

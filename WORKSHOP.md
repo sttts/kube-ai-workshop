@@ -43,7 +43,7 @@ Use the same placement constraint in the independent and grouped runs. The local
 | --- | --- | --- |
 | 1 | Building Distributed AI Workloads on Kubernetes | Karaoke cover and workshop title. |
 | 2 | Workshop agenda | Preflight, live checkpoints, optional paths and a three-minute diagnosis. |
-| 3 | Who makes each decision | Workload reconciliation, request routing, Pod placement and vLLM request execution. |
+| 3 | Who makes each decision | Distinguish workload reconciliation, request routing, Pod placement and request execution. Map Dynamo Operator, Modelplane, Dynamo Router, SGLang and TensorRT-LLM to the relevant roles. |
 | 4 | Start vLLM in a Pod | Annotated Lab 1 Pod command, local model path, readiness and a direct Pod port-forward. |
 | 5 | Generate a chat completion | HTTP `POST`, request JSON and the response field displayed by `jq`. |
 | 6 | From prompt to streamed tokens | Play one cold request. Watch prefill build KV layer by layer, follow the arrival-to-first-token bracket, and trace how each decode step uses the previous token. |
