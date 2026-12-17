@@ -32,8 +32,27 @@
   .cover-wish { margin-top: 2.2cqw; font-size: 1.5cqw; font-weight: 680; }
   .cover-photo { position: absolute; inset: 14.5% 5.3% 15% 54%; padding: .6cqw; border: .17cqw solid #141831; background: #fffaf0; box-shadow: 1cqw 1cqw #4e38bf; transform: rotate(4deg); }
   .cover-photo img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 93% center; }
-  .sick-note { position: absolute; top: 4.5%; right: 6%; padding: .56cqw .92cqw; border: .16cqw solid #141831; background: #fffaf0; box-shadow: .24cqw .24cqw #141831; font-size: 1.65cqw; font-weight: 780; transform: rotate(-3deg); }
-  .sick-note::after { content: ''; position: absolute; top: calc(100% + .26cqw); left: 1.6cqw; width: 7.5cqw; height: 1.8cqw; background: #141831; clip-path: polygon(0 40%, 79% 40%, 79% 0, 100% 50%, 79% 100%, 79% 60%, 0 60%); transform: rotate(137deg); transform-origin: 0 50%; }
+  .sick-note {
+    position: absolute; top: 41%; right: 2.8%; padding: .56cqw .92cqw;
+    border: .16cqw solid #141831; background: #fffaf0; box-shadow: .24cqw .24cqw #141831;
+    font-size: 1.65cqw; font-weight: 780; transform: rotate(-3deg);
+  }
+  .sick-note::after {
+    content: ''; position: absolute; top: calc(100% + .75cqw); right: -5.7cqw;
+    width: 9.6cqw; height: 2cqw; background: #fffaf0;
+    clip-path: polygon(0 40%, 79% 40%, 79% 0, 100% 50%, 79% 100%, 79% 60%, 0 60%);
+    transform: rotate(126deg); transform-origin: 0 50%;
+  }
+  .handwritten-note {
+    position: absolute; left: 9%; bottom: 8%; color: #342672; transform: rotate(-6deg);
+    font-family: "Virgil", "Excalifont", "Bradley Hand", "Segoe Print", cursive;
+    font-size: 2.85cqw; font-weight: 700; line-height: 1.15;
+  }
+  .handwritten-note em { position: relative; font-style: normal; }
+  .handwritten-note em::after {
+    content: ''; position: absolute; right: -2%; bottom: -.14em; left: -3%; height: .17em;
+    border-top: .075em solid currentColor; border-radius: 48% 53% 0 0; transform: rotate(-2deg);
+  }
   .microphone { position: absolute; display: grid; place-items: center; right: 3.4%; bottom: 10%; width: 7.5cqw; height: 7.5cqw; border: .18cqw solid #141831; border-radius: 50%; background: #ff9fca; box-shadow: .27cqw .3cqw #141831; font-size: 4.25cqw; line-height: 1; transform: rotate(-12deg); }
   .accent { color: #69e1ca; }
   .gold { color: #ffcd7d; }
@@ -403,6 +422,7 @@
     </div>
     <figure class="cover-photo"><img src="assets/erkan-karaoke.jpg" alt="Erkan in a tropical-print shirt"></figure>
     <p class="sick-note">He is sick today.</p>
+    <p class="handwritten-note">These aren’t <em>even</em> Erkan’s slides. 😅</p>
     <span class="microphone" aria-hidden="true">🎤</span>
   </section>
 
