@@ -158,28 +158,39 @@ function mountDisaggregationDemo() {
   const controls = slide.querySelector('.demo-controls');
   const roles = slide.querySelector('.pd-roles');
   const prefillGrid = slide.querySelector('.prefill-grid');
-  const arrivingHistory = slide.querySelector('[data-request="a"]');
-  const newEntries = slide.querySelectorAll('[data-append-at]');
+  const sizes = controls.querySelectorAll('[data-size]');
+  const batchCount = slide.querySelector('[data-batch-count]');
+  const kvScale = slide.querySelector('[data-kv-scale]');
   const status = slide.querySelector('.demo-status');
   const stages = [
-    { phase: 'prefill', duration: 2300, text: 'Prefill builds A’s prompt KV from the bottom model layer up and samples A1.' },
-    { phase: 'handoff', duration: 1950, text: 'The connector moves A’s prompt KV to the Decode Pod. B already has its own KV there.' },
-    { phase: 'decode', duration: 2700, text: 'A reads its prompt KV, appends KV for A1, and predicts A2. B advances using its own history.' },
-    { phase: 'decode', duration: 2400, text: 'The next step reads the enlarged histories and appends KV for A2 and B8. These reads use local GPU bandwidth.' },
+    { phase: 'prefill', duration: 2300, text: 'Prefill builds KV for the three prompt tokens of request A, layer by layer.' },
+    { phase: 'handoff', duration: 1950, text: 'The connector moves A’s prompt KV to the Decode Pod. A can then join a decode batch.' },
+    { phase: 'decode', duration: 2700, text: 'Every active request reads its own KV from HBM, adds KV for one input token, and produces its next token.' },
+    { phase: 'decode', duration: 2400, text: 'The next iteration rereads each longer history. Each active request adds one more token’s KV.' },
   ];
 
+  function updateBatchCount() {
+    const size = Number(roles.dataset.batchSize);
+    const active = Number(roles.dataset.step) < 2 ? size - 1 : size;
+    batchCount.value = `${active} active ${active === 1 ? 'request' : 'requests'}`;
+    kvScale.value = `${active}× KV`;
+  }
+
+  for (const button of sizes) {
+    button.addEventListener('click', () => {
+      roles.dataset.batchSize = button.dataset.size;
+      for (const option of sizes) option.setAttribute('aria-pressed', String(option === button));
+      updateBatchCount();
+    });
+  }
+
   mountSlidePlayer(slide, controls, stages, (stage, step, total) => {
-    const shownStep = step < 0 ? 2 : step;
+    roles.dataset.step = step < 0 ? 2 : step;
     roles.dataset.phase = stage?.phase ?? 'overview';
-    prefillGrid.dataset.state = shownStep === 0 ? 'active' : 'done';
+    prefillGrid.dataset.state = step === 0 ? 'active' : 'done';
     prefillGrid.dataset.animated = controls.dataset.playing;
-    arrivingHistory.dataset.pending = String(shownStep < 2);
-    for (const entry of newEntries) {
-      const appendAt = Number(entry.dataset.appendAt);
-      entry.dataset.new = String(appendAt === shownStep);
-      entry.dataset.upcoming = String(appendAt > shownStep);
-    }
-    status.value = stage ? `${step + 1}/${total} · ${stage.text}` : 'Play the prompt KV handoff and two decode steps.';
+    updateBatchCount();
+    status.value = stage ? `${step + 1}/${total} · ${stage.text}` : 'Compare one request with four, then play the KV handoff and two decode steps.';
   }, { name: 'KV flow', pace: stage => stage.duration });
 }
 

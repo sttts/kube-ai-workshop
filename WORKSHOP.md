@@ -45,7 +45,7 @@ Use the same placement constraint in the independent and grouped runs. The local
 | 5 | Generate a chat completion | HTTP `POST`, request JSON and the response field displayed by `jq`. |
 | 6 | From prompt to streamed tokens | Play one cold request. Watch prefill build KV layer by layer, follow the arrival-to-first-token bracket, and trace how each decode step uses the previous token. |
 | 7 | Continuous batching reshapes each step | Step through a three-request batch. See one token per decoding request, a short prompt joining, and a completed request leaving. |
-| 8 | Why separate prefill and decode? | Watch prompt KV fill from the bottom layer up, then move to the Decode Pod. Track local GPU memory reads across requests and steps. Explain independent scaling and the handoff cost. |
+| 8 | Why separate prefill and decode? | Watch three named prompt tokens fill KV from the bottom layer up. Compare 1 versus 4 requests in a decode batch and count their independent KV histories. Explain HBM capacity, per-step reads and the handoff cost. |
 | 9 | Same prefix, different questions | Trace how Request 1 warms Pod A. Compare full-block reuse with recomputation for Request 2. Play the warm and cold paths together, then add queueing to Pod A to see which first token arrives sooner. |
 | 10 | Start vLLM, then add ranks | Compare a plain vLLM server with a two-Pod GPU example. Identify shared TP and DP flags and the worker’s DP start rank. |
 | 11 | KServe overlays to vLLM argv | Separate local Kustomize overlays, optional Server-Side Apply and KServe strategic merge. Follow the CPU preset’s image and env overrides. |
