@@ -21,8 +21,18 @@
   pre code { color: inherit; }
   .muted, figcaption { color: #b7c8d3; }
   .small { font-size: 1.38cqw; }
-  .cover { display: grid; align-content: center; gap: 2cqw; background: radial-gradient(ellipse at 99% 100%, #194b49, #101c27 61%); }
-  .cover p { font-size: 2.1cqw; }
+  .karaoke-cover { position: relative; isolation: isolate; overflow: hidden; border: 0; background: #fff0bd; color: #141831; }
+  .karaoke-cover::before { content: ''; position: absolute; z-index: -1; inset: 0 0 0 60%; background: #b7adff; clip-path: polygon(20% 0, 100% 0, 100% 100%, 0 100%); }
+  .karaoke-cover::after { content: ''; position: absolute; z-index: -1; right: -3cqw; bottom: -7cqw; width: 25cqw; height: 25cqw; border-radius: 50%; background: repeating-radial-gradient(circle, #211d632f 0 1px, transparent 2px 9px); }
+  .cover-copy { position: absolute; inset: 0 auto 0 5.2%; display: grid; align-content: center; justify-items: start; }
+  .karaoke-cover h1 { margin-top: 2.5cqw; font-size: 5.06cqw; font-weight: 820; line-height: .99; letter-spacing: -.061em; }
+  .karaoke-label { padding: .67cqw 1.15cqw; border: .15cqw solid #141831; background: #ff9fca; box-shadow: .24cqw .24cqw #141831; transform: rotate(-3deg); font-weight: 850; font-size: 1.38cqw; letter-spacing: .12em; text-transform: uppercase; }
+  .karaoke-message { margin-top: 2.5cqw; font-size: 2.55cqw; font-weight: 680; line-height: 1.19; letter-spacing: -.037em; }
+  .karaoke-message span { padding: 0 .11em; box-decoration-break: clone; background: linear-gradient(transparent 62%, #ffa6cb 62% 93%, transparent 93%); }
+  .cover-wish { margin-top: 2.2cqw; font-size: 1.5cqw; font-weight: 680; }
+  .cover-photo { position: absolute; inset: 14.5% 5.3% 15% 54%; padding: .6cqw; border: .17cqw solid #141831; background: #fffaf0; box-shadow: 1cqw 1cqw #4e38bf; transform: rotate(4deg); }
+  .cover-photo img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 93% center; }
+  .microphone { position: absolute; display: grid; place-items: center; right: 3.4%; bottom: 10%; width: 7.5cqw; height: 7.5cqw; border: .18cqw solid #141831; border-radius: 50%; background: #ff9fca; box-shadow: .27cqw .3cqw #141831; font-size: 4.25cqw; line-height: 1; transform: rotate(-12deg); }
   .accent { color: #69e1ca; }
   .gold { color: #ffcd7d; }
   .blue { color: #a9cbff; }
@@ -157,7 +167,6 @@
     main { width: 13.33333in; }
     nav { display: none; }
     section, section[hidden] { display: block; height: 7.5in; aspect-ratio: auto; padding: 3.7cqw 5.2cqw; break-after: page; break-inside: avoid; }
-    section.cover { display: grid; }
     section:last-child { break-after: auto; }
     h2 { margin-bottom: 1.7cqw; }
     .object-graph { height: 36.5cqw; }
@@ -173,9 +182,15 @@
   }
 </style>
 <main>
-  <section class="cover" id="cover">
-    <h1>Building Distributed AI Workloads on Kubernetes</h1>
-    <p class="accent">Terminal workshop with KServe, llm-d and gang scheduling</p>
+  <section class="karaoke-cover" id="cover" aria-labelledby="cover-title">
+    <div class="cover-copy">
+      <p class="karaoke-label">Slide karaoke</p>
+      <h1 id="cover-title">Building Distributed<br>AI Workloads on<br>Kubernetes</h1>
+      <p class="karaoke-message">Erkan is out sick today.<br>The <span>YAML cover band</span> is filling in.</p>
+      <p class="cover-wish">Get well soon, Erkan!</p>
+    </div>
+    <figure class="cover-photo"><img src="assets/erkan-karaoke.jpg" alt="Erkan in a tropical-print shirt"></figure>
+    <span class="microphone" aria-hidden="true">🎤</span>
   </section>
 
   <section id="agenda">
