@@ -60,27 +60,28 @@ Use the same placement constraint in the independent and grouped runs. The local
 | 17 | Trace the route and the picker callback | Trace the picker’s endpoint selection and the model pod’s local KV lookup. Check the effective picker profile and the runtime cache counters in the lab. |
 | 18 | LLM parallelism across Pods | Read the transformer stack from embeddings to logits. Trace model copies, tensor shards, vertical pipeline stages and a four-rank expert group over two two-rank attention groups. |
 | 19 | Gateway, route, pool and endpoint selection | Follow the external POST through the Envoy Service port-forward, the route and pool, the picker and the selected vLLM Pod. |
-| 20 | Endpoint Picker and tokenizer workloads | Inspect the Kubernetes objects. Follow token IDs from optional render-backed prefix scoring to the embedding lookup in the model architecture. |
-| 21 | How the Endpoint Picker is configured | Read the effective `EndpointPickerConfig`, resolve plugin instances and weights, and trace the policy from KServe to the EPP Pod. |
-| 22 | What happens with one free slot? | Switch from independent pods to a gang and remove the blocker to animate the bindings. |
-| 23 | The native scheduler places a minimum group | `minCount` and `spec.schedulingGroup` next to the transition from zero to two bound. |
-| 24 | Workload templates and running PodGroups | Optional alpha Job integration. Contrast the controller-generated chain with the manual PodGroup lab. |
-| 25 | KAI adds queue policy to placement | Scheduler selection, queue membership and the Job's minimum member count. |
-| 26 | KAI queue admission and pod binding | Queue, PodGroup, BindRequest, binder and selected Node. |
-| 27 | Discover devices before making a claim | Conventional extended GPU resources, ResourceSlice inventory and DeviceClass. |
-| 28 | Follow a claim into the container | Walk inventory, CEL matching, allocation and reservation, Pod binding and runtime CDI injection. |
-| 29 | Wire a claim to the container | Compare the lab's CEL selector, Pod-level claim reference and container claim name. |
-| 30 | Allocate one device and explain a failure | Matching and impossible device requirements on the same kind cluster. |
-| 31 | One allocated GPU reaches a container | Trace DRA node preparation, CDI device IDs and CRI container creation on an NVIDIA node. |
-| 32 | What runs when CUDA launches a kernel? | Trace the inference process, CUDA runtime, user-mode driver, host kernel module and physical GPU. |
-| 33 | Which unit does each manifest define? | Compare group sizes, role slices and clique scaling. Follow each manifest’s nesting down to its Pod spec. |
-| 34 | LeaderWorkerSet down to the pods | Leader and worker StatefulSets, pod ownership and headless DNS. |
-| 35 | DisaggregatedSet down to the pods | Slices, revisions, roles, child LWS, role Services and the RoleScaler. |
-| 36 | Grove down to the pods | PodCliqueSet, PodCliqueScalingGroup, PodClique, PodGangMap, PodGang and the KAI PodGroup. |
-| 37 | Find the layer that is waiting | Exit exercise with node assignment, pod readiness, route conditions and endpoint selection. |
-| 38 | From a Dynamo graph to scheduled pods | Optional Dynamo v1.7.1 comparison of Grove, component and DisaggregatedSet providers. |
-| 39 | What would KEDA scale? | Optional prefill queue metric → KEDA-managed HPA → RoleScaler → ready role groups. |
-| 40 | How the workshop started | The original 12:39 workshop request with reactions. |
+| 20 | Endpoint Picker and tokenizer workloads | Inspect the Kubernetes objects behind endpoint selection and optional render-backed tokenization. |
+| 21 | Where the tokenizer fits | Revisit the decoder stack with the tokenizer at the bottom. Trace token IDs to embeddings in the model Pod and to prefix matching in the picker. |
+| 22 | How the Endpoint Picker is configured | Read the effective `EndpointPickerConfig`, resolve plugin instances and weights, and trace the policy from KServe to the EPP Pod. |
+| 23 | What happens with one free slot? | Switch from independent pods to a gang and remove the blocker to animate the bindings. |
+| 24 | The native scheduler places a minimum group | `minCount` and `spec.schedulingGroup` next to the transition from zero to two bound. |
+| 25 | Workload templates and running PodGroups | Optional alpha Job integration. Contrast the controller-generated chain with the manual PodGroup lab. |
+| 26 | KAI adds queue policy to placement | Scheduler selection, queue membership and the Job's minimum member count. |
+| 27 | KAI queue admission and pod binding | Queue, PodGroup, BindRequest, binder and selected Node. |
+| 28 | Discover devices before making a claim | Conventional extended GPU resources, ResourceSlice inventory and DeviceClass. |
+| 29 | Follow a claim into the container | Walk inventory, CEL matching, allocation and reservation, Pod binding and runtime CDI injection. |
+| 30 | Wire a claim to the container | Compare the lab's CEL selector, Pod-level claim reference and container claim name. |
+| 31 | Allocate one device and explain a failure | Matching and impossible device requirements on the same kind cluster. |
+| 32 | One allocated GPU reaches a container | Trace DRA node preparation, CDI device IDs and CRI container creation on an NVIDIA node. |
+| 33 | What runs when CUDA launches a kernel? | Trace the inference process, CUDA runtime, user-mode driver, host kernel module and physical GPU. |
+| 34 | Which unit does each manifest define? | Compare group sizes, role slices and clique scaling. Follow each manifest’s nesting down to its Pod spec. |
+| 35 | LeaderWorkerSet down to the pods | Leader and worker StatefulSets, pod ownership and headless DNS. |
+| 36 | DisaggregatedSet down to the pods | Slices, revisions, roles, child LWS, role Services and the RoleScaler. |
+| 37 | Grove down to the pods | PodCliqueSet, PodCliqueScalingGroup, PodClique, PodGangMap, PodGang and the KAI PodGroup. |
+| 38 | Find the layer that is waiting | Exit exercise with node assignment, pod readiness, route conditions and endpoint selection. |
+| 39 | From a Dynamo graph to scheduled pods | Optional Dynamo v1.7.1 comparison of Grove, component and DisaggregatedSet providers. |
+| 40 | What would KEDA scale? | Optional prefill queue metric → KEDA-managed HPA → RoleScaler → ready role groups. |
+| 41 | How the workshop started | The original 12:39 workshop request with reactions. |
 
 
 Graph edges use distinct styles for ownership, references or selectors, controller actions, and request traffic. Play or step through the highlighted edges to distinguish an `ownerReferences` edge from an `HTTPRoute` reference, a Service selector, or a scheduler action. Select a resource to inspect its labeled YAML excerpt while keeping your place on the graph. Generated names reflect example snapshots; use the lab selectors for your own object names. Use the [YAML reference](YAML-REFERENCE.md) for all object excerpts and the lab files for complete manifests and commands.

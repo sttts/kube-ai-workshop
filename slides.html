@@ -199,7 +199,7 @@
   .hierarchy-cards .manifest-excerpt { padding: .8cqw; font-size: 1.15cqw; line-height: 1.28; }
   .hierarchy-cards p { font-size: 1.38cqw; }
   .grid3 > div { border-top: .18cqw solid #69e1ca; padding-top: 1cqw; }
-  #llm-architecture {
+  :is(#llm-architecture, #epp-tokenizer) {
     --edge: #536e81;
     --attention: #a9cbff;
     --feed-forward: #e2c5ff;
@@ -207,22 +207,20 @@
     --zoom: #ffcd7d;
   }
   #llm-architecture h2 { margin-bottom: 0; }
-  #llm-architecture h3 { font-size: 1.98cqw; line-height: 1.13; }
+  :is(#llm-architecture, #epp-tokenizer) h3 { font-size: 1.98cqw; line-height: 1.13; }
   #llm-architecture .llma-grid { display: grid; grid-template-columns: .86fr 1.02fr 1.26fr; gap: 2.25cqw; margin-top: 2.25cqw; }
-  #llm-architecture .llma-panel { min-width: 0; padding: 1.1cqw; border: 1px solid var(--edge); background: #14232f; }
-  #llm-architecture .llma-panel > p { margin-top: .38cqw; font-size: 1.34cqw; line-height: 1.2; color: #c1d2de; }
-  #llm-architecture .llma-flow { display: grid; justify-items: stretch; gap: .29cqw; margin-top: 1.1cqw; }
-  #llm-architecture .llma-block { border: 1px solid var(--edge); background: #19313e; padding: .62cqw .8cqw; }
-  #llm-architecture .llma-block.embedding-step { border-color: #a9cbff; color: #d7e7ff; background: #203450; }
-  #llm-architecture .llma-block.embedding-step:target { outline: .2cqw solid #ffcd7d; outline-offset: .15cqw; }
-  #llm-architecture .llma-block strong, #llm-architecture .llma-expert strong {
+  :is(#llm-architecture, #epp-tokenizer) .llma-panel { min-width: 0; padding: 1.1cqw; border: 1px solid var(--edge); background: #14232f; }
+  :is(#llm-architecture, #epp-tokenizer) .llma-panel > p { margin-top: .38cqw; font-size: 1.34cqw; line-height: 1.2; color: #c1d2de; }
+  :is(#llm-architecture, #epp-tokenizer) .llma-flow { display: grid; justify-items: stretch; gap: .29cqw; margin-top: 1.1cqw; }
+  :is(#llm-architecture, #epp-tokenizer) .llma-block { border: 1px solid var(--edge); background: #19313e; padding: .62cqw .8cqw; }
+  :is(#llm-architecture, #epp-tokenizer) .llma-block strong, #llm-architecture .llma-expert strong {
     display: block; font-size: 1.51cqw; line-height: 1.16;
   }
-  #llm-architecture .llma-block small {
+  :is(#llm-architecture, #epp-tokenizer) .llma-block small {
     display: block; margin-top: .18cqw; color: #e0ebf0; font-size: 1.27cqw; line-height: 1.22;
   }
-  #llm-architecture .llma-arrow { justify-self: center; color: var(--activation); font-size: 1.7cqw; line-height: 1; }
-  #llm-architecture .llma-layer { border-color: var(--activation); background: #183a39; }
+  :is(#llm-architecture, #epp-tokenizer) .llma-arrow { justify-self: center; color: var(--activation); font-size: 1.7cqw; line-height: 1; }
+  :is(#llm-architecture, #epp-tokenizer) .llma-layer { border-color: var(--activation); background: #183a39; }
   #llm-architecture .llma-zoom { position: relative; border-color: var(--zoom); color: var(--zoom); background: #3c3028; }
   #llm-architecture .llma-zoom::after {
     content: ""; position: absolute; top: 50%; left: 100%; width: 3.35cqw; border-top: 1px dashed var(--zoom);
@@ -230,7 +228,11 @@
   #llm-architecture .llma-detail { border-color: #9c8058; }
   #llm-architecture .llma-detail h3 { color: var(--zoom); }
   #llm-architecture .llma-detail .llma-flow { gap: .66cqw; margin-top: 1.9cqw; }
-  #llm-architecture .llma-edge-label { padding: .38cqw 0; color: #c1d2de; font-size: 1.27cqw; line-height: 1.15; text-align: center; }
+  :is(#llm-architecture, #epp-tokenizer) .llma-edge-label { padding: .38cqw 0; color: #c1d2de; font-size: 1.27cqw; line-height: 1.15; text-align: center; }
+  #epp-tokenizer .llma-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2.25cqw; align-items: start; }
+  #epp-tokenizer .llma-token-ids { border-color: var(--attention); background: #203450; color: var(--attention); }
+  #epp-tokenizer .llma-tokenizer { border-color: var(--zoom); background: #3c3028; color: var(--zoom); }
+  #epp-tokenizer .llma-panel > .llma-note { margin-top: .9cqw; font-size: 1.33cqw; color: #c1d2de; }
   #llm-architecture .llma-attention { border-color: var(--attention); background: #203450; color: var(--attention); }
   #llm-architecture .llma-ffn { border-color: var(--feed-forward); background: #332840; color: var(--feed-forward); }
   #llm-architecture .llma-detail .llma-block { padding-block: .9cqw; }
@@ -775,7 +777,7 @@ kubectl -n workshop wait \
           <span class="llma-arrow" aria-hidden="true">↑</span>
           <div class="llma-block llma-layer"><strong>Layer 1</strong></div>
           <span class="llma-arrow" aria-hidden="true">↑</span>
-          <div class="llma-block embedding-step" id="input-embeddings"><strong>Token embeddings</strong><small>Turn token IDs into vectors</small></div>
+          <div class="llma-block"><strong>Token embeddings</strong><small>Turn token IDs into vectors</small></div>
         </div>
       </figure>
 
@@ -1352,10 +1354,46 @@ spec:
     <h2>Endpoint Picker and tokenizer workloads</h2>
     <p class="graph-question">
       A render tokenizer can return <strong class="blue">token IDs</strong> for prefix scoring.
-      <a href="#input-embeddings">See the embedding lookup in the model Pod</a>.<br>
+      <br>
       The workshop profile estimates prefix overlap from text. <a href="#epp-config">Which plugins does this picker actually run?</a>
     </p>
     <figure><div class="object-graph" data-object-graph="picker" aria-label="Endpoint Picker and tokenizer Deployments, ReplicaSets, Pods and Services"></div></figure>
+  </section>
+
+  <section id="epp-tokenizer" hidden aria-labelledby="epp-tokenizer-title">
+    <h2 id="epp-tokenizer-title">Where the tokenizer fits</h2>
+    <div class="llma-grid">
+      <figure class="llma-panel" aria-label="Qwen model stack. At the bottom the tokenizer turns chat messages into token IDs. The embeddings then feed the decoder layers.">
+        <h3>Selected model Pod</h3>
+        <p>Qwen2.5-0.5B-Instruct · 24 dense layers</p>
+        <div class="llma-flow">
+          <div class="llma-block"><strong>LM head</strong><small>Scores for the next token</small></div>
+          <span class="llma-arrow" aria-hidden="true">↑</span>
+          <div class="llma-block llma-layer"><strong>Layer 24</strong></div>
+          <span class="llma-arrow" aria-hidden="true">↑</span>
+          <div class="llma-edge-label">Layers 2–23</div>
+          <span class="llma-arrow" aria-hidden="true">↑</span>
+          <div class="llma-block llma-layer"><strong>Layer 1</strong></div>
+          <span class="llma-arrow" aria-hidden="true">↑</span>
+          <div class="llma-block llma-token-ids"><strong>Token embeddings</strong><small>Token IDs → input vectors</small></div>
+          <span class="llma-arrow" aria-hidden="true">↑</span>
+          <div class="llma-block llma-tokenizer"><strong>Tokenizer</strong><small>Apply the chat template, then convert the prompt to token IDs.</small></div>
+        </div>
+      </figure>
+
+      <figure class="llma-panel" aria-label="Optional render tokenizer returns token IDs to the Endpoint Picker for prefix matching before Pod selection.">
+        <h3>Endpoint Picker</h3>
+        <p>Optional token-based prefix routing</p>
+        <div class="llma-flow">
+          <div class="llma-block llma-tokenizer"><strong>Render tokenizer</strong><small>Render the chat prompt using the model’s tokenizer.</small></div>
+          <span class="llma-arrow" aria-hidden="true">↓</span>
+          <div class="llma-block llma-token-ids"><strong>Token IDs</strong><small>Compare prefix blocks to estimate which Pod can reuse KV cache.</small></div>
+          <span class="llma-arrow" aria-hidden="true">↓</span>
+          <div class="llma-block llma-layer"><strong>Selected endpoint</strong><small>Envoy forwards the chat request to that model Pod.</small></div>
+        </div>
+        <p class="llma-note"><strong>Workshop profile.</strong> The picker estimates prefix overlap from text.</p>
+      </figure>
+    </div>
   </section>
 
   <section id="epp-config" hidden>
