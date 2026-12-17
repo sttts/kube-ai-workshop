@@ -14,7 +14,7 @@ kubectl -n workshop logs qwen-direct-tp2 | grep -E 'world_size=2.*backend=gloo|T
 kubectl -n workshop port-forward pod/qwen-direct-tp2 18002:8000
 ```
 
-Expect `TP rank 0` and `TP rank 1` in the same Pod on one kind worker. The two processes run real model shards and exchange partial results over Gloo. The extra kind workers are used by the placement labs. From the repository root in another terminal:
+Look for `world_size=2` and both `rank=0` and `rank=1` in the Gloo logs from the same Pod on one kind worker. The two processes run real model shards and exchange partial results. The extra kind workers are used by the placement labs. From the repository root in another terminal:
 
 ```sh
 curl -fsS http://127.0.0.1:18002/v1/chat/completions \
@@ -30,4 +30,4 @@ Stop the port-forward and release the Pod before continuing to [KServe](../10-se
 kubectl delete -k labs/06-tp2
 ```
 
-[Qwen2.5-0.5B-Instruct model card](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) · [vLLM v0.31.0 CPU backend](https://docs.vllm.ai/en/v0.31.0/getting_started/installation/cpu/)
+[Qwen2.5-0.5B-Instruct model card](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) · [vLLM v0.31.0 CPU backend](https://docs.vllm.ai/en/v0.31.0/getting_started/installation/cpu/) · [vLLM attention-head validation](https://docs.vllm.ai/en/v0.31.0/api/vllm/config/model/#vllm.config.model.ModelConfig.verify_with_parallel_config)
