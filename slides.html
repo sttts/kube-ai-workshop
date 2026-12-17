@@ -56,6 +56,12 @@
   .launch-slide pre { padding: .8cqw .92cqw; font-size: 1.28cqw; line-height: 1.27; }
   .launch-slide .tight { display: grid; gap: .42cqw; }
   .launch-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.3cqw; align-items: start; }
+  #kserve-template h2 { margin-bottom: 1.25cqw; }
+  .template-detail { grid-template-columns: minmax(0, 1fr) minmax(0, .94fr); }
+  .template-detail pre { font-size: 1.18cqw; }
+  .template-context div { border-left: 1px solid #536e81; padding-left: .55cqw; font-size: 1.29cqw; line-height: 1.24; }
+  .template-context div span { display: block; color: #d3e0e5; }
+  .template-context h3:not(:first-child) { margin-top: .33cqw; }
   .launch-pod { display: grid; gap: .35cqw; padding: .55cqw; border: 1px dashed #9caebb; }
   .launch-pod strong { font-size: 1.25cqw; }
   .launch-flow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: .48cqw; }
@@ -703,37 +709,86 @@ kubectl -n workshop wait pod/qwen-direct \
       <div class="apply-boundary">
         <p><strong>Kustomize · Lab 20</strong><br><code>../10-serve + routing.yaml</code> renders API objects before apply.</p>
         <span class="arrow" aria-hidden="true">→</span>
-        <p><strong>Kubernetes API · optional SSA</strong><br><code>--server-side</code> tracks ownership in <code>managedFields</code> and detects field conflicts. The lab’s plain <code>apply -k</code> is client-side.</p>
+        <p><strong>Kubernetes API · optional SSA</strong><br><code>--server-side</code> tracks field ownership in <code>managedFields</code>. The lab’s plain <code>apply -k</code> is client-side.</p>
       </div>
       <div class="tight">
         <h3>KServe v0.21.0 · strategic merge, later overrides win</h3>
         <div class="launch-flow">
-          <div class="launch-source"><strong>Built-in presets</strong><span><code>kserve-config-llm-template</code><br>Supplies the main container and start script</span></div>
+          <div class="launch-source"><strong>Built-in presets</strong><span><code>kserve-config-llm-template</code><br>Supplies <code>main.command</code>, the start script</span></div>
           <span class="arrow" aria-hidden="true">→</span>
-          <div class="launch-source"><strong><code>baseRefs[]</code> in order</strong><span><code>workshop-cpu</code><br>Sets the CPU image and extra flags</span></div>
+          <div class="launch-source"><strong><code>baseRefs[]</code> in order</strong><span><code>workshop-cpu</code><br>Sets the CPU image and vLLM flags</span></div>
           <span class="arrow" aria-hidden="true">→</span>
           <div class="launch-source"><strong><code>LLMInferenceService.spec</code></strong><span>Sets model name and replicas<br>Can override container fields</span></div>
         </div>
-        <p class="small">Merged by name: <code>containers[name=main]</code> and each <code>env</code> entry. An env override replaces the entire value.</p>
       </div>
       <div class="launch-split">
         <div class="tight">
-          <h3>Rendered Pod command and environment</h3>
-          <pre><code>Go template → /bin/bash -c …
-  {{ .Spec.Model.Name }} → Qwen/…
-  VLLM_ADDITIONAL_ARGS="--enforce-eager …"</code></pre>
-          <p class="small">KServe creates or updates the Deployment or LWS. Bash expands the env and container args, then runs <code>exec vllm serve</code>.</p>
+          <h3><a href="labs/10-serve/cpu.yaml">CPU override</a> excerpt</h3>
+          <pre><code>apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceServiceConfig
+metadata: {name: workshop-cpu, namespace: workshop}
+spec:
+  template:
+    containers:
+      - name: <span class="blue">main</span>
+        image: docker.io/vllm/vllm-openai-cpu:v0.31.0
+        env:
+          - name: VLLM_ADDITIONAL_ARGS
+            value: --enforce-eager --dtype float16 # …</code></pre>
         </div>
         <div class="tight">
-          <h3>Running CPU Pod · argv excerpt</h3>
-          <pre><code>vllm serve /mnt/models \
-  --served-model-name Qwen/Qwen2.5-0.5B-Instruct … \
-  --port 8000 --enforce-eager --dtype float16 \
-  --max-model-len 1024 --max-num-seqs 4</code></pre>
-          <p class="small">In the LWS DP preset, TP comes from <code>spec.parallelism.tensor</code>. Worker DP start rank is <code>LWS_WORKER_INDEX × dataLocal</code>.</p>
+          <h3>What changes in <code>main</code>?</h3>
+          <p class="small"><strong>Image and env</strong> · Container entries and env entries merge by name. A new <code>value</code> replaces the entire string for that variable.</p>
+          <p class="small"><strong>Command</strong> · The inherited <code>command</code> stays in the merge result. Set <code>spec.template.containers[].command</code> in a later layer to replace the entire list.</p>
+          <p class="small"><strong>Next</strong> · The controller renders the merged spec, including the inherited script. <a href="#kserve-template">Follow the template and its inputs</a>.</p>
         </div>
       </div>
       <p class="small"><a href="labs/10-serve/README.md#trace-the-launch-command">Inspect applied configs, managed fields and PID 1</a> · <a href="https://github.com/kserve/kserve/blob/v0.21.0/pkg/controller/v1alpha2/llmisvc/config_merge.go">KServe merge code</a></p>
+    </div>
+  </section>
+
+  <section id="kserve-template">
+    <h2>Where the vLLM launch script comes from</h2>
+    <div class="launch-slide">
+      <p class="small">The bootstrap installs <code>kserve/kserve-config-llm-template</code> from KServe’s runtime-configs Helm chart. The controller selects it for this single-node service, merges the overlays, then runs the Go template.</p>
+      <div class="launch-split template-detail">
+        <div class="tight">
+          <h3>Preset YAML · start script excerpt</h3>
+          <pre><code>apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceServiceConfig
+metadata:
+  name: kserve-config-llm-template
+  namespace: kserve
+spec:
+  template:
+    containers:
+      - name: main
+        command:
+          - /bin/bash
+          - -c
+          - |-
+            # … condensed start script …
+            eval "exec vllm serve /mnt/models \
+              --served-model-name "<span class="accent">{{ .Spec.Model.Name }}</span>" \
+              <span class="gold">${VLLM_ADDITIONAL_ARGS}</span> \
+              $@"
+          - "--"</code></pre>
+        </div>
+        <div class="tight template-context">
+          <h3>What the controller passes to Go</h3>
+          <div><code class="accent">.Spec.Model.Name</code><span>Merged <code>spec.model.name</code> → <code>Qwen/Qwen2.5-0.5B-Instruct</code>. TP comes from merged <code>spec.parallelism.tensor</code>.</span></div>
+          <div><code class="blue">.ObjectMeta.Namespace</code><span>Service <code>metadata.namespace</code> → <code>workshop</code>, used in the second served model name.</span></div>
+          <div><code class="blue">.GlobalConfig.EnableTLS</code><span><code>kserve/inferenceservice-config</code> → <code>data.ingress</code> JSON → <code>enableLLMInferenceServiceTLS</code>.</span></div>
+          <h3>What happens inside the Pod</h3>
+          <p class="small">The generated Deployment contains the rendered script. Bash expands <code class="gold">${VLLM_ADDITIONAL_ARGS}</code> from <code>workshop-cpu</code>, then <code>exec</code> runs vLLM.</p>
+          <pre><code>vllm serve /mnt/models \
+  --served-model-name <span class="accent">Qwen/Qwen2.5-0.5B-Instruct</span> \
+  publishers/<span class="blue">workshop</span>/models/Qwen/Qwen2.5-0.5B-Instruct \
+  --port 8000 … \
+  <span class="gold">--enforce-eager --dtype float16</span> …</code></pre>
+        </div>
+      </div>
+      <p class="small"><a href="labs/10-serve/README.md#locate-the-template-and-its-inputs">Read the installed preset and compare it with the live argv</a> · <a href="https://github.com/kserve/kserve/blob/v0.21.0/config/llmisvcconfig/config-llm-template.yaml">Upstream preset</a></p>
     </div>
   </section>
 

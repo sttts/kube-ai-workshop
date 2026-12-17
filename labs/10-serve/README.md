@@ -38,12 +38,32 @@ Start at the API boundary. Lab 20 overlays the base resources from this lab with
 kubectl kustomize labs/20-route | yq 'select(.kind == "LLMInferenceService") | .spec'
 ```
 
-In KServe v0.21.0 the controller merges built-in presets, `baseRefs` in order, and the service spec using strategic merge. Container and env entries merge by name. An env override replaces that entry's complete value. Inspect the configs used by the running service and the resulting launch fields in its Deployment.
+KServe v0.21.0 merges built-in presets, `baseRefs` in order, and the service spec using strategic merge. Container and env entries merge by name. An env override replaces that entry's complete value. The [CPU override](cpu.yaml) changes `main.image` and supplies `VLLM_ADDITIONAL_ARGS`. It inherits the start script from the built-in preset. Setting a `command` list for `main` in a later layer replaces the whole list.
+
+### Locate the template and its inputs
+
+The bootstrap's KServe runtime-configs Helm chart installs `LLMInferenceServiceConfig` resources in `kserve`. The controller selects `kserve-config-llm-template` for the single-node workload. Read `status.appliedConfigs` to see which namespace supplied each config, then read the unrendered script at `spec.template.containers[name=main].command[2]`.
 
 ```sh
 kubectl -n workshop get llmisvc qwen -o json \
   | jq -r '.status.appliedConfigs[] | [.source, .namespace, .name] | @tsv'
 
+kubectl -n kserve get llminferenceserviceconfig kserve-config-llm-template -o json \
+  | jq -r '.spec.template.containers[] | select(.name == "main") | .command[2]'
+```
+
+KServe looks up each config by name in the service namespace first and falls back to `kserve`. The controller runs Go `text/template` after the merge. The root of the template has three sources used by this launch script.
+
+| Expression | Source | Workshop effect |
+| --- | --- | --- |
+| `{{ .Spec.Model.Name }}` | Merged `spec.model.name` from [`qwen.yaml`](qwen.yaml). | vLLM serves `Qwen/Qwen2.5-0.5B-Instruct`. |
+| `{{ .ObjectMeta.Namespace }}` | `metadata.namespace` of the `LLMInferenceService`. | `workshop` appears in the second served model name, `publishers/workshop/models/Qwen/Qwen2.5-0.5B-Instruct`. |
+| `{{ .Spec.Parallelism.Tensor }}` | Merged `spec.parallelism.tensor`. | When set, it renders the `--tensor-parallel-size` flag. |
+| `{{ .GlobalConfig.EnableTLS }}` | Controller reads `kserve/inferenceservice-config`, then `data.ingress` JSON and its `enableLLMInferenceServiceTLS` key. | When enabled, the template includes the TLS flags. |
+
+The controller writes the rendered script into the Deployment. Shell variables such as `${VLLM_ADDITIONAL_ARGS}` are still visible there. Bash expands them inside the Pod, then `exec` starts vLLM.
+
+```sh
 kubectl -n workshop get deployment qwen-kserve -o json \
   | jq '.spec.template.spec.containers[] | select(.name == "main")
     | {image, launcher: .command[0:2],
@@ -52,7 +72,7 @@ kubectl -n workshop get deployment qwen-kserve -o json \
        extraArgs: (.env[] | select(.name == "VLLM_ADDITIONAL_ARGS") | .value)}'
 ```
 
-The storage initializer stages the model at `/mnt/models`. Inside the chosen Pod, read the final argument vector after Bash expands the environment and replaces itself with the vLLM process. The output shows one argument per line.
+The storage initializer stages the model at `/mnt/models`. Read the running vLLM process’s final argument vector, one argument per line.
 
 ```sh
 MODEL_POD=$(kubectl -n workshop get pods \
@@ -60,6 +80,10 @@ MODEL_POD=$(kubectl -n workshop get pods \
   -o jsonpath='{.items[0].metadata.name}')
 kubectl -n workshop exec "$MODEL_POD" -c main -- sh -c 'tr "\000" "\n" < /proc/1/cmdline'
 ```
+
+In the multi-node [data-parallel preset](https://github.com/kserve/kserve/blob/v0.21.0/config/llmisvcconfig/config-llm-worker-data-parallel.yaml), the controller renders `spec.parallelism.dataLocal` into the launch script. The worker's Bash script then multiplies it by the `LWS_WORKER_INDEX` env value to set `--data-parallel-start-rank`.
+
+### Inspect Server-Side Apply ownership
 
 Server-Side Apply is a separate API operation. The dry run previews an `Apply` managed-fields entry for `workshop-preview` on the CPU preset. The Deployment's managed fields show how KServe persists the generated workload through create or update.
 
@@ -73,7 +97,7 @@ kubectl -n workshop get deployment qwen-kserve --show-managed-fields -o json \
   | jq -r '.metadata.managedFields[] | [.manager, .operation] | @tsv'
 ```
 
-[KServe v0.21.0 config merge](https://github.com/kserve/kserve/blob/v0.21.0/pkg/controller/v1alpha2/llmisvc/config_merge.go) · [KServe v0.21.0 resource reconciliation](https://github.com/kserve/kserve/blob/v0.21.0/pkg/controller/v1alpha2/llmisvc/lifecycle_crud.go) · [Kubernetes Server-Side Apply](https://kubernetes.io/docs/reference/using-api/server-side-apply/)
+[Installed preset source](https://github.com/kserve/kserve/blob/v0.21.0/config/llmisvcconfig/config-llm-template.yaml) · [KServe v0.21.0 controller config loader](https://github.com/kserve/kserve/blob/v0.21.0/pkg/controller/v1alpha2/llmisvc/config_loader.go) · [KServe v0.21.0 config merge and rendering](https://github.com/kserve/kserve/blob/v0.21.0/pkg/controller/v1alpha2/llmisvc/config_merge.go) · [KServe v0.21.0 resource reconciliation](https://github.com/kserve/kserve/blob/v0.21.0/pkg/controller/v1alpha2/llmisvc/lifecycle_crud.go) · [Kubernetes Server-Side Apply](https://kubernetes.io/docs/reference/using-api/server-side-apply/)
 
 ## Send a request directly to the model
 
