@@ -77,7 +77,10 @@ spec:
 apiVersion: v1
 kind: Pod
 metadata:
-  labels: {app.kubernetes.io/name: qwen}
+  labels:
+    app.kubernetes.io/name: qwen
+    app.kubernetes.io/part-of: llminferenceservice
+    kserve.io/component: workload
 spec:
   initContainers: [{name: storage-initializer}]
   containers:
@@ -96,6 +99,7 @@ metadata: {name: qwen-kserve-workload-svc}
 spec:
   selector:
     app.kubernetes.io/name: qwen
+    app.kubernetes.io/part-of: llminferenceservice
     kserve.io/component: workload
   ports: [{port: 8000, targetPort: 8000}]
 ```
@@ -336,7 +340,11 @@ spec:
   completionMode: Indexed
   parallelism: 2
   completions: 2
-  # Example for the WorkloadWithJob integration.
+  scheduling:
+    schedulingPolicy:
+      gang:
+        minCount: 2
+  # Requires the WorkloadWithJob feature gate.
 ```
 
 <a name="yaml-workload"></a>
@@ -356,18 +364,14 @@ spec:
 
 <a name="yaml-native-group"></a>
 
-### PodGroup
+### PodGroup applied in Lab 30
 
 ```yaml
 apiVersion: scheduling.k8s.io/v1beta1
 kind: PodGroup
-metadata: {name: worker-gang}
+metadata: {name: worker-gang, namespace: workshop}
 spec:
   schedulingPolicy: {gang: {minCount: 2}}
-  # Set in the controller-owned example:
-  workloadRef:
-    workloadName: train-scheduling
-    templateName: workers
 ```
 
 <a name="yaml-member-pod"></a>
@@ -421,6 +425,10 @@ spec:
 ```yaml
 apiVersion: scheduling.run.ai/v2alpha2
 kind: PodGroup
+metadata:
+  name: pg-kai-gang-example
+  ownerReferences:
+    - {apiVersion: batch/v1, kind: Job, name: kai-gang}
 spec:
   queue: default-queue
   minMember: 2
@@ -527,14 +535,18 @@ spec:
 
 <a name="yaml-headless-service"></a>
 
-### Headless Service per group
+### Headless Service for replica 0
 
 ```yaml
 apiVersion: v1
 kind: Service
-metadata: {name: engine-0}
+metadata:
+  name: engine-0
+  ownerReferences:
+    - {apiVersion: v1, kind: Pod, name: engine-0}
 spec:
   clusterIP: None
+  publishNotReadyAddresses: true
   selector:
     leaderworkerset.sigs.k8s.io/name: engine
     leaderworkerset.sigs.k8s.io/group-index: '0'
@@ -588,7 +600,10 @@ metadata:
 ```yaml
 apiVersion: v1
 kind: Service
-metadata: {name: inference-0-9726aca6-prefill-prv}
+metadata:
+  name: inference-0-9726aca6-prefill-prv
+  ownerReferences:
+    - {apiVersion: disaggregatedset.x-k8s.io/v1, kind: DisaggregatedSet, name: inference}
 spec:
   clusterIP: None
   selector:
@@ -612,7 +627,7 @@ spec:
   slices: 1
   roles:
     - name: prefill
-      scaling: {mode: External}
+      spec: {replicas: 1}
     - name: decode
       spec: {replicas: 1}
 ```
@@ -636,11 +651,21 @@ spec:
 ```yaml
 apiVersion: keda.sh/v1alpha1
 kind: ScaledObject
+metadata: {name: prefill-queue, namespace: hierarchy-lab}
 spec:
+  minReplicaCount: 1
+  maxReplicaCount: 4
   scaleTargetRef:
     apiVersion: disaggregatedset.x-k8s.io/v1
     kind: DisaggregatedSetRoleScaler
     name: inference-prefill
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: http://prometheus.monitoring.svc:9090
+        query: sum(prefill_queue_depth)
+        threshold: '8'
+        # Example assumes this metric is exported.
 ```
 
 ## Grove workload objects
@@ -867,6 +892,8 @@ status:
       results:
         - {request: gpu, driver: gpu.example.com,
            pool: kube-ai-workshop-worker, device: gpu-0}
+  reservedFor:
+    - {resource: pods, name: dra-client, uid: '<pod-uid>'}
 ```
 
 ## DRA claims in Pods and PodGroups
@@ -914,6 +941,7 @@ kind: DynamoGraphDeployment
 metadata: {name: text-generation}
 spec:
   backendFramework: vllm
+  # Illustrative excerpt from the Dynamo v1.7.1 API.
   components:
     - {name: frontend, type: frontend}
     - {name: prefill, type: prefill}
@@ -933,4 +961,449 @@ metadata:
 spec:
   type: prefill
   replicas: 1
+```
+
+## Generated objects on the graph paths
+
+<a name="yaml-envoy-rs"></a>
+
+### Envoy ReplicaSet
+
+```yaml
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: envoy-kserve-kserve-ingress-gateway-deaaa49b-64f57554d7
+  namespace: envoy-gateway-system
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: Deployment, name: envoy-kserve-kserve-ingress-gateway-deaaa49b}
+```
+
+<a name="yaml-envoy-pod"></a>
+
+### Envoy Pod
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: envoy-kserve-kserve-ingress-gateway-deaaa49b-64f57554d7-xhpsr
+  namespace: envoy-gateway-system
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: ReplicaSet, name: envoy-kserve-kserve-ingress-gateway-deaaa49b-64f57554d7}
+```
+
+<a name="yaml-epp-rs"></a>
+
+### Endpoint Picker ReplicaSet
+
+```yaml
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: qwen-kserve-router-scheduler-56c8f876db
+  namespace: workshop
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: Deployment, name: qwen-kserve-router-scheduler}
+```
+
+<a name="yaml-epp-pod"></a>
+
+### Endpoint Picker Pod
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: qwen-kserve-router-scheduler-56c8f876db-fhgs7
+  namespace: workshop
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: ReplicaSet, name: qwen-kserve-router-scheduler-56c8f876db}
+```
+
+<a name="yaml-tokenizer-rs"></a>
+
+### Tokenizer ReplicaSet
+
+```yaml
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: qwen-tokenizer-7848c47f88
+  namespace: workshop
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: Deployment, name: qwen-tokenizer}
+```
+
+<a name="yaml-tokenizer-pod"></a>
+
+### Tokenizer Pod
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: qwen-tokenizer-7848c47f88-cxz9q
+  namespace: workshop
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: ReplicaSet, name: qwen-tokenizer-7848c47f88}
+```
+
+<a name="yaml-job-group"></a>
+
+### Job-generated native PodGroup
+
+```yaml
+apiVersion: scheduling.k8s.io/v1beta1
+kind: PodGroup
+metadata:
+  name: train-workers
+  ownerReferences:
+    - {apiVersion: batch/v1, kind: Job, name: train}
+spec:
+  schedulingPolicy: {gang: {minCount: 2}}
+  workloadRef:
+    workloadName: train-scheduling
+    templateName: workers
+```
+
+<a name="yaml-job-member"></a>
+
+### Job-generated Pod
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: train-0
+  ownerReferences:
+    - {apiVersion: batch/v1, kind: Job, name: train}
+spec:
+  schedulingGroup:
+    podGroupName: train-workers
+```
+
+<a name="yaml-kai-member"></a>
+
+### KAI Job Pod after grouping
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: kai-gang-hz275
+  ownerReferences:
+    - {apiVersion: batch/v1, kind: Job, name: kai-gang}
+  annotations:
+    pod-group-name: pg-kai-gang-example
+spec:
+  schedulerName: kai-scheduler
+```
+
+<a name="yaml-leader-pod-1"></a>
+
+### Second leader Pod
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: engine-1
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: StatefulSet, name: engine}
+```
+
+<a name="yaml-worker-sts-1"></a>
+
+### Second worker StatefulSet
+
+```yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: engine-1
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: v1, kind: Pod, name: engine-1}
+```
+
+<a name="yaml-worker-pod-1"></a>
+
+### Second worker Pod
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: engine-1-1
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: StatefulSet, name: engine-1}
+```
+
+<a name="yaml-headless-service-1"></a>
+
+### Headless Service for replica 1
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: engine-1
+  ownerReferences:
+    - {apiVersion: v1, kind: Pod, name: engine-1}
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    leaderworkerset.sigs.k8s.io/name: engine
+    leaderworkerset.sigs.k8s.io/group-index: '1'
+```
+
+<a name="yaml-prefill-leader-sts"></a>
+
+### Prefill leader StatefulSet
+
+```yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: inference-0-9726aca6-prefill
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: leaderworkerset.x-k8s.io/v1, kind: LeaderWorkerSet, name: inference-0-9726aca6-prefill}
+```
+
+<a name="yaml-prefill-leader-pod"></a>
+
+### Prefill leader Pod
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: inference-0-9726aca6-prefill-0
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: StatefulSet, name: inference-0-9726aca6-prefill}
+```
+
+<a name="yaml-prefill-worker-sts"></a>
+
+### Prefill worker StatefulSet
+
+```yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: inference-0-9726aca6-prefill-0
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: v1, kind: Pod, name: inference-0-9726aca6-prefill-0}
+```
+
+<a name="yaml-prefill-worker-pod"></a>
+
+### Prefill worker Pod
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: inference-0-9726aca6-prefill-0-1
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: StatefulSet, name: inference-0-9726aca6-prefill-0}
+```
+
+<a name="yaml-decode-leader-sts"></a>
+
+### Decode leader StatefulSet
+
+```yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: inference-0-9726aca6-decode
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: leaderworkerset.x-k8s.io/v1, kind: LeaderWorkerSet, name: inference-0-9726aca6-decode}
+```
+
+<a name="yaml-decode-leader-pod"></a>
+
+### Decode leader Pod
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: inference-0-9726aca6-decode-0
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: StatefulSet, name: inference-0-9726aca6-decode}
+```
+
+<a name="yaml-decode-worker-sts"></a>
+
+### Decode worker StatefulSet
+
+```yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: inference-0-9726aca6-decode-0
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: v1, kind: Pod, name: inference-0-9726aca6-decode-0}
+```
+
+<a name="yaml-decode-worker-pod"></a>
+
+### Decode worker Pod
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: inference-0-9726aca6-decode-0-1
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: StatefulSet, name: inference-0-9726aca6-decode-0}
+```
+
+<a name="yaml-decode-lws"></a>
+
+### Decode LeaderWorkerSet
+
+```yaml
+apiVersion: leaderworkerset.x-k8s.io/v1
+kind: LeaderWorkerSet
+metadata:
+  name: inference-0-9726aca6-decode
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: disaggregatedset.x-k8s.io/v1, kind: DisaggregatedSet, name: inference}
+```
+
+<a name="yaml-decode-role-service"></a>
+
+### Decode revision-aware role Service
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: inference-0-9726aca6-decode-prv
+  ownerReferences:
+    - {apiVersion: disaggregatedset.x-k8s.io/v1, kind: DisaggregatedSet, name: inference}
+spec:
+  clusterIP: None
+  selector:
+    disaggregatedset.x-k8s.io/name: inference
+    disaggregatedset.x-k8s.io/role: decode
+    disaggregatedset.x-k8s.io/slice: '0'
+    disaggregatedset.x-k8s.io/revision: 9726aca6
+```
+
+<a name="yaml-grove-leader-clique"></a>
+
+### Grove leader clique
+
+```yaml
+apiVersion: grove.io/v1beta1
+kind: PodClique
+metadata:
+  name: inference-0-worker-pair-0-leader
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: grove.io/v1beta1, kind: PodCliqueScalingGroup, name: inference-0-worker-pair}
+```
+
+<a name="yaml-grove-leader-pod"></a>
+
+### Grove leader Pod
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: inference-0-worker-pair-0-leader-8bmnf
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: grove.io/v1beta1, kind: PodClique, name: inference-0-worker-pair-0-leader}
+```
+
+<a name="yaml-grove-worker-clique"></a>
+
+### Grove worker clique
+
+```yaml
+apiVersion: grove.io/v1beta1
+kind: PodClique
+metadata:
+  name: inference-0-worker-pair-0-worker
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: grove.io/v1beta1, kind: PodCliqueScalingGroup, name: inference-0-worker-pair}
+```
+
+<a name="yaml-grove-worker-pod"></a>
+
+### Grove worker Pod
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: inference-0-worker-pair-0-worker-9js97
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: grove.io/v1beta1, kind: PodClique, name: inference-0-worker-pair-0-worker}
+```
+
+<a name="yaml-dynamo-pcs"></a>
+
+### Dynamo Grove provider · graph-wide PodCliqueSet
+
+```yaml
+apiVersion: grove.io/v1beta1
+kind: PodCliqueSet
+metadata: {name: text-generation}
+spec:
+  template:
+    cliques:
+      - name: frontend
+      - name: prefill
+      - name: decode
+  # Illustrative provider excerpt. Additional fields omitted.
+```
+
+<a name="yaml-dynamo-clique"></a>
+
+### Dynamo Grove provider · frontend clique
+
+```yaml
+apiVersion: grove.io/v1beta1
+kind: PodClique
+metadata: {name: text-generation-0-frontend}
+spec:
+  roleName: frontend
+```
+
+<a name="yaml-dynamo-disagg"></a>
+
+### Dynamo DisaggregatedSet provider · role layout
+
+```yaml
+apiVersion: disaggregatedset.x-k8s.io/v1
+kind: DisaggregatedSet
+metadata: {name: text-generation}
+spec:
+  slices: 1
+  roles:
+    - name: prefill
+    - name: decode
+  # Illustrative excerpt. Role templates omitted.
 ```

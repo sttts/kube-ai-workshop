@@ -40,7 +40,10 @@ spec:
     ['model-pod', 'Model Pod', `apiVersion: v1
 kind: Pod
 metadata:
-  labels: {app.kubernetes.io/name: qwen}
+  labels:
+    app.kubernetes.io/name: qwen
+    app.kubernetes.io/part-of: llminferenceservice
+    kserve.io/component: workload
 spec:
   initContainers: [{name: storage-initializer}]
   containers:
@@ -52,6 +55,7 @@ metadata: {name: qwen-kserve-workload-svc}
 spec:
   selector:
     app.kubernetes.io/name: qwen
+    app.kubernetes.io/part-of: llminferenceservice
     kserve.io/component: workload
   ports: [{port: 8000, targetPort: 8000}]`],
     ['endpoint-slice', 'EndpointSlice', `apiVersion: discovery.k8s.io/v1
@@ -187,7 +191,11 @@ spec:
   completionMode: Indexed
   parallelism: 2
   completions: 2
-  # Example for the WorkloadWithJob integration.`],
+  scheduling:
+    schedulingPolicy:
+      gang:
+        minCount: 2
+  # Requires the WorkloadWithJob feature gate.`],
     ['workload', 'Workload with inline PodGroupTemplate', `apiVersion: scheduling.k8s.io/v1beta1
 kind: Workload
 metadata: {name: train-scheduling}
@@ -196,15 +204,11 @@ spec:
   podGroupTemplates:
     - name: workers
       schedulingPolicy: {gang: {minCount: 2}}`],
-    ['native-group', 'PodGroup', `apiVersion: scheduling.k8s.io/v1beta1
+    ['native-group', 'PodGroup applied in Lab 30', `apiVersion: scheduling.k8s.io/v1beta1
 kind: PodGroup
-metadata: {name: worker-gang}
+metadata: {name: worker-gang, namespace: workshop}
 spec:
-  schedulingPolicy: {gang: {minCount: 2}}
-  # Set in the controller-owned example:
-  workloadRef:
-    workloadName: train-scheduling
-    templateName: workers`],
+  schedulingPolicy: {gang: {minCount: 2}}`],
     ['member-pod', 'Member Pod', `apiVersion: v1
 kind: Pod
 metadata: {name: gang-a}
@@ -230,6 +234,10 @@ spec:
   parentQueue: default-parent-queue`],
     ['kai-group', 'KAI PodGroup', `apiVersion: scheduling.run.ai/v2alpha2
 kind: PodGroup
+metadata:
+  name: pg-kai-gang-example
+  ownerReferences:
+    - {apiVersion: batch/v1, kind: Job, name: kai-gang}
 spec:
   queue: default-queue
   minMember: 2`],
@@ -283,11 +291,15 @@ metadata:
 spec:
   replicas: 1
   ordinals: {start: 1}`],
-    ['headless-service', 'Headless Service per group', `apiVersion: v1
+    ['headless-service', 'Headless Service for replica 0', `apiVersion: v1
 kind: Service
-metadata: {name: engine-0}
+metadata:
+  name: engine-0
+  ownerReferences:
+    - {apiVersion: v1, kind: Pod, name: engine-0}
 spec:
   clusterIP: None
+  publishNotReadyAddresses: true
   selector:
     leaderworkerset.sigs.k8s.io/name: engine
     leaderworkerset.sigs.k8s.io/group-index: '0'`],
@@ -313,7 +325,10 @@ metadata:
     - {apiVersion: disaggregatedset.x-k8s.io/v1, kind: DisaggregatedSet, name: inference}`],
     ['role-service', 'Revision-aware role Service', `apiVersion: v1
 kind: Service
-metadata: {name: inference-0-9726aca6-prefill-prv}
+metadata:
+  name: inference-0-9726aca6-prefill-prv
+  ownerReferences:
+    - {apiVersion: disaggregatedset.x-k8s.io/v1, kind: DisaggregatedSet, name: inference}
 spec:
   clusterIP: None
   selector:
@@ -330,7 +345,7 @@ spec:
   slices: 1
   roles:
     - name: prefill
-      scaling: {mode: External}
+      spec: {replicas: 1}
     - name: decode
       spec: {replicas: 1}`],
     ['role-scaler', 'Generated RoleScaler', `apiVersion: disaggregatedset.x-k8s.io/v1
@@ -340,11 +355,21 @@ spec:
   replicas: 2`],
     ['scaledobject', 'KEDA ScaledObject target', `apiVersion: keda.sh/v1alpha1
 kind: ScaledObject
+metadata: {name: prefill-queue, namespace: hierarchy-lab}
 spec:
+  minReplicaCount: 1
+  maxReplicaCount: 4
   scaleTargetRef:
     apiVersion: disaggregatedset.x-k8s.io/v1
     kind: DisaggregatedSetRoleScaler
-    name: inference-prefill`],
+    name: inference-prefill
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: http://prometheus.monitoring.svc:9090
+        query: sum(prefill_queue_depth)
+        threshold: '8'
+        # Example assumes this metric is exported.`],
   ]],
   ['grove-owner', 'Grove workload objects', [
     ['pcs', 'PodCliqueSet', `apiVersion: grove.io/v1beta1
@@ -472,7 +497,9 @@ status:
     devices:
       results:
         - {request: gpu, driver: gpu.example.com,
-           pool: kube-ai-workshop-worker, device: gpu-0}`],
+           pool: kube-ai-workshop-worker, device: gpu-0}
+  reservedFor:
+    - {resource: pods, name: dra-client, uid: '<pod-uid>'}`],
   ]],
   ['dra-consumption', 'DRA claims in Pods and PodGroups', [
     ['dra-pod', 'Pod and container references', `apiVersion: v1
@@ -499,6 +526,7 @@ kind: DynamoGraphDeployment
 metadata: {name: text-generation}
 spec:
   backendFramework: vllm
+  # Illustrative excerpt from the Dynamo v1.7.1 API.
   components:
     - {name: frontend, type: frontend}
     - {name: prefill, type: prefill}
@@ -511,6 +539,241 @@ metadata:
 spec:
   type: prefill
   replicas: 1`],
+  ]],
+  ['generated-owners', 'Generated objects on the graph paths', [
+    ['envoy-rs', 'Envoy ReplicaSet', `apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: envoy-kserve-kserve-ingress-gateway-deaaa49b-64f57554d7
+  namespace: envoy-gateway-system
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: Deployment, name: envoy-kserve-kserve-ingress-gateway-deaaa49b}`],
+    ['envoy-pod', 'Envoy Pod', `apiVersion: v1
+kind: Pod
+metadata:
+  name: envoy-kserve-kserve-ingress-gateway-deaaa49b-64f57554d7-xhpsr
+  namespace: envoy-gateway-system
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: ReplicaSet, name: envoy-kserve-kserve-ingress-gateway-deaaa49b-64f57554d7}`],
+    ['epp-rs', 'Endpoint Picker ReplicaSet', `apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: qwen-kserve-router-scheduler-56c8f876db
+  namespace: workshop
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: Deployment, name: qwen-kserve-router-scheduler}`],
+    ['epp-pod', 'Endpoint Picker Pod', `apiVersion: v1
+kind: Pod
+metadata:
+  name: qwen-kserve-router-scheduler-56c8f876db-fhgs7
+  namespace: workshop
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: ReplicaSet, name: qwen-kserve-router-scheduler-56c8f876db}`],
+    ['tokenizer-rs', 'Tokenizer ReplicaSet', `apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: qwen-tokenizer-7848c47f88
+  namespace: workshop
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: Deployment, name: qwen-tokenizer}`],
+    ['tokenizer-pod', 'Tokenizer Pod', `apiVersion: v1
+kind: Pod
+metadata:
+  name: qwen-tokenizer-7848c47f88-cxz9q
+  namespace: workshop
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: ReplicaSet, name: qwen-tokenizer-7848c47f88}`],
+    ['job-group', 'Job-generated native PodGroup', `apiVersion: scheduling.k8s.io/v1beta1
+kind: PodGroup
+metadata:
+  name: train-workers
+  ownerReferences:
+    - {apiVersion: batch/v1, kind: Job, name: train}
+spec:
+  schedulingPolicy: {gang: {minCount: 2}}
+  workloadRef:
+    workloadName: train-scheduling
+    templateName: workers`],
+    ['job-member', 'Job-generated Pod', `apiVersion: v1
+kind: Pod
+metadata:
+  name: train-0
+  ownerReferences:
+    - {apiVersion: batch/v1, kind: Job, name: train}
+spec:
+  schedulingGroup:
+    podGroupName: train-workers`],
+    ['kai-member', 'KAI Job Pod after grouping', `apiVersion: v1
+kind: Pod
+metadata:
+  name: kai-gang-hz275
+  ownerReferences:
+    - {apiVersion: batch/v1, kind: Job, name: kai-gang}
+  annotations:
+    pod-group-name: pg-kai-gang-example
+spec:
+  schedulerName: kai-scheduler`],
+    ['leader-pod-1', 'Second leader Pod', `apiVersion: v1
+kind: Pod
+metadata:
+  name: engine-1
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: StatefulSet, name: engine}`],
+    ['worker-sts-1', 'Second worker StatefulSet', `apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: engine-1
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: v1, kind: Pod, name: engine-1}`],
+    ['worker-pod-1', 'Second worker Pod', `apiVersion: v1
+kind: Pod
+metadata:
+  name: engine-1-1
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: StatefulSet, name: engine-1}`],
+    ['headless-service-1', 'Headless Service for replica 1', `apiVersion: v1
+kind: Service
+metadata:
+  name: engine-1
+  ownerReferences:
+    - {apiVersion: v1, kind: Pod, name: engine-1}
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    leaderworkerset.sigs.k8s.io/name: engine
+    leaderworkerset.sigs.k8s.io/group-index: '1'`],
+    ['prefill-leader-sts', 'Prefill leader StatefulSet', `apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: inference-0-9726aca6-prefill
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: leaderworkerset.x-k8s.io/v1, kind: LeaderWorkerSet, name: inference-0-9726aca6-prefill}`],
+    ['prefill-leader-pod', 'Prefill leader Pod', `apiVersion: v1
+kind: Pod
+metadata:
+  name: inference-0-9726aca6-prefill-0
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: StatefulSet, name: inference-0-9726aca6-prefill}`],
+    ['prefill-worker-sts', 'Prefill worker StatefulSet', `apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: inference-0-9726aca6-prefill-0
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: v1, kind: Pod, name: inference-0-9726aca6-prefill-0}`],
+    ['prefill-worker-pod', 'Prefill worker Pod', `apiVersion: v1
+kind: Pod
+metadata:
+  name: inference-0-9726aca6-prefill-0-1
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: StatefulSet, name: inference-0-9726aca6-prefill-0}`],
+    ['decode-leader-sts', 'Decode leader StatefulSet', `apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: inference-0-9726aca6-decode
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: leaderworkerset.x-k8s.io/v1, kind: LeaderWorkerSet, name: inference-0-9726aca6-decode}`],
+    ['decode-leader-pod', 'Decode leader Pod', `apiVersion: v1
+kind: Pod
+metadata:
+  name: inference-0-9726aca6-decode-0
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: StatefulSet, name: inference-0-9726aca6-decode}`],
+    ['decode-worker-sts', 'Decode worker StatefulSet', `apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: inference-0-9726aca6-decode-0
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: v1, kind: Pod, name: inference-0-9726aca6-decode-0}`],
+    ['decode-worker-pod', 'Decode worker Pod', `apiVersion: v1
+kind: Pod
+metadata:
+  name: inference-0-9726aca6-decode-0-1
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: StatefulSet, name: inference-0-9726aca6-decode-0}`],
+    ['decode-lws', 'Decode LeaderWorkerSet', `apiVersion: leaderworkerset.x-k8s.io/v1
+kind: LeaderWorkerSet
+metadata:
+  name: inference-0-9726aca6-decode
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: disaggregatedset.x-k8s.io/v1, kind: DisaggregatedSet, name: inference}`],
+    ['decode-role-service', 'Decode revision-aware role Service', `apiVersion: v1
+kind: Service
+metadata:
+  name: inference-0-9726aca6-decode-prv
+  ownerReferences:
+    - {apiVersion: disaggregatedset.x-k8s.io/v1, kind: DisaggregatedSet, name: inference}
+spec:
+  clusterIP: None
+  selector:
+    disaggregatedset.x-k8s.io/name: inference
+    disaggregatedset.x-k8s.io/role: decode
+    disaggregatedset.x-k8s.io/slice: '0'
+    disaggregatedset.x-k8s.io/revision: 9726aca6`],
+    ['grove-leader-clique', 'Grove leader clique', `apiVersion: grove.io/v1beta1
+kind: PodClique
+metadata:
+  name: inference-0-worker-pair-0-leader
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: grove.io/v1beta1, kind: PodCliqueScalingGroup, name: inference-0-worker-pair}`],
+    ['grove-leader-pod', 'Grove leader Pod', `apiVersion: v1
+kind: Pod
+metadata:
+  name: inference-0-worker-pair-0-leader-8bmnf
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: grove.io/v1beta1, kind: PodClique, name: inference-0-worker-pair-0-leader}`],
+    ['grove-worker-clique', 'Grove worker clique', `apiVersion: grove.io/v1beta1
+kind: PodClique
+metadata:
+  name: inference-0-worker-pair-0-worker
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: grove.io/v1beta1, kind: PodCliqueScalingGroup, name: inference-0-worker-pair}`],
+    ['grove-worker-pod', 'Grove worker Pod', `apiVersion: v1
+kind: Pod
+metadata:
+  name: inference-0-worker-pair-0-worker-9js97
+  namespace: hierarchy-lab
+  ownerReferences:
+    - {apiVersion: grove.io/v1beta1, kind: PodClique, name: inference-0-worker-pair-0-worker}`],
+    ['dynamo-pcs', 'Dynamo Grove provider · graph-wide PodCliqueSet', `apiVersion: grove.io/v1beta1
+kind: PodCliqueSet
+metadata: {name: text-generation}
+spec:
+  template:
+    cliques:
+      - name: frontend
+      - name: prefill
+      - name: decode
+  # Illustrative provider excerpt. Additional fields omitted.`],
+    ['dynamo-clique', 'Dynamo Grove provider · frontend clique', `apiVersion: grove.io/v1beta1
+kind: PodClique
+metadata: {name: text-generation-0-frontend}
+spec:
+  roleName: frontend`],
+    ['dynamo-disagg', 'Dynamo DisaggregatedSet provider · role layout', `apiVersion: disaggregatedset.x-k8s.io/v1
+kind: DisaggregatedSet
+metadata: {name: text-generation}
+spec:
+  slices: 1
+  roles:
+    - name: prefill
+    - name: decode
+  # Illustrative excerpt. Role templates omitted.`],
   ]],
 ];
 
