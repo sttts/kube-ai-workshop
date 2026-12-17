@@ -681,8 +681,13 @@
   th, td { text-align: left; padding: .75cqw 1.1cqw .75cqw 0; border-bottom: .1cqw solid #3b5263; }
   th { color: #a9cbff; font-weight: 600; }
   a { color: #99eedc; text-underline-offset: .2em; }
-  nav { display: flex; align-items: center; justify-content: center; gap: 14px; color: #b7c8d3; font-size: 15px; }
-  nav button { color: #eef5f8; background: #152431; border: 1px solid #536e81; padding: 5px 10px; font: inherit; cursor: pointer; }
+  nav { display: flex; align-items: center; gap: clamp(.25rem, 1.3vw, .875rem); inline-size: min(96vw, 35rem); color: #b7c8d3; font-size: clamp(.75rem, 2.7vw, .9375rem); }
+  nav button { display: grid; place-items: center; flex: none; min-block-size: 2rem; color: #eef5f8; background: #152431; border: 1px solid #536e81; padding: .25rem .4rem; font: inherit; cursor: pointer; }
+  nav :is(#home, #prev, #next) { inline-size: clamp(1.65rem, 7vw, 2rem); padding-inline: 0; }
+  #home span { font-size: 1.25rem; line-height: 1; }
+  #nav-chapter { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; text-align: center; white-space: nowrap; }
+  #page { flex: 0 0 7.5ch; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #fullscreen { inline-size: 8.8em; white-space: nowrap; }
   nav button:disabled { opacity: .4; cursor: default; }
   @media screen {
     :fullscreen main { width: min(100vw, calc((100dvh - 44px) * 16 / 9)); }
@@ -2606,6 +2611,7 @@ kubectl -n hierarchy-lab get lws,pods -l disaggregatedset.x-k8s.io/role=prefill<
   <p class="copy-status" role="status"></p>
 </dialog>
 <nav aria-label="Slide navigation">
+  <button type="button" id="home" aria-label="Go to title slide" title="Go to title slide"><span aria-hidden="true">⌂</span></button>
   <button type="button" id="prev" aria-label="Previous slide">←</button>
   <output id="nav-chapter"></output>
   <output id="page" aria-live="polite"></output>
@@ -2614,6 +2620,7 @@ kubectl -n hierarchy-lab get lws,pods -l disaggregatedset.x-k8s.io/role=prefill<
 </nav>
 <script>
   const slides = [...document.querySelectorAll('main section')];
+  const home = document.getElementById('home');
   const previous = document.getElementById('prev');
   const next = document.getElementById('next');
   const page = document.getElementById('page');
@@ -2644,6 +2651,8 @@ kubectl -n hierarchy-lab get lws,pods -l disaggregatedset.x-k8s.io/role=prefill<
     for (const [position, slide] of slides.entries()) slide.hidden = position !== index;
     page.value = `${index + 1} / ${slides.length}`;
     chapter.value = chapters[index];
+    chapter.title = chapters[index];
+    home.disabled = index === 0;
     previous.disabled = index === 0;
     next.disabled = index === slides.length - 1;
     if (updateHash) history.replaceState(null, '', `#${slides[index].id}`);
@@ -2664,6 +2673,7 @@ kubectl -n hierarchy-lab get lws,pods -l disaggregatedset.x-k8s.io/role=prefill<
     cell.textContent = position < 0 ? '—' : position + 1;
   }
 
+  home.addEventListener('click', () => show(0));
   previous.addEventListener('click', () => show(index - 1));
   next.addEventListener('click', () => show(index + 1));
   window.addEventListener('hashchange', showHash);
