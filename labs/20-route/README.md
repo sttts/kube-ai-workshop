@@ -17,15 +17,23 @@ kubectl get -n workshop inferencepool -o yaml
 kubectl get -n workshop httproute -o yaml
 ```
 
-Inspect the effective picker profile. It is passed to the scheduler container as `--config-text`. Look for the plugins that supply prefix affinity and load signals.
+## Inspect the Endpoint Picker configuration
+
+KServe passes an `EndpointPickerConfig` document as the value of `--config-text` in the EPP container. Read this argument on the generated Deployment to see the policy KServe sends to its Pods.
 
 ```sh
 kubectl -n workshop get deployment qwen-kserve-router-scheduler -o json \
   | jq -r '.spec.template.spec.containers[] | select(.name == "main")
-    | .args | .[(index("--config-text") + 1)]'
+    | .args | index("--config-text") as $i | select($i != null) | .[$i + 1]'
 ```
 
-The Endpoint Picker estimates prefix locality and chooses a backend. vLLM checks the actual cache on the selected model pod.
+The [effective workshop config](epp-default.yaml) is the `--config-text` payload for the pinned KServe v0.21.0 and llm-d router v0.10.0. KServe generates this profile when the lab leaves `spec.router.scheduler.config` unset. The shipped EPP policy presets are version-gated and require a scheduler preset declaring llm-d router v0.11.0 or later.
+
+Read `plugins` for the plugin instances and `schedulingProfiles` for the instances used by each profile. `single-profile-handler` selects the `default` profile, which has four weighted scorers. They favor shorter queues, lower KV cache utilization, estimated prefix overlap and, on cold requests, Pods less recently used for cold traffic. `max-score-picker` selects a highest-scoring endpoint. vLLM checks the actual cache on that Pod. Profiles with a render-backed `token-producer` can use the separate tokenizer Deployment and Service. The workshop profile uses the approximate prefix scorer.
+
+A custom policy can live under `spec.router.scheduler.config.inline` as the config object, or `spec.router.scheduler.config.ref` as a reference to a ConfigMap key in the service namespace. Use one of those fields. The `EndpointPickerConfig` file is EPP input. Apply the Kubernetes resource that carries the policy when overriding it.
+
+[KServe v0.21.0 config selection](https://github.com/kserve/kserve/blob/v0.21.0/pkg/controller/v1alpha2/llmisvc/config_merge.go) · [llm-d router v0.10.0 configuration](https://github.com/llm-d/llm-d-router/blob/v0.10.0/docs/architecture.md#configuration)
 
 ## Send two requests with a shared prefix
 

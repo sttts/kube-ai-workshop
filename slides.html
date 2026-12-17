@@ -44,6 +44,13 @@
   .lab-split pre { font-size: 1.36cqw; padding: 1.03cqw; }
   .lab-split h3 { margin-bottom: .48cqw; }
   #agenda :is(th, td) { padding-block: .62cqw; }
+  .epp-policy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .94fr); gap: 1.55cqw; align-items: start; }
+  .epp-policy pre { font-size: 1.17cqw; line-height: 1.25; padding: .8cqw 1cqw; }
+  .epp-steps { display: grid; gap: .47cqw; }
+  .epp-steps .box { padding: .54cqw .8cqw; font-size: 1.56cqw; }
+  .epp-steps .box span { margin-top: .18cqw; font-size: 1.26cqw; }
+  .epp-steps .arrow { justify-self: center; font-size: 1.65cqw; }
+  #epp-config h2 { margin-bottom: 1.35cqw; }
   .launch-slide { display: grid; gap: .8cqw; }
   .launch-slide h3 { font-size: 1.62cqw; }
   .launch-slide pre { padding: .8cqw .92cqw; font-size: 1.28cqw; line-height: 1.27; }
@@ -732,8 +739,55 @@ spec:
 
   <section id="picker-objects">
     <h2>Endpoint Picker and tokenizer workloads</h2>
-    <p class="graph-question">Debug extension · Which picker profiles use the optional render endpoint?</p>
+    <p class="graph-question">The optional tokenizer has its own Deployment and Service. <a href="#epp-config">Which plugins does this picker actually run?</a></p>
     <figure><div class="object-graph" data-object-graph="picker" aria-label="Endpoint Picker and tokenizer Deployments, ReplicaSets, Pods and Services"></div></figure>
+  </section>
+
+  <section id="epp-config">
+    <h2>How the Endpoint Picker is configured</h2>
+    <div class="stack">
+      <div class="launch-flow" aria-label="KServe reads or generates policy and passes it into the EPP Pod">
+        <div class="launch-source"><strong>LLMInferenceService</strong><span><code>spec.router.scheduler.config</code> · inline YAML or ConfigMap key</span></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="launch-source"><strong>KServe controller</strong><span>Supplies the workshop default when no policy is set</span></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="launch-source"><strong>EPP Pod</strong><span>Receives the document in <code>--config-text</code></span></div>
+      </div>
+      <div class="epp-policy">
+        <pre><code>apiVersion: llm-d.ai/v1alpha1
+kind: EndpointPickerConfig
+<span class="blue">plugins:</span>
+- type: single-profile-handler
+- type: queue-scorer
+- type: kv-cache-utilization-scorer
+- type: prefix-cache-scorer
+- type: no-hit-lru-scorer
+- type: max-score-picker
+<span class="accent">schedulingProfiles:</span>
+- name: default
+  plugins:
+  - pluginRef: queue-scorer
+    <span class="gold">weight: 2</span>
+  - pluginRef: kv-cache-utilization-scorer
+    <span class="gold">weight: 2</span>
+  - pluginRef: prefix-cache-scorer
+    <span class="gold">weight: 3</span>
+  - pluginRef: no-hit-lru-scorer
+    <span class="gold">weight: 2</span>
+  - pluginRef: max-score-picker</code></pre>
+        <div class="stack">
+          <div class="epp-steps" aria-label="EPP scores eligible model Pods and picks a backend">
+            <div class="box"><strong>Start with eligible model Pods</strong><span>The InferencePool identifies the backend candidates.</span></div>
+            <div class="arrow" aria-hidden="true">↓</div>
+            <div class="box"><strong>Score with the <code>default</code> profile</strong><span><code>plugins</code> declares the instances. <code>pluginRef</code> selects them. <code>weight</code> scales each scorer’s contribution.</span></div>
+            <div class="arrow" aria-hidden="true">↓</div>
+            <div class="box good"><strong>Return the highest-scoring endpoint</strong><span><code>max-score-picker</code> selects it. EPP returns it to Envoy.</span></div>
+          </div>
+          <p class="small">The scorers weigh queue depth, KV usage and estimated prefix overlap. For cold requests, the LRU scorer favors Pods that served cold traffic least recently.</p>
+          <p class="small"><a href="labs/20-route/epp-default.yaml">Effective YAML</a> · <a href="labs/20-route/README.md#inspect-the-endpoint-picker-configuration">Inspect <code>--config-text</code> in the lab</a></p>
+        </div>
+      </div>
+    </div>
   </section>
 
   <section id="capacity">
