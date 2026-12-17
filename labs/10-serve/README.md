@@ -15,6 +15,17 @@ kubectl wait -n workshop --for=condition=Ready llmisvc/qwen --timeout=2m
 
 The CPU preset mounts the local Qwen snapshot read-only at `/mnt/models`. The service sets `storageInitializer.enabled: false` and uses `file:///mnt/models`. Watch vLLM load the prewarmed model with `kubectl logs -n workshop deployment/qwen-kserve -c main -f`. If a Pod reports a missing hostPath directory, rerun the workshop bootstrap with the same cluster selected.
 
+## Inspect the objects this creates
+
+`LLMInferenceService/qwen` owns the `qwen-kserve` Deployment, its workload Service and the TLS Secret. The Deployment’s ReplicaSet owns one model Pod. The EndpointSlice belongs to the Service and references that Pod. The Pod uses the namespace’s default ServiceAccount and CA bundle.
+
+```sh
+kubectl -n workshop get llmisvc,deploy,rs,pod,svc,endpointslice,secret
+kubectl -n workshop get pods -l 'app.kubernetes.io/name=qwen,kserve.io/component=workload' -o yaml
+```
+
+[Walk through the object graph](https://sttts.github.io/kube-ai-workshop/slides.html#kserve-objects) or read the [complete observed Pod spec](observed-pod.yaml). The Pod snapshot was captured on kind with KServe v0.21.0. Its namespace is normalized to `workshop` and generated names vary by run. Apply the inputs with `kubectl apply -k labs/10-serve` to recreate the workload.
+
 ## Trace the launch command
 
 Start at the API boundary. Lab 20 overlays the base resources from this lab with `routing.yaml`. The local Kustomize result contains the desired `LLMInferenceService` before KServe reads the built-in presets or `baseRefs`.

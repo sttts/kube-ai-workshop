@@ -135,6 +135,15 @@
   .agenda-extension { display: inline-flex; align-items: center; gap: .24cqw; white-space: nowrap; }
   .agenda-extension .agenda-lab-link { width: 1.95cqw; height: 1.72cqw; }
   .preflight-checks { margin-top: 1.2cqw; }
+  .serve-pod-detail { grid-template-columns: minmax(0, .96fr) minmax(0, 1fr); gap: 1.8cqw; }
+  .serve-pod-detail > .stack { gap: .55cqw; }
+  .serve-pod-detail h3 { font-size: 1.74cqw; }
+  .serve-pod-detail pre { font-size: 1.17cqw; line-height: 1.3; padding: .8cqw; }
+  .serve-pod-detail table { table-layout: fixed; }
+  .serve-pod-detail :is(th, td) { font-size: 1.32cqw; padding-block: .52cqw; }
+  .serve-pod-detail :is(th, td):first-child { width: 52%; }
+  .serve-pod-detail td code { font-size: 1.22cqw; overflow-wrap: anywhere; }
+  .serve-pod-links { display: flex; flex-wrap: wrap; gap: .5cqw 1cqw; margin-top: .65cqw; }
   .epp-policy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .94fr); gap: 1.55cqw; align-items: start; }
   .epp-policy pre { font-size: 1.17cqw; line-height: 1.25; padding: .8cqw 1cqw; }
   .epp-steps { display: grid; gap: .47cqw; }
@@ -510,7 +519,7 @@
   .yaml-inspector { width: min(690px, 92vw); max-height: 90dvh; padding: 26px; border: 1px solid #6f98ab; background: #101c27; color: #eef5f8; }
   .yaml-inspector::backdrop { background: #070e15af; }
   .yaml-inspector h2 { font-size: clamp(24px, 3vw, 36px); margin-bottom: 12px; }
-  .yaml-inspector pre { font-size: 14px; padding: 14px; }
+  .yaml-inspector pre { font-size: 14px; padding: 14px; max-height: 57dvh; overflow: auto; }
   .yaml-inspector footer { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 12px; font-size: 14px; }
   .yaml-inspector button { font-size: 14px; min-height: 32px; }
   .yaml-inspector .copy-status { margin-top: 8px; font-size: 13px; }
@@ -1159,7 +1168,64 @@ spec:
         <div class="arrow" aria-hidden="true">↓ <span class="small">read-only hostPath</span></div>
         <div class="box good"><strong>vLLM Pod</strong><span>Reads Qwen weights from <code>/mnt/models</code>.</span></div>
         <pre><code>kubectl apply -k labs/10-serve</code></pre>
-        <p class="small"><a href="labs/10-serve/README.md#send-a-request-directly-to-the-model">Terminal checkpoint · generate one answer directly</a></p>
+        <p class="small"><a href="#kserve-objects">See what this deploys</a> · <a href="labs/10-serve/README.md#send-a-request-directly-to-the-model">Send a direct request</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="kserve-objects" hidden>
+    <h2>What KServe rolls out for one replica</h2>
+    <p class="graph-question">Lab 10 · <code>LLMInferenceService/qwen</code> · <a href="#kserve-pod">Open the generated Pod</a></p>
+    <figure><div class="object-graph" data-object-graph="serving" aria-label="Lab 10 inputs, workload ownership, Service endpoints and Pod resource references"></div></figure>
+  </section>
+
+  <section id="kserve-pod" hidden>
+    <h2>Inside the generated KServe Pod</h2>
+    <div class="split serve-pod-detail">
+      <div class="stack">
+        <h3>One CPU vLLM container</h3>
+        <pre><code>apiVersion: v1
+kind: Pod
+metadata:
+  ownerReferences:
+    - apiVersion: apps/v1
+      kind: ReplicaSet
+      name: qwen-kserve-845b7b8f54
+spec:
+  serviceAccountName: default
+  containers:
+    - name: main
+      image: docker.io/vllm/vllm-openai-cpu:v0.31.0
+      command: [/bin/bash, -c,
+                "... rendered script ...", --]
+      ports: [{containerPort: 8000}]
+      startupProbe:
+        httpGet: {path: /health, port: 8000}
+      readinessProbe:
+        httpGet: {path: /health, port: 8000}
+      livenessProbe:
+        httpGet: {path: /health, port: 8000}
+      resources:
+        requests: {cpu: "1", memory: 2Gi}
+        limits: {cpu: "2", memory: 5Gi}</code></pre>
+      </div>
+      <div class="stack">
+        <h3>Sources mounted into <code>main</code></h3>
+        <table>
+          <thead><tr><th scope="col">Source</th><th scope="col">Container path</th></tr></thead>
+          <tbody>
+            <tr><td>Worker’s <code>hostPath</code> · read-only Qwen snapshot</td><td><code>/mnt/models</code></td></tr>
+            <tr><td>Memory <code>emptyDir</code> · 1 GiB shared memory</td><td><code>/dev/shm</code></td></tr>
+            <tr><td>Three writable <code>emptyDir</code> volumes</td><td><code>/home</code>, <code>/tmp</code>, <code>/models</code></td></tr>
+            <tr><td>KServe-generated TLS Secret</td><td><code>/var/run/kserve/tls</code></td></tr>
+            <tr><td>API projection · token, CA and namespace</td><td><code>/var/run/secrets/<wbr>kubernetes.io/<wbr>serviceaccount</code></td></tr>
+          </tbody>
+        </table>
+        <p class="small"><code>storageInitializer.enabled: false</code> lets vLLM use the prewarmed files. The Pod serves HTTP on <code>8000</code>.</p>
+        <p class="small serve-pod-links">
+          <a class="screen-only" data-yaml="lab10-pod" href="https://github.com/sttts/kube-ai-workshop/blob/main/YAML-REFERENCE.md#yaml-lab10-pod">Inspect the complete Pod spec</a>
+          <a href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/10-serve/observed-pod.yaml">Observed Pod YAML in the repo</a>
+        </p>
       </div>
     </div>
   </section>
@@ -1272,12 +1338,6 @@ spec:
       <span>Layouts may differ with compatible KV transfer.</span>
     </div>
     <p class="small parallel-foot">A rank is missing. Can the replica serve? · <a href="#lws-objects">LeaderWorkerSet</a> · <a href="#disaggregatedset-objects">Role groups</a> · <a href="https://docs.vllm.ai/en/v0.31.0/serving/expert_parallel_deployment/">vLLM</a></p>
-  </section>
-
-  <section id="kserve-objects" hidden>
-    <h2>KServe and llm-d down to the pods</h2>
-    <p class="graph-question">Find one <code>ownerReferences</code> entry and contrast it with <code>baseRefs</code>.</p>
-    <figure><div class="object-graph" data-object-graph="serving" aria-label="KServe workload ownership and endpoint references"></div></figure>
   </section>
 
   <section id="gateway-objects" hidden>
@@ -1710,7 +1770,7 @@ spec:
   const fullscreen = document.getElementById('fullscreen');
   const chapterStarts = new Map([
     ['cover', 'Start'], ['vllm-pod', 'Lab 1'], ['llm-architecture', 'Serving'], ['model-parallelism', 'Parallelism'],
-    ['kserve-objects', 'Serving'], ['capacity', 'Scheduling'], ['dra-inventory', 'DRA'],
+    ['gateway-objects', 'Serving'], ['capacity', 'Scheduling'], ['dra-inventory', 'DRA'],
     ['node-device-setup', 'GPU node'], ['hierarchy-manifests', 'Workload APIs'],
     ['diagnostics', 'Diagnosis'], ['dynamo', 'Optional'], ['closing', 'Closing'],
   ]);
