@@ -51,6 +51,8 @@
   .slots .box { padding: .75cqw; }
   .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2cqw; }
   .grid3 > div { border-top: .18cqw solid #69e1ca; padding-top: 1cqw; }
+  .chapter { margin-bottom: .75cqw; color: #69e1ca; font-size: 1.35cqw; font-weight: 650; }
+  .tree { font-size: 1.48cqw; }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: .75cqw 1.1cqw .75cqw 0; border-bottom: .1cqw solid #3b5263; }
   th { color: #a9cbff; font-weight: 600; }
@@ -80,11 +82,12 @@
       <thead><tr><th>Time</th><th>At the terminal</th><th>Checkpoint</th></tr></thead>
       <tbody>
         <tr><td>00–10</td><td>Check the kind cluster</td><td>Two workers and the PodGroup API</td></tr>
-        <tr><td>10–28</td><td>Serve one CPU model with KServe</td><td>A real answer from Qwen</td></tr>
-        <tr><td>28–48</td><td>Route across replicas with llm-d</td><td>An identifiable backend</td></tr>
-        <tr><td>48–69</td><td>Compare independent pods and a gang</td><td>One, zero, then two placements</td></tr>
-        <tr><td>69–82</td><td>Repeat the gang with KAI</td><td>Queue and minimum member count</td></tr>
-        <tr><td>82–90</td><td>Trace two failure modes</td><td>The resource that explains each one</td></tr>
+        <tr><td>10–26</td><td>Serve one CPU model with KServe</td><td>A real answer from Qwen</td></tr>
+        <tr><td>26–44</td><td>Route across replicas with llm-d</td><td>An identifiable backend</td></tr>
+        <tr><td>44–63</td><td>Compare independent pods and a gang</td><td>One, zero, then two placements</td></tr>
+        <tr><td>63–74</td><td>Repeat the gang with KAI</td><td>Queue and minimum member count</td></tr>
+        <tr><td>74–91</td><td>Allocate a mock device with DRA</td><td>One matching claim and one pending pod</td></tr>
+        <tr><td>91–105</td><td>Trace the workload hierarchies</td><td>Find the owner, reference and status</td></tr>
       </tbody>
     </table>
   </section>
@@ -140,7 +143,7 @@ spec:
         <div class="box">KServe resolves the CPU preset</div>
         <div class="box">Storage initializer downloads model weights</div>
         <div class="box good">vLLM loads the model and reports ready</div>
-        <p class="small">Apply <code>labs/10-serve/arm64</code> or <code>labs/10-serve/amd64</code> with <code>kubectl apply -k</code>.</p>
+        <pre><code>kubectl apply -k labs/10-serve</code></pre>
       </div>
     </div>
   </section>
@@ -169,6 +172,30 @@ spec:
       <div class="stack"><h3>Independent replicas</h3><div class="box good">Model copy A</div><div class="box good">Model copy B</div><p>Each copy can serve the entire request.</p></div>
       <div class="stack"><h3>Tensor-parallel ranks</h3><div class="box">Rank 0</div><div class="box">Rank 1</div><p>Ranks hold shards and exchange data during one invocation.</p></div>
       <div class="stack"><h3>Separate role pools</h3><div class="box">Prefill pool</div><div class="box wait">↓ KV transfer</div><div class="box">Decode pool</div><p>Each role can have its own capacity and readiness.</p></div>
+    </div>
+  </section>
+
+  <section id="kserve-objects">
+    <h2>KServe and llm-d down to the pods</h2>
+    <div class="split">
+      <pre class="tree"><code>LLMInferenceService qwen
+├─ Deployment qwen-kserve
+│  └─ ReplicaSet → vLLM Pods
+├─ Service qwen-kserve-workload-svc
+├─ HTTPRoute qwen-kserve-route
+├─ InferencePool qwen-inference-pool
+├─ Service qwen-epp-service
+├─ Deployment qwen-kserve-router-scheduler
+│  └─ ReplicaSet → EPP Pod
+├─ Service qwen-tokenizer
+├─ TLS Secret and EPP ServiceAccount
+└─ Deployment qwen-tokenizer
+   └─ ReplicaSet → tokenizer Pod</code></pre>
+      <div class="stack">
+        <p><strong class="accent">Gateway infrastructure</strong><br>Envoy Gateway reconciles the configured Gateway into an Envoy Service and Deployment, with its own ReplicaSet and Pods.</p>
+        <p><strong class="accent">References across the tree</strong><br>The HTTPRoute attaches to Gateway and points to InferencePool. The pool selects vLLM pods and references the EPP Service. Services use EndpointSlices to publish endpoints.</p>
+        <p class="small"><a href="https://kserve.github.io/website/docs/concepts/architecture/control-plane-llmisvc">KServe resource architecture</a></p>
+      </div>
     </div>
   </section>
 
@@ -207,6 +234,32 @@ spec:
     </div>
   </section>
 
+  <section id="workload-objects">
+    <h2>Workload templates and running PodGroups</h2>
+    <div class="split">
+      <pre class="tree"><code>Job  (WorkloadWithJob enabled)
+├─ Workload
+│  └─ spec.podGroupTemplates[]
+├─ PodGroup  (runtime instance)
+├─ Pod A
+└─ Pod B
+
+Pod.spec.schedulingGroup.podGroupName
+  → PodGroup
+PodGroup.spec.workloadRef
+  → Workload template</code></pre>
+      <div class="stack">
+        <p>The Job controller owns the generated objects. The scheduler evaluates the group and binds its member pods.</p>
+        <p>The core lab applies a PodGroup directly. The Job integration adds a template and manages the group lifecycle.</p>
+        <p class="small">The optional CompositePodGroup API adds nested group policies above leaf PodGroups.</p>
+        <pre><code>kubectl -n workshop get \
+  workloads.scheduling.k8s.io,\
+podgroups.scheduling.k8s.io,pods</code></pre>
+        <p class="small"><a href="https://kubernetes.io/docs/concepts/workloads/workload-api/">Kubernetes Workload API</a></p>
+      </div>
+    </div>
+  </section>
+
   <section id="kai">
     <h2>KAI adds queue policy to placement</h2>
     <div class="split">
@@ -225,8 +278,124 @@ spec:
       <div class="stack">
         <div class="box">Job pod template</div>
         <div class="box good">KAI PodGroup<span>default-queue · minMember 2</span></div>
+        <div class="box">BindRequest<span>The KAI binder binds the selected pod and node</span></div>
         <p>Inspect the group event for the one-slot shortage before releasing the blocker.</p>
         <p class="small"><a href="labs/40-kai/README.md">KAI Scheduler lab</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="dra-inventory">
+    <p class="chapter">Dynamic Resource Allocation</p>
+    <h2>Discover devices before making a claim</h2>
+    <div class="stack">
+      <div class="lane"><p>Supply</p><div class="flow"><div class="box">Device driver</div><div class="arrow">→</div><div class="box good">ResourceSlice<span>Pool, devices, node visibility</span></div><div class="arrow">→</div><div class="box">Available capacity and attributes</div></div></div>
+      <div class="lane"><p>Demand</p><div class="flow"><div class="box">Application Pod</div><div class="arrow">→</div><div class="box good">ResourceClaim<span>Count, DeviceClass and optional CEL</span></div><div class="arrow">→</div><div class="box">Eligible devices</div></div></div>
+      <div class="split">
+        <p><strong>Device plugin</strong><br><code>nvidia.com/gpu: 1</code> consumes a unit of an advertised extended resource.</p>
+        <p><strong>DRA</strong><br>A DeviceClass narrows the inventory. A claim can request one matching device with at least 10 GiB of advertised memory.</p>
+      </div>
+      <p class="small"><a href="https://kubernetes.io/docs/tasks/configure-pod-container/assign-resources/allocate-devices-dra/">Allocating devices with DRA</a></p>
+    </div>
+  </section>
+
+  <section id="dra-allocation">
+    <p class="chapter">Dynamic Resource Allocation</p>
+    <h2>Follow a claim into the container</h2>
+    <div class="split">
+      <pre><code># Pod excerpt
+spec:
+  resourceClaims:
+    - name: model-device
+      resourceClaimTemplateName: demo-device
+  containers:
+    - name: client
+      resources:
+        claims:
+          - name: model-device</code></pre>
+      <div class="stack">
+        <div class="box">Resource claim controller<span>Creates a per-pod ResourceClaim from the template</span></div>
+        <div class="box good">Scheduler<span>Finds a node and device and records the allocation</span></div>
+        <div class="box">Kubelet and DRA driver<span>Prepare the allocation and pass device injection to the runtime</span></div>
+      </div>
+    </div>
+    <p class="small" style="margin-top: 1.6cqw">The container's claim name matches a Pod-level entry. An explicit ResourceClaim can also outlive a pod and be referenced directly.</p>
+  </section>
+
+  <section id="dra-lab">
+    <p class="chapter">Dynamic Resource Allocation</p>
+    <h2>Allocate one device and explain a failure</h2>
+    <div class="stack">
+      <pre><code>kubectl get resourceslices
+kubectl apply -f labs/50-dra/01-claim.yaml
+kubectl -n workshop get resourceclaims -o yaml
+kubectl apply -f labs/50-dra/02-no-match.yaml
+kubectl -n workshop describe pod dra-no-match</code></pre>
+      <div class="flow"><div class="box good"><strong>Matching claim</strong><span>Inspect status.allocation and the node assignment</span></div><div class="box wait"><strong>Unmatched capacity</strong><span>PodScheduled=False and “cannot allocate all claims”</span></div></div>
+      <p>With a gang, feasibility also depends on whether enough members can satisfy their device claims together. Shared PodGroup claims use the separate <code>DRAWorkloadResourceClaims</code> feature.</p>
+      <p class="small"><a href="labs/50-dra/README.md">DRA terminal lab with mock devices</a></p>
+    </div>
+  </section>
+
+  <section id="lws-objects">
+    <h2>LeaderWorkerSet down to the pods</h2>
+    <div class="split">
+      <pre class="tree"><code>LeaderWorkerSet engine
+  replicas: 2    size: 2
+├─ Leader StatefulSet engine
+│  ├─ Pod engine-0   (leader)
+│  └─ Pod engine-1   (leader)
+├─ Worker StatefulSet for group 0
+│  └─ Pod engine-0-1 (worker)
+├─ Worker StatefulSet for group 1
+│  └─ Pod engine-1-1 (worker)
+└─ Headless Service(s) for peer DNS</code></pre>
+      <div class="stack">
+        <p><code>replicas</code> counts groups. <code>leaderWorkerTemplate.size</code> counts pods per group, including the leader.</p>
+        <p>Ordinals and the headless Service give the backend stable names for rendezvous.</p>
+        <p>Optional native gang integration adds scheduling objects for each replica group.</p>
+        <p class="small"><a href="https://lws.sigs.k8s.io/main/docs/concepts/leaderworkerset/">LeaderWorkerSet composition · default ordinal mode</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="disaggregatedset-objects">
+    <h2>DisaggregatedSet down to the pods</h2>
+    <div class="split">
+      <pre class="tree"><code>DisaggregatedSet inference
+└─ slice 0, current revision (logical)
+   ├─ LeaderWorkerSet …-prefill
+   │  ├─ Leader StatefulSet → leader Pods
+   │  └─ Worker StatefulSets → worker Pods
+   ├─ LeaderWorkerSet …-decode
+   │  ├─ Leader StatefulSet → leader Pods
+   │  └─ Worker StatefulSets → worker Pods
+   └─ Revision-aware role Services</code></pre>
+      <div class="stack">
+        <p>Each role maps to a child LWS for each slice and revision. A second slice duplicates the whole role layout.</p>
+        <p>Old and new revisions can overlap during rollout. Externally scaled roles get a stable RoleScaler across child LWS replacements.</p>
+        <p class="small"><a href="https://lws.sigs.k8s.io/stable/docs/concepts/disaggregatedset/">Role and revision lifecycle</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="grove-objects">
+    <h2>Grove down to the pods</h2>
+    <div class="split">
+      <pre class="tree"><code>PodCliqueSet inference
+├─ PodClique frontend
+│  └─ frontend Pods
+└─ PodCliqueScalingGroup worker-pair
+   ├─ PodClique leader
+   │  └─ leader Pods
+   └─ PodClique worker
+      └─ worker Pods</code></pre>
+      <div class="stack">
+        <div class="box">PodGangMap describes group composition</div>
+        <div class="box good">PodGang identifies members to place together</div>
+        <div class="box">KAI backend can produce a KAI PodGroup</div>
+        <p>Grove can expose a headless Service for each gang when configured.</p>
+        <p class="small"><a href="https://github.com/ai-dynamo/grove/blob/main/docs/api-reference/operator-api.md">Grove operator API</a></p>
       </div>
     </div>
   </section>

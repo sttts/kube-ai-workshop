@@ -1,17 +1,18 @@
 # Workshop agenda and lab design
 
-Participants should already know Deployments, Services, container resource requests, and `kubectl`. By the end they should be able to trace a chat request to a model process, explain why a router chooses a model replica, and diagnose why a group of pods has yet to receive node assignments.
+Participants should already know Deployments, Services, container resource requests, and `kubectl`. By the end they should be able to trace a chat request to a model process, explain the router's backend choice, diagnose an unplaced pod group, and trace a device claim from published inventory to a container.
 
 ## Agenda
 
 | Time | Block | Terminal task | Checkpoint |
 | --- | --- | --- | --- |
 | 00–10 | Orientation and preflight | Open the workshop kubeconfig, verify nodes and the PodGroup API, and identify the two workers. | Three Ready nodes and a discoverable `PodGroup` API. |
-| 10–28 | One model on a CPU | Apply the CPU preset and single-replica `LLMInferenceService`. Inspect the generated workload and port-forward to the model server. | A real answer from Qwen via `/v1/chat/completions`. |
-| 28–48 | Two replicas and request routing | Apply the second serving stage. Compare direct model access with requests through the gateway. Inspect the `HTTPRoute`, `InferencePool`, and llm-d Endpoint Picker. | The gateway accepts the request and a selected backend is observable. |
-| 48–69 | Native gang scheduling | Occupy one placement slot. Submit two independent pods, then repeat with two fresh pods in a `PodGroup`. Release capacity while watching scheduling. | One independently scheduled pod, then zero gang members bound, then both gang members bound. |
-| 69–82 | KAI Scheduler | Run the same capacity exercise with an explicit queue and a minimum gang size of two. Inspect the generated KAI group and the queue. | Identify the queue and observe group admission and placement. |
-| 82–90 | Review and transfer | Trace a pod that stays pending and a request that reaches the wrong layer. Discuss what a two-role inference graph would add. | Name the owner, resource and check for each failure. |
+| 10–26 | One model on a CPU | Apply the CPU preset and single-replica `LLMInferenceService`. Inspect the generated workload and port-forward to the model server. | A real answer from Qwen via `/v1/chat/completions`. |
+| 26–44 | Two replicas and request routing | Apply the second serving stage. Compare direct model access with requests through the gateway. Inspect the `HTTPRoute`, `InferencePool`, and llm-d Endpoint Picker. | The gateway accepts the request and a selected backend is observable. |
+| 44–63 | Native gang scheduling | Occupy one placement slot. Submit two independent pods, then two fresh pods in a `PodGroup`. Release capacity while watching placement. | One independently scheduled pod, then zero gang members bound, then both gang members bound. |
+| 63–74 | KAI Scheduler | Repeat the capacity exercise with an explicit queue and a minimum group size of two. | Inspect the generated KAI group and queue, then release capacity. |
+| 74–91 | Dynamic Resource Allocation | Compare the node inventory with a claim template and the resulting claim. Inspect device preparation in the container. Apply a request that cannot match the inventory. | One allocated mock device and a second pod with a failed-scheduling event. |
+| 91–105 | Workload hierarchies and diagnosis | Walk through LWS, DisaggregatedSet and Grove. Relate the trees to the KServe and PodGroup objects already inspected. | Find the controller, references and readiness signals at the relevant layer. |
 
 ## Lab sequence
 
@@ -25,6 +26,7 @@ The instructor prepares images and downloads before the session. Apply one numbe
 | 30 | One worker slot blocker and two independent pods | With one slot left, one pod gets a node and its peer waits. Delete the independent pods before the next phase. |
 | 31 | `PodGroup` with `minCount: 2` and two pods referencing it | With one slot left, both `spec.nodeName` fields stay empty. Release the blocker and watch both pods receive node assignments. Check application readiness separately. |
 | 40 | KAI queue and workload with `schedulerName: kai-scheduler` | Compare native `minCount` with KAI `minMember` and inspect the fully qualified KAI `PodGroup` resource. |
+| 50 | Mock DRA driver, `ResourceClaimTemplate` and Pod | Follow `ResourceSlice` inventory and `DeviceClass` selection, the generated claim's allocation, and the injected mock device. Compare a 10 GiB requirement with an unmatched 1 TiB requirement. |
 
 Use the same placement constraint in the independent and grouped runs. The local demo uses a declared `hostPort` to create one predictable slot per worker. No CPU load or accelerator inventory is needed to reproduce the shortage. The `PodGroup` comparison uses newly created pods because `spec.schedulingGroup` is immutable.
 
@@ -40,12 +42,20 @@ Use the same placement constraint in the independent and grouped runs. The local
 | 6 | Serve a real model on CPU | Model reference, runtime preset and replica count next to the startup sequence. |
 | 7 | Trace the route and the picker callback | Separate arrows for backend selection and the forwarded request. |
 | 8 | Replicas, shards and serving roles | Identical replicas, tensor-parallel ranks and separate prefill/decode pools. |
-| 9 | What happens with one free slot? | The same two workers before submission, with independent candidates, with the gang, and after slot release. |
-| 10 | The native scheduler places a minimum group | `minCount` and `spec.schedulingGroup` next to the transition from zero to two bound. |
-| 11 | KAI adds queue policy to placement | Scheduler selection, queue membership and the Job's minimum member count. |
-| 12 | Find the layer that is waiting | A diagnosis path through node assignment, pod readiness, route status and endpoint selection. |
-| 13 | From a Dynamo graph to scheduled pods | Optional Dynamo/Grove walkthrough with the orchestrator and scheduler boundaries. |
-| 14 | What would KEDA scale? | Optional role-specific scaling exercise with a metric, scale target, readiness and drain. |
+| 9 | KServe and llm-d down to the pods | Deployments, ReplicaSets, Services, HTTPRoute, Gateway, InferencePool, EPP and tokenizer. |
+| 10 | What happens with one free slot? | The same two workers before submission, with independent candidates, with the gang, and after slot release. |
+| 11 | The native scheduler places a minimum group | `minCount` and `spec.schedulingGroup` next to the transition from zero to two bound. |
+| 12 | Workload templates and running PodGroups | Job-owned Workload and PodGroup, template reference, and pod membership. |
+| 13 | KAI adds queue policy to placement | Scheduler selection, queue membership and the Job's minimum member count. |
+| 14 | Discover devices before making a claim | Conventional extended GPU resources, ResourceSlice inventory and DeviceClass. |
+| 15 | Follow a claim into the container | Template, generated ResourceClaim, pod/container references, scheduler allocation and node-side preparation. |
+| 16 | Allocate one device and explain a failure | Matching and impossible device requirements on the same kind cluster. |
+| 17 | LeaderWorkerSet down to the pods | Leader and worker StatefulSets, per-group identity and headless DNS. |
+| 18 | DisaggregatedSet down to the pods | Slices, revisions, roles, child LWS, role Services and the RoleScaler. |
+| 19 | Grove down to the pods | PodCliqueSet, PodCliqueScalingGroup and PodClique, with a separate PodGang and backend placement path. |
+| 20 | Find the layer that is waiting | A diagnosis path through node assignment, pod readiness, route status and endpoint selection. |
+| 21 | From a Dynamo graph to scheduled pods | Optional Dynamo/Grove walkthrough with the orchestrator and scheduler boundaries. |
+| 22 | What would KEDA scale? | Optional role-specific scaling exercise with a metric, scale target, readiness and drain. |
 
 Slides show the fields that change next to the resource or status those fields affect. Put the full manifest and exact commands in the repository so participants can copy them without transcribing slides.
 
@@ -58,7 +68,7 @@ Slides show the fields that change next to the resource or status those fields a
 ## Workshop verification
 
 - Run the participant commands in order on a fresh named kind cluster with its own kubeconfig.
-- Capture one real completion, one identifiable llm-d pick, the native gang's `0/2 → 2/2` transition, and a KAI group and queue observation.
+- Capture a real completion, an identifiable llm-d pick, the native gang's `0/2 → 2/2` transition, a KAI queue observation, and both outcomes of the DRA lab.
 - Verify YAML names and field paths in the slide deck against the files actually applied. Use demonstrated outputs on the slides and mark illustrative scenarios as such.
 - Record the client architecture, pinned platform versions, and any stage that needs a simulation or a different environment.
 

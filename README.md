@@ -1,6 +1,6 @@
 # Building Distributed AI Workloads on Kubernetes
 
-A 90-minute, terminal-first workshop for Kubernetes users. Deploy a small Qwen model on CPU, add inference-aware request routing, and observe how gang scheduling changes pod placement. The local cluster uses kind and has two workers.
+A 105-minute, terminal-first workshop for Kubernetes users. Deploy a small Qwen model on CPU, add inference-aware request routing, compare gang schedulers, and allocate a mock device with DRA. The local cluster uses kind and has two workers.
 
 Open [`slides.html`](slides.html) in a browser from your local checkout. Use the arrow keys to advance and the browser print dialog to export the complete deck as a PDF.
 
@@ -14,7 +14,7 @@ Open [`slides.html`](slides.html) in a browser from your local checkout. Use the
 
 ## Start the workshop cluster
 
-Use Docker, kind v0.33.0, kubectl v1.37, curl and jq. Run the following from the repository directory. The dedicated kubeconfig keeps workshop commands scoped to this cluster.
+Use Docker, kind v0.33.0, kubectl v1.37, Helm 3, yq 4, curl and jq. The full serving exercise is sized for a Docker VM with 8 CPU cores and 16 GiB RAM. Run the following from the repository directory. The dedicated kubeconfig keeps workshop commands scoped to this cluster.
 
 ```sh
 export KUBECONFIG="$PWD/.workshop-kubeconfig"
@@ -25,9 +25,12 @@ kubectl api-resources --api-group=scheduling.k8s.io
 
 Expect three Ready nodes and `podgroups` in `scheduling.k8s.io/v1beta1`. Open another terminal with the same `KUBECONFIG` for port forwarding or watches.
 
-## Scheduling labs
+## Labs
 
+- [Serve Qwen on CPU with KServe](labs/10-serve/README.md) applies a model and confirms a real completion by calling the runtime directly.
+- [Route across replicas with llm-d](labs/20-route/README.md) applies a route and observes which of two model replicas serves a request.
 - [Kubernetes gang scheduling](labs/30-gang/README.md) shows the placement difference with one slot available and two candidate pods.
 - [KAI Scheduler](labs/40-kai/README.md) repeats the exercise with a queue and a minimum gang size.
+- [Dynamic Resource Allocation](labs/50-dra/README.md) follows device inventory, matching, allocation and container injection, then contrasts an unsatisfiable request.
 
 To remove the workshop cluster after the labs, run `kind delete cluster --name kube-ai-workshop` with the workshop kubeconfig still selected.
