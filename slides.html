@@ -296,7 +296,7 @@
   #epp-tokenizer .llma-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2.25cqw; align-items: start; }
   #epp-tokenizer .llma-token-ids { border-color: var(--attention); background: #203450; color: var(--attention); }
   #epp-tokenizer .llma-tokenizer { border-color: var(--zoom); background: #3c3028; color: var(--zoom); }
-  #epp-tokenizer .llma-panel > .llma-note { margin-top: .9cqw; font-size: 1.33cqw; color: #c1d2de; }
+  #epp-tokenizer > .small { margin-bottom: .85cqw; }
   #llm-architecture .llma-attention { border-color: var(--attention); background: #203450; color: var(--attention); }
   #llm-architecture .llma-ffn { border-color: var(--feed-forward); background: #332840; color: var(--feed-forward); }
   #llm-architecture .llma-detail .llma-block { padding-block: .9cqw; }
@@ -601,6 +601,8 @@
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: .75cqw 1.1cqw .75cqw 0; border-bottom: .1cqw solid #3b5263; }
   th { color: #a9cbff; font-weight: 600; }
+  #diagnostics :is(th, td):last-child { width: 39%; }
+  #diagnostics summary { cursor: pointer; color: #99eedc; }
   a { color: #99eedc; text-underline-offset: .2em; }
   nav { display: flex; align-items: center; justify-content: center; gap: 14px; color: #b7c8d3; font-size: 15px; }
   nav button { color: #eef5f8; background: #152431; border: 1px solid #536e81; padding: 5px 10px; font: inherit; cursor: pointer; }
@@ -622,6 +624,7 @@
     .screen-only, .object-graph .graph-trail, .yaml-inspector { display: none !important; }
     .print-only { display: block; }
     .print-only.stack { display: grid; }
+    #diagnostics details { display: none; }
     .token-demo .layer-grid .kv-column::before { transform: scaleY(1); animation: none !important; }
     .decode-grid .kv-column[data-state='active'] { border-color: #688292; }
     .pd-card .kv-column::before { transform: scaleY(1); animation: none !important; }
@@ -666,7 +669,7 @@
         <tr><td>48–64</td><td><a href="#capacity">Compare independent pods and a gang</a></td><td>One, zero, then two placements</td><td><a class="lab-link agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/30-gang/README.md#schedule-two-independent-pods" target="_blank" rel="noopener" aria-label="Open the native gang scheduling lab" title="Open the native gang scheduling lab"></a></td></tr>
         <tr><td>64–75</td><td><a href="#kai">Repeat the gang with KAI</a></td><td>Queue and minimum member count</td><td><a class="lab-link agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/40-kai/README.md#repeat-the-one-slot-experiment" target="_blank" rel="noopener" aria-label="Open the KAI Scheduler lab" title="Open the KAI Scheduler lab"></a></td></tr>
         <tr><td>75–91</td><td><a href="#dra-inventory">Allocate a mock device with DRA</a></td><td>One matching claim and one pending pod</td><td><a class="lab-link agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/50-dra/README.md#driver-inventory" target="_blank" rel="noopener" aria-label="Open the DRA driver lab" title="Open the DRA driver lab"></a></td></tr>
-        <tr><td>91–102</td><td><a href="#lws-objects">Trace one workload hierarchy</a></td><td>Follow a LeaderWorkerSet down to its pods</td><td><a class="lab-link agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/60-hierarchies/README.md#leaderworkerset-and-disaggregatedset" target="_blank" rel="noopener" aria-label="Open the LeaderWorkerSet lab" title="Open the LeaderWorkerSet lab"></a></td></tr>
+        <tr><td>91–102</td><td><a href="#lws-objects">Trace one workload hierarchy</a></td><td>Follow a LeaderWorkerSet down to its pods</td><td><a class="lab-link agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/60-hierarchies/README.md#leaderworkerset" target="_blank" rel="noopener" aria-label="Open the LeaderWorkerSet lab" title="Open the LeaderWorkerSet lab"></a></td></tr>
         <tr><td>102–105</td><td><a href="#diagnostics">Diagnose a stalled workload</a></td><td>Choose the first kubectl check</td><td><a class="lab-link agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/WORKSHOP.md#diagnosis-exercise" target="_blank" rel="noopener" aria-label="Open the diagnosis exercise" title="Open the diagnosis exercise"></a></td></tr>
       </tbody>
     </table>
@@ -675,7 +678,7 @@
       <span class="agenda-extension"><a href="#vllm-command">TP=2</a><a class="lab-link agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/06-tp2/README.md#start-two-ranks-and-generate-a-completion" target="_blank" rel="noopener" aria-label="Open the tensor parallelism lab" title="Open the tensor parallelism lab"></a></span>
       <span class="agenda-extension"><a href="#vllm-command">PP=2</a><a class="lab-link agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/07-pp2/README.md#start-two-stages" target="_blank" rel="noopener" aria-label="Open the pipeline parallelism lab" title="Open the pipeline parallelism lab"></a></span>
       <span class="agenda-extension"><a href="#dra-lab">Static DRA</a><a class="lab-link agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/50-dra/README.md#static-inventory-without-a-node-plugin" target="_blank" rel="noopener" aria-label="Open the static DRA lab" title="Open the static DRA lab"></a></span>
-      <span class="agenda-extension"><a href="#disaggregatedset-objects">DisaggregatedSet</a><a class="lab-link agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/60-hierarchies/README.md#leaderworkerset-and-disaggregatedset" target="_blank" rel="noopener" aria-label="Open the DisaggregatedSet lab" title="Open the DisaggregatedSet lab"></a></span>
+      <span class="agenda-extension"><a href="#disaggregatedset-objects">DisaggregatedSet</a><a class="lab-link agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/60-hierarchies/README.md#disaggregatedset" target="_blank" rel="noopener" aria-label="Open the DisaggregatedSet lab" title="Open the DisaggregatedSet lab"></a></span>
       <span class="agenda-extension"><a href="#grove-objects">Grove</a><a class="lab-link agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/60-hierarchies/README.md#grove-with-kai" target="_blank" rel="noopener" aria-label="Open the Grove lab" title="Open the Grove lab"></a></span>
       <span class="agenda-extension"><a href="#dynamo">Dynamo</a><a class="lab-link agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/WORKSHOP.md#dynamo-walkthrough" target="_blank" rel="noopener" aria-label="Open the Dynamo walkthrough" title="Open the Dynamo walkthrough"></a></span>
       <span class="agenda-extension"><a href="#scaling">KEDA</a><a class="lab-link agenda-lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/WORKSHOP.md#keda-walkthrough" target="_blank" rel="noopener" aria-label="Open the KEDA walkthrough" title="Open the KEDA walkthrough"></a></span>
@@ -791,7 +794,7 @@
     <h2>Start vLLM in a Pod</h2>
     <div class="split lab-split vllm-pod-layout">
       <div>
-        <h3><a class="lab-link" href="labs/05-vllm/pod.yaml">pod.yaml</a> excerpt</h3>
+        <h3><a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/05-vllm/pod.yaml">pod.yaml</a> excerpt</h3>
         <div class="annotated-code">
           <pre><code>apiVersion: v1
 kind: Pod
@@ -843,7 +846,7 @@ kubectl -n workshop wait \
   pod/qwen-direct 18000:8000</code></pre>
         </div>
         <p>The Pod reads the <a href="#serve">preloaded snapshot</a> at <code>/mnt/models</code>. Watch startup with <code>kubectl -n workshop logs -f qwen-direct</code>.</p>
-        <p><a href="labs/05-vllm/README.md#precision-and-kv-cache">FP8 weights and FP8 KV storage</a> have separate flags and hardware requirements. This lab uses FP16.</p>
+        <p><a href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/05-vllm/README.md#precision-and-kv-cache">FP8 weights and FP8 KV storage</a> have separate flags and hardware requirements. This lab uses FP16.</p>
       </div>
     </div>
   </section>
@@ -869,7 +872,7 @@ kubectl -n workshop wait \
   | jq -r '<span class="gold">.choices[0].message.content</span>'</code></pre>
         </div>
         <div>
-          <h3><a href="labs/chat.json">labs/chat.json</a></h3>
+          <h3><a href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/chat.json">labs/chat.json</a></h3>
           <pre><code>{
   "model": "Qwen/Qwen2.5-0.5B-Instruct",
   "messages": [
@@ -882,7 +885,7 @@ kubectl -n workshop wait \
 }</code></pre>
         </div>
       </div>
-      <p class="small">Expect a short answer about Pod placement. <a class="lab-link" href="labs/05-vllm/README.md#release-the-pod">Release the Pod before the KServe lab</a>.</p>
+      <p class="small">Expect a short answer about Pod placement. <a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/05-vllm/README.md#release-the-pod">Release the Pod before the KServe lab</a>.</p>
     </div>
   </section>
 
@@ -938,7 +941,7 @@ kubectl -n workshop wait \
   <section id="continuous-batching" hidden>
     <h2>Continuous batching reshapes each step</h2>
     <div class="stack batching-demo">
-      <p>The engine rebuilds the batch each iteration. In this example each decoding request emits one token per step.</p>
+      <p>The engine rebuilds the batch each iteration. A and B already emitted token #1 during prefill. C joins and B finishes.</p>
       <div class="demo-controls screen-only">
         <p class="small muted demo-note">One engine · time runs left to right</p>
       </div>
@@ -1022,7 +1025,7 @@ kubectl -n workshop wait \
         </div>
       </figure>
       <div class="pd-why note">
-        <p class="small"><strong>Why split?</strong> Keep compute-heavy prefill bursts out of the decode queue. Size decode pools for GPU memory capacity and bandwidth. The split adds a prompt KV transfer.</p>
+        <p class="small"><strong>Why split?</strong> Keep compute-heavy prefill bursts out of the decode queue. Size decode pools for GPU memory capacity and bandwidth. The split transfers the prompt KV and the first generated token to decode.</p>
       </div>
       <output class="demo-status screen-only" aria-live="polite"></output>
       <p class="small"><a href="#continuous-batching">Continuous batching</a> · <a href="https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin">DistServe</a> · <a href="#disaggregatedset-objects">DisaggregatedSet object graph</a></p>
@@ -1031,7 +1034,7 @@ kubectl -n workshop wait \
 
   <section id="model-parallelism" hidden>
     <h2>LLM parallelism across Pods</h2>
-    <p class="small">The routing lab uses DP replicas. These GPU examples place one rank per Pod. A multi-GPU Pod can host several ranks.</p>
+    <p class="small">The distributed examples place one GPU rank in each Pod. Labs 06 and 07 run two CPU ranks in a single Pod.</p>
     <div class="parallelism-layout" id="workload-shapes">
       <figure class="model-stack" aria-label="One decoder-only LLM. Embeddings travel upward through the layers to produce next-token logits.">
         <h3>One decoder-only LLM</h3>
@@ -1068,7 +1071,7 @@ kubectl -n workshop wait \
               </div>
             </div>
           </div>
-          <p>Each Pod has all the weights and handles its own requests.</p>
+          <p>Each Pod serves its own requests. Lab 20 uses two independent vLLM engines, each at DP=1.</p>
         </article>
         <article class="parallel-card">
           <h3><span class="parallel-tag tp">TP=2</span> Tensor parallelism</h3>
@@ -1159,7 +1162,7 @@ kubectl -n workshop wait \
         </div>
       </div>
       <p class="small muted">Token blocks are schematic. vLLM reuses full matching blocks from the start and prefills the remaining prompt tokens. Timeline values are in ms.</p>
-      <p class="small"><a href="https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/">vLLM prefix caching</a> · <a class="lab-link" href="labs/20-route/README.md">Run both requests in the routing lab</a></p>
+      <p class="small"><a href="https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/">vLLM prefix caching</a> · <a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/20-route/README.md">Run both requests in the routing lab</a></p>
     </div>
   </section>
 
@@ -1198,106 +1201,17 @@ kubectl -n workshop wait \
       <h3 id="cpu-rank-labs-title">CPU labs · two ranks inside one Pod</h3>
       <div class="cpu-rank-labs" role="group" aria-labelledby="cpu-rank-labs-title">
         <div class="cpu-rank-lab">
-          <strong><a href="labs/06-tp2/pod-tp2.yaml">pod-tp2.yaml</a> · <a class="lab-link" href="labs/06-tp2/README.md">Run TP=2 on kind</a></strong>
+          <strong><a href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/06-tp2/pod-tp2.yaml">pod-tp2.yaml</a> · <a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/06-tp2/README.md">Run TP=2 on kind</a></strong>
           <code>--tensor-parallel-size=2</code>
           <div class="marker-note" data-ink="network"><span>Shard each layer across two ranks</span></div>
         </div>
         <div class="cpu-rank-lab">
-          <strong><a href="labs/07-pp2/pod-pp2.yaml">pod-pp2.yaml</a> · <a class="lab-link" href="labs/07-pp2/README.md">Run PP=2 on kind</a></strong>
+          <strong><a href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/07-pp2/pod-pp2.yaml">pod-pp2.yaml</a> · <a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/07-pp2/README.md">Run PP=2 on kind</a></strong>
           <code>--pipeline-parallel-size=2</code>
           <div class="marker-note"><span>Split the layer stack between two ranks</span></div>
         </div>
       </div>
       <p class="small"><a href="https://docs.vllm.ai/en/v0.31.0/serving/data_parallel_deployment/#internal-load-balancing">vLLM data-parallel deployment reference</a></p>
-    </div>
-  </section>
-
-  <section id="kserve-overlays" hidden>
-    <h2>KServe overlays to vLLM argv</h2>
-    <div class="launch-slide">
-      <div class="apply-boundary">
-        <p><strong>Kustomize · Lab 20</strong><br><code>../10-serve + routing.yaml</code> renders API objects before apply.</p>
-        <span class="arrow" aria-hidden="true">→</span>
-        <p><strong>Kubernetes API · optional SSA</strong><br><code>--server-side</code> tracks field ownership in <code>managedFields</code>. The lab’s plain <code>apply -k</code> is client-side.</p>
-      </div>
-      <div class="tight">
-        <h3>KServe v0.21.0 · strategic merge, later overrides win</h3>
-        <div class="launch-flow">
-          <div class="launch-source"><strong>Built-in presets</strong><span><code>kserve-config-llm-template</code><br>Supplies <code>main.command</code>, the start script</span></div>
-          <span class="arrow" aria-hidden="true">→</span>
-          <div class="launch-source"><strong><code>baseRefs[]</code> in order</strong><span><code>workshop-cpu</code><br>Sets the CPU image and vLLM flags</span></div>
-          <span class="arrow" aria-hidden="true">→</span>
-          <div class="launch-source"><strong><code>LLMInferenceService.spec</code></strong><span>Sets model name and replicas<br>Can override container fields</span></div>
-        </div>
-      </div>
-      <div class="launch-split">
-        <div class="tight">
-          <h3><a href="labs/10-serve/cpu.yaml">CPU override</a> excerpt</h3>
-          <pre><code>apiVersion: serving.kserve.io/v1alpha2
-kind: LLMInferenceServiceConfig
-metadata: {name: workshop-cpu, namespace: workshop}
-spec:
-  template:
-    containers:
-      - name: <span class="blue">main</span>
-        image: docker.io/vllm/vllm-openai-cpu:v0.31.0
-        env:
-          - name: VLLM_ADDITIONAL_ARGS
-            value: --enforce-eager --dtype float16 # …</code></pre>
-        </div>
-        <div class="tight">
-          <h3>What changes in <code>main</code>?</h3>
-          <p class="small"><strong>Image and env</strong> · Container entries and env entries merge by name. A new <code>value</code> replaces the entire string for that variable.</p>
-          <p class="small"><strong>Command</strong> · The inherited <code>command</code> stays in the merge result. Set <code>spec.template.containers[].command</code> in a later layer to replace the entire list.</p>
-          <p class="small"><strong>Next</strong> · The controller renders the merged spec, including the inherited script. <a href="#kserve-template">Follow the template and its inputs</a>.</p>
-        </div>
-      </div>
-      <p class="small"><a class="lab-link" href="labs/10-serve/README.md#trace-the-launch-command">Inspect applied configs, managed fields and PID 1</a> · <a href="https://github.com/kserve/kserve/blob/v0.21.0/pkg/controller/v1alpha2/llmisvc/config_merge.go">KServe merge code</a></p>
-    </div>
-  </section>
-
-  <section id="kserve-template" hidden>
-    <h2>Where the vLLM launch script comes from</h2>
-    <div class="launch-slide">
-      <p class="small">The bootstrap installs <code>kserve/kserve-config-llm-template</code> from KServe’s runtime-configs Helm chart. The controller selects it for this single-node service, merges the overlays, then runs the Go template.</p>
-      <div class="launch-split template-detail">
-        <div class="tight">
-          <h3>Preset YAML · start script excerpt</h3>
-          <pre><code>apiVersion: serving.kserve.io/v1alpha2
-kind: LLMInferenceServiceConfig
-metadata:
-  name: kserve-config-llm-template
-  namespace: kserve
-spec:
-  template:
-    containers:
-      - name: main
-        command:
-          - /bin/bash
-          - -c
-          - |-
-            # … condensed start script …
-            eval "exec vllm serve /mnt/models \
-              --served-model-name "<span class="accent">{{ .Spec.Model.Name }}</span>" \
-              <span class="gold">${VLLM_ADDITIONAL_ARGS}</span> \
-              $@"
-          - "--"</code></pre>
-        </div>
-        <div class="tight template-context">
-          <h3>What the controller passes to Go</h3>
-          <div><code class="accent">.Spec.Model.Name</code><span>Merged <code>spec.model.name</code> → <code>Qwen/Qwen2.5-0.5B-Instruct</code>. TP comes from merged <code>spec.parallelism.tensor</code>.</span></div>
-          <div><code class="blue">.ObjectMeta.Namespace</code><span>Service <code>metadata.namespace</code> → <code>workshop</code>, used in the second served model name.</span></div>
-          <div><code class="blue">.GlobalConfig.EnableTLS</code><span><code>kserve/inferenceservice-config</code> → <code>data.ingress</code> JSON → <code>enableLLMInferenceServiceTLS</code>.</span></div>
-          <h3>What happens inside the Pod</h3>
-          <p class="small">The generated Deployment contains the rendered script. Bash expands <code class="gold">${VLLM_ADDITIONAL_ARGS}</code> from <code>workshop-cpu</code>, then <code>exec</code> runs vLLM.</p>
-          <pre><code>vllm serve /mnt/models \
-  --served-model-name <span class="accent">Qwen/Qwen2.5-0.5B-Instruct</span> \
-  publishers/<span class="blue">workshop</span>/models/Qwen/Qwen2.5-0.5B-Instruct \
-  --port 8000 … \
-  <span class="gold">--enforce-eager --dtype float16</span> …</code></pre>
-        </div>
-      </div>
-      <p class="small"><a class="lab-link" href="labs/10-serve/README.md#locate-the-template-and-its-inputs">Read the installed preset and compare it with the live argv</a> · <a href="https://github.com/kserve/kserve/blob/v0.21.0/config/llmisvcconfig/config-llm-template.yaml">Upstream preset</a></p>
     </div>
   </section>
 
@@ -1324,8 +1238,11 @@ spec:
         <div class="box"><strong>Both kind workers · same files</strong><span><code>/opt/workshop/models</code></span></div>
         <div class="arrow" aria-hidden="true">↓ <span class="small">read-only hostPath</span></div>
         <div class="box good"><strong>vLLM Pod</strong><span>Reads Qwen weights from <code>/mnt/models</code>.</span></div>
-        <pre><code>kubectl apply -k labs/10-serve</code></pre>
-        <p class="small"><a href="#kserve-objects">See what this deploys</a> · <a class="lab-link" href="labs/10-serve/README.md#send-a-request-directly-to-the-model">Send a direct request</a></p>
+        <pre><code>kubectl apply -k labs/10-serve
+kubectl -n workshop wait \
+  --for=condition=Ready llmisvc/qwen \
+  --timeout=10m</code></pre>
+        <p class="small"><a href="#kserve-objects">See what this deploys</a> · <a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/10-serve/README.md#send-a-request-directly-to-the-model">Send a direct request</a></p>
       </div>
     </div>
   </section>
@@ -1378,12 +1295,101 @@ spec:
             <tr><td>API projection · token, CA and namespace</td><td><code>/var/run/secrets/<wbr>kubernetes.io/<wbr>serviceaccount</code></td></tr>
           </tbody>
         </table>
-        <p class="small"><code>storageInitializer.enabled: false</code> lets vLLM use the prewarmed files. The Pod serves HTTP on <code>8000</code>.</p>
+        <p class="small">The CPU preset mounts the prewarmed model. <code>storageInitializer.enabled: false</code> skips the storage initializer. The Pod serves HTTP on <code>8000</code>.</p>
         <p class="small serve-pod-links">
           <a class="screen-only" data-yaml="lab10-pod" href="https://github.com/sttts/kube-ai-workshop/blob/main/YAML-REFERENCE.md#yaml-lab10-pod">Inspect the complete Pod spec</a>
           <a href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/10-serve/observed-pod.yaml">Observed Pod YAML in the repo</a>
         </p>
       </div>
+    </div>
+  </section>
+
+  <section id="kserve-overlays" hidden>
+    <h2>KServe overlays to vLLM argv</h2>
+    <div class="launch-slide">
+      <div class="apply-boundary">
+        <p><strong>Kustomize · Lab 10</strong><br>Renders the service and CPU preset. Lab 20 builds on these with <code>routing.yaml</code>.</p>
+        <p class="arrow"><code>kubectl apply -k</code> →</p>
+        <p><strong>Kubernetes API</strong><br>Optional <code>--server-side</code> makes the API track field ownership in <code>managedFields</code>.</p>
+      </div>
+      <div class="tight">
+        <h3>KServe v0.21.0 · strategic merge, later overrides win</h3>
+        <div class="launch-flow">
+          <div class="launch-source"><strong>Built-in presets</strong><span><code>kserve-config-llm-template</code><br>Supplies <code>main.command</code>, the start script</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="launch-source"><strong><code>baseRefs[]</code> in order</strong><span><code>workshop-cpu</code><br>Sets the CPU image, flags and model mount</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="launch-source"><strong><code>LLMInferenceService.spec</code></strong><span>Sets model name and replicas<br>Can override container fields</span></div>
+        </div>
+      </div>
+      <div class="launch-split">
+        <div class="tight">
+          <h3><a href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/10-serve/cpu.yaml">CPU override</a> excerpt</h3>
+          <pre><code>apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceServiceConfig
+metadata: {name: workshop-cpu, namespace: workshop}
+spec:
+  template:
+    containers:
+      - name: <span class="blue">main</span>
+        image: docker.io/vllm/vllm-openai-cpu:v0.31.0
+        env:
+          - name: VLLM_ADDITIONAL_ARGS
+            value: --enforce-eager --dtype float16 # …</code></pre>
+        </div>
+        <div class="tight">
+          <h3>What changes in <code>main</code>?</h3>
+          <p class="small"><strong>Image and env</strong> · Container entries and env entries merge by name. A new <code>value</code> replaces the entire string for that variable.</p>
+          <p class="small"><strong>Command</strong> · The inherited <code>command</code> stays in the merge result. Set <code>spec.template.containers[].command</code> in a later layer to replace the entire list.</p>
+          <p class="small"><strong>Next</strong> · The controller renders the merged spec, including the inherited script. <a href="#kserve-template">Follow the template and its inputs</a>.</p>
+        </div>
+      </div>
+      <p class="small"><a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/10-serve/README.md#trace-the-launch-command">Inspect applied configs, managed fields and PID 1</a> · <a href="https://github.com/kserve/kserve/blob/v0.21.0/pkg/controller/v1alpha2/llmisvc/config_merge.go">KServe merge code</a></p>
+    </div>
+  </section>
+
+  <section id="kserve-template" hidden>
+    <h2>Where the vLLM launch script comes from</h2>
+    <div class="launch-slide">
+      <p class="small">The bootstrap installs <code>kserve/kserve-config-llm-template</code> from KServe’s runtime-configs Helm chart. The controller selects it for this single-node service, merges the overlays, then runs the Go template.</p>
+      <div class="launch-split template-detail">
+        <div class="tight">
+          <h3>Preset YAML · start script excerpt</h3>
+          <pre><code>apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceServiceConfig
+metadata:
+  name: kserve-config-llm-template
+  namespace: kserve
+spec:
+  template:
+    containers:
+      - name: main
+        command:
+          - /bin/bash
+          - -c
+          - |-
+            # … condensed start script …
+            eval "exec vllm serve /mnt/models \
+              --served-model-name "<span class="accent">{{ .Spec.Model.Name }}</span>" \
+              <span class="gold">${VLLM_ADDITIONAL_ARGS}</span> \
+              $@"
+          - "--"</code></pre>
+        </div>
+        <div class="tight template-context">
+          <h3>What the controller passes to Go</h3>
+          <div><code class="accent">.Spec.Model.Name</code><span>Merged <code>spec.model.name</code> → <code>Qwen/Qwen2.5-0.5B-Instruct</code>. TP comes from merged <code>spec.parallelism.tensor</code>.</span></div>
+          <div><code class="blue">.ObjectMeta.Namespace</code><span>Service <code>metadata.namespace</code> → <code>workshop</code>, used in the second served model name.</span></div>
+          <div><code class="blue">.GlobalConfig.EnableTLS</code><span><code>kserve/inferenceservice-config</code> → <code>data.ingress</code> JSON → <code>enableLLMInferenceServiceTLS</code>.</span></div>
+          <h3>What happens inside the Pod</h3>
+          <p class="small">The generated Deployment contains the rendered script. Bash expands <code class="gold">${VLLM_ADDITIONAL_ARGS}</code> from <code>workshop-cpu</code>, then <code>exec</code> runs vLLM.</p>
+          <pre><code>vllm serve /mnt/models \
+  --served-model-name <span class="accent">Qwen/Qwen2.5-0.5B-Instruct</span> \
+  publishers/<span class="blue">workshop</span>/models/Qwen/Qwen2.5-0.5B-Instruct \
+  --port 8000 … \
+  <span class="gold">--enforce-eager --dtype float16</span> …</code></pre>
+        </div>
+      </div>
+      <p class="small"><a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/10-serve/README.md#locate-the-template-and-its-inputs">Read the installed preset and compare it with the live argv</a> · <a href="https://github.com/kserve/kserve/blob/v0.21.0/config/llmisvcconfig/config-llm-template.yaml">Upstream preset</a></p>
     </div>
   </section>
 
@@ -1404,13 +1410,13 @@ spec:
         <div class="stack"><p>The full overlay supplies the CPU tokenizer. In the lab, identify the selected Pod and explain the change in its cache-hit counter.</p><pre><code>kubectl -n workshop get \
   httproute,inferencepool,pods -o wide</code></pre></div>
       </div>
-      <p class="small">POST <code>http://127.0.0.1:18080/workshop/qwen/v1/chat/completions</code> · <a class="lab-link" href="labs/20-route/README.md#send-two-requests-with-a-shared-prefix">Gateway lab commands</a></p>
+      <p class="small">POST <code>http://127.0.0.1:18080/workshop/qwen/v1/chat/completions</code> · <a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/20-route/README.md">Deploy the route and run Lab 20</a></p>
     </div>
   </section>
 
   <section id="gateway-objects" hidden>
     <h2>Gateway, route, pool and endpoint selection</h2>
-    <p class="graph-question">POST <code>http://127.0.0.1:18080/workshop/qwen/v1/chat/completions</code> · <a href="#inference-pool">InferencePool YAML</a> · <a class="lab-link" href="labs/20-route/README.md#send-two-requests-with-a-shared-prefix">Open the Envoy port-forward</a></p>
+    <p class="graph-question">POST <code>http://127.0.0.1:18080/workshop/qwen/v1/chat/completions</code> · <a href="#inference-pool">InferencePool YAML</a> · <a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/20-route/README.md#send-two-requests-with-a-shared-prefix">Open the Envoy port-forward</a></p>
     <figure><div class="object-graph" data-object-graph="gateway" aria-label="Gateway API references and the llm-d request path"></div></figure>
   </section>
 
@@ -1426,9 +1432,10 @@ spec:
 
   <section id="epp-tokenizer" hidden aria-labelledby="epp-tokenizer-title">
     <h2 id="epp-tokenizer-title">Where the tokenizer fits</h2>
+    <p class="small">Lab 20 uses text-prefix scoring in the picker. The model still needs token IDs.</p>
     <div class="llma-grid">
       <figure class="llma-panel" aria-label="Qwen model stack. At the bottom the tokenizer turns chat messages into token IDs. The embeddings then feed the decoder layers.">
-        <h3>Selected model Pod</h3>
+        <h3>After selection · Model Pod</h3>
         <p>Qwen2.5-0.5B-Instruct · 24 dense layers</p>
         <div class="llma-flow">
           <div class="llma-block"><strong>LM head</strong><small>Scores for the next token</small></div>
@@ -1446,8 +1453,8 @@ spec:
       </figure>
 
       <figure class="llma-panel" aria-label="Optional render tokenizer returns token IDs to the Endpoint Picker for prefix matching before Pod selection.">
-        <h3>Endpoint Picker</h3>
-        <p>Optional token-based prefix routing</p>
+        <h3>Before selection · Optional picker path</h3>
+        <p>Token-based prefix routing</p>
         <div class="llma-flow">
           <div class="llma-block llma-tokenizer"><strong>Render tokenizer</strong><small>Render the chat prompt using the model’s tokenizer.</small></div>
           <span class="llma-arrow" aria-hidden="true">↓</span>
@@ -1455,7 +1462,6 @@ spec:
           <span class="llma-arrow" aria-hidden="true">↓</span>
           <div class="llma-block llma-layer"><strong>Selected endpoint</strong><small>Envoy forwards the chat request to that model Pod.</small></div>
         </div>
-        <p class="llma-note"><strong>Workshop profile.</strong> The picker estimates prefix overlap from text.</p>
       </figure>
     </div>
   </section>
@@ -1522,7 +1528,7 @@ spec:
       <p data-ink="memory"><strong>Envoy ⇄ EPP Service :9002</strong><span>Ask for a backend. The picker returns a Pod endpoint.</span></p>
       <p data-ink="network"><strong>Envoy → selected vLLM Pod :8000</strong><span>Send the chat completion request directly to the chosen Pod.</span></p>
     </div>
-    <p class="small pool-links"><a class="lab-link" href="labs/20-route/README.md">Inspect the generated route and pool</a> · <a href="https://gateway-api-inference-extension.sigs.k8s.io/reference/spec/#inferencepoolspec">v1 API reference</a></p>
+    <p class="small pool-links"><a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/20-route/README.md">Inspect the generated route and pool</a> · <a href="https://gateway-api-inference-extension.sigs.k8s.io/reference/spec/#inferencepoolspec">v1 API reference</a></p>
   </section>
 
   <section id="epp-config" hidden>
@@ -1566,7 +1572,7 @@ kind: EndpointPickerConfig
             <div class="box good"><strong>Return the highest-scoring endpoint</strong><span><code>max-score-picker</code> selects it. EPP returns it to Envoy.</span></div>
           </div>
           <p class="small">The scorers weigh queue depth, KV usage and estimated prefix overlap. For cold requests, the LRU scorer favors Pods that served cold traffic least recently.</p>
-          <p class="small"><a href="labs/20-route/epp-default.yaml">Effective YAML</a> · <a class="lab-link" href="labs/20-route/README.md#inspect-the-endpoint-picker-configuration">Inspect <code>--config-text</code> in the lab</a></p>
+          <p class="small"><a href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/20-route/epp-default.yaml">Effective YAML</a> · <a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/20-route/README.md#inspect-the-endpoint-picker-configuration">Inspect <code>--config-text</code> in the lab</a></p>
         </div>
       </div>
     </div>
@@ -1622,7 +1628,7 @@ kind: EndpointPickerConfig
 
   <section id="disaggset-role-matching" hidden>
     <h2>How EPP finds prefill and decode Pods</h2>
-    <p class="small">One DisaggregatedSet slice creates a LeaderWorkerSet for each role. Here each role has one serving Pod.</p>
+    <p class="small">A serving example with one LeaderWorkerSet per role, slice and revision. Each role has one serving Pod here.</p>
     <div class="disagg-match">
       <div>
         <h3>DisaggregatedSet · label the Pod templates</h3>
@@ -1677,11 +1683,11 @@ spec:
             <div class="disagg-match-filter"><strong>EPP <code>decode</code> profile</strong><code>decode-filter</code></div>
           </div>
         </div>
-        <p class="small disagg-match-note">The controller adds <code class="blue">disaggregatedset.x-k8s.io/name</code> and <code>disaggregatedset.x-k8s.io/role</code> to the Pods.</p>
-        <p class="small disagg-match-note">EPP picks decode first and runs the prefill profile when the configured decider asks for it.</p>
+        <p class="small disagg-match-note">The name selector includes both roles and all live revisions. Use KV-compatible revisions or separate pools during rollout.</p>
+        <p class="small disagg-match-note">EPP selects decode first. On a split request, the routing sidecar sends prefill first and decode consumes its KV. Fallback must preserve the role.</p>
       </figure>
     </div>
-    <p class="small disagg-match-note"><a href="#disaggregatedset-objects">Trace the generated objects</a> · <a href="https://github.com/llm-d/llm-d-router/blob/v0.10.0/deploy/config/pd-epp-config.yaml">Full llm-d P/D picker config</a></p>
+    <p class="small disagg-match-note"><a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/60-hierarchies/README.md#disaggregatedset">Inspect role and revision labels on kind</a> · Pause containers · <a href="#disaggregatedset-objects">Object graph</a> · <a href="https://github.com/llm-d/llm-d-router/blob/v0.10.0/deploy/config/pd-epp-config.yaml">P/D picker config</a></p>
   </section>
 
   <section id="capacity" hidden>
@@ -1702,7 +1708,7 @@ spec:
         <div class="sim-pod box" data-member="b"><strong>Pod B</strong><small></small></div>
       </div>
       <div class="gang-outcome"><output class="bound-count" aria-live="polite"></output><output class="demo-status" aria-live="polite"></output></div>
-      <p class="small">Predict the result before releasing the blocker. Verify the <code>NODE</code> column, then check <code>Ready</code>.</p>
+      <p class="small">Predict the first binding. Verify <code>NODE</code>, then <code>Ready</code>. <a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/20-route/README.md#reset-or-release-capacity">Release the model workers before Lab 30</a>.</p>
     </div>
     <div class="stack print-only">
       <div class="slots"><p></p><h3>Worker A</h3><h3>Worker B</h3></div>
@@ -1734,7 +1740,7 @@ spec:
   schedulingGroup:
     podGroupName: <span class="field-a">worker-gang</span></code></pre>
         <p>Watch both pods wait. Release the blocker and verify the node assignments. <code>minCount</code> is an initial placement threshold.</p>
-        <p class="small"><a class="lab-link" href="labs/30-gang/README.md">Native gang scheduling lab</a></p>
+        <p class="small"><a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/30-gang/README.md">Native gang scheduling lab</a></p>
       </div>
     </div>
   </section>
@@ -1767,7 +1773,7 @@ spec:
         <div class="box good">KAI PodGroup<div class="small"><strong class="field-a">default-queue</strong> <b class="field-b">minMember 2</b></div></div>
         <div class="box">BindRequest<span>The KAI binder binds the Pod to the selected Node</span></div>
         <p class="small">Same placement experiment · Native <code>scheduling.k8s.io</code> uses <code>minCount</code>. KAI <code>scheduling.run.ai</code> uses <code>minMember</code>.</p>
-        <p class="small"><a class="lab-link" href="labs/40-kai/README.md">KAI Scheduler lab</a></p>
+        <p class="small"><a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/40-kai/README.md">KAI Scheduler lab</a></p>
       </div>
     </div>
   </section>
@@ -1838,8 +1844,8 @@ spec:
       resources:
         claims:
           - name: <span class="field-b">model-device</span></code></pre>
-        <p><code class="field-c">gpu</code> names a device request. The Pod creates a claim from <code class="field-a">demo-device</code> and the container uses the Pod-local name <code class="field-b">model-device</code>.</p>
-        <p class="small"><a class="lab-link" href="labs/50-dra/01-claim.yaml">Complete lab manifest</a></p>
+        <p>The ResourceClaim controller creates a claim from <code class="field-a">demo-device</code>. The container refers to <code class="field-b">model-device</code>. The claim requests a device under <code class="field-c">gpu</code>.</p>
+        <p class="small"><a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/50-dra/01-claim.yaml">Full YAML</a></p>
       </div>
     </div>
   </section>
@@ -1848,7 +1854,7 @@ spec:
     <p class="chapter">Dynamic Resource Allocation</p>
     <h2>Allocate one device and explain a failure</h2>
     <div class="stack">
-      <p class="small"><a class="lab-link" href="labs/50-dra/README.md#driver-inventory">Before starting · install and verify the mock driver</a></p>
+      <p class="small"><a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/50-dra/README.md#driver-inventory">Before starting · install and verify the mock driver</a></p>
       <pre><code>kubectl get resourceslices
 kubectl apply -f labs/50-dra/01-claim.yaml
 kubectl -n workshop wait --for=condition=Ready pod/dra-client --timeout=120s
@@ -1858,7 +1864,7 @@ kubectl apply -f labs/50-dra/02-no-match.yaml
 kubectl -n workshop describe pod dra-no-match</code></pre>
       <div class="flow"><div class="box good"><strong>Matching claim</strong><span>Compare status.allocation, PodScheduled and GPU_DEVICE_0</span></div><div class="box wait"><strong>Unmatched capacity</strong><span>PodScheduled=False and “cannot allocate all claims”</span></div></div>
       <p>With a gang, feasibility also depends on whether enough members can satisfy their device claims together. Shared PodGroup claims use the separate <code>DRAWorkloadResourceClaims</code> feature.</p>
-      <p class="small"><a class="lab-link" href="labs/50-dra/README.md#static-inventory-without-a-node-plugin">Static DRA variant</a> · <code>ResourceSlice.spec.skipNodeOperations: ["*"]</code> skips both node RPCs. The mock-driver path above demonstrates CDI.</p>
+      <p class="small"><a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/50-dra/README.md#static-inventory-without-a-node-plugin">Static DRA variant</a> · <code>ResourceSlice.spec.skipNodeOperations: ["*"]</code> skips both node RPCs. The mock-driver path above demonstrates CDI.</p>
     </div>
   </section>
 
@@ -1912,7 +1918,7 @@ kubectl -n workshop describe pod dra-no-match</code></pre>
       <div class="node-component device"><strong>NVIDIA GPU</strong><small>Streaming multiprocessors execute GPU kernels using device memory.</small></div>
       <div class="node-evidence">A real CUDA kernel launch requires a GPU-equipped environment.</div>
     </div>
-    <p class="small node-footer"><a href="https://docs.nvidia.com/deploy/cuda-compatibility/latest/why-cuda-compatibility.html">NVIDIA driver and CUDA runtime</a> · <a class="lab-link" href="labs/50-dra/README.md#gpu-node-follow-up">Node and container checks</a></p>
+    <p class="small node-footer"><a href="https://docs.nvidia.com/deploy/cuda-compatibility/latest/why-cuda-compatibility.html">NVIDIA driver and CUDA runtime</a> · <a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/50-dra/README.md#gpu-node-follow-up">Node and container checks</a></p>
   </section>
 
   <section id="hierarchy-manifests" hidden>
@@ -1928,7 +1934,7 @@ spec:
     <span class="accent">workerTemplate:</span>
       spec:
         containers:
-          - name: engine # …</code></pre><p>Two groups with one leader and one worker each.</p><p class="small"><a class="lab-link" href="labs/60-hierarchies/01-lws.yaml">LWS manifest</a> · <a href="#lws-objects">Trace</a></p></div>
+          - name: engine # …</code></pre><p>Two groups with one leader and one worker each.</p><p class="small"><a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/60-hierarchies/01-lws.yaml">LWS manifest</a> · <a href="#lws-objects">Trace</a></p></div>
       <div class="stack"><h3>DisaggregatedSet</h3><pre class="manifest-excerpt"><code><span class="manifest-api">apiVersion: disaggregatedset.x-k8s.io/v1</span>
 kind: DisaggregatedSet
 spec:
@@ -1943,7 +1949,7 @@ spec:
             spec:
               containers:
                 - name: prefill # …
-    - name: decode # …</code></pre><p>One slice contains both roles. Each role defines its own group.</p><p class="small"><a class="lab-link" href="labs/60-hierarchies/02-disaggregatedset.yaml">DisaggregatedSet manifest</a> · <a href="#disaggregatedset-objects">Trace</a></p></div>
+    - name: decode # …</code></pre><p>One slice contains both roles. Each role defines its own group.</p><p class="small"><a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/60-hierarchies/02-disaggregatedset.yaml">DisaggregatedSet manifest</a> · <a href="#disaggregatedset-objects">Trace</a></p></div>
       <div class="stack"><h3>PodCliqueSet</h3><pre class="manifest-excerpt"><code><span class="manifest-api">apiVersion: grove.io/v1beta1</span>
 kind: PodCliqueSet
 spec:
@@ -1959,7 +1965,7 @@ spec:
       - name: worker-pair
         cliqueNames: [leader, worker]
         replicas: 1
-        minAvailable: 1</code></pre><p>Scale the leader and worker cliques together. <code>minAvailable</code> counts group replicas.</p><p class="small"><a class="lab-link" href="labs/60-hierarchies/03-grove.yaml">Grove manifest</a> · <a href="#grove-objects">Trace</a></p></div>
+        minAvailable: 1</code></pre><p>Scale the leader and worker cliques together. <code>minAvailable</code> counts group replicas.</p><p class="small"><a class="lab-link" href="https://github.com/sttts/kube-ai-workshop/blob/main/labs/60-hierarchies/03-grove.yaml">Grove manifest</a> · <a href="#grove-objects">Trace</a></p></div>
     </div>
   </section>
 
@@ -1984,14 +1990,14 @@ spec:
   <section id="diagnostics" hidden>
     <p class="chapter">Three-minute exit check</p>
     <h2>Find the layer that is waiting</h2>
-    <p class="small">A Pod is Pending with no node assignment. Choose your first command and explain which result would change your diagnosis.</p>
+    <p class="small">For each symptom, choose your first command and explain which result would change your diagnosis.</p>
     <table>
-      <thead><tr><th>Observation</th><th>Inspect</th><th>Question</th></tr></thead>
+      <thead><tr><th>Observation</th><th>Question</th><th>Inspect</th></tr></thead>
       <tbody>
-        <tr><td>Missing node assignment</td><td><code>kubectl describe pod</code>, group events, claim allocation</td><td>Can the members and device claims fit?</td></tr>
-        <tr><td>Node assigned, pod unready</td><td>Model mount, vLLM logs and readiness probe</td><td>Did the runtime load the weights?</td></tr>
-        <tr><td>Direct request succeeds, gateway fails</td><td><code>HTTPRoute</code> Accepted / ResolvedRefs and Gateway Programmed</td><td>Did the route attach and resolve?</td></tr>
-        <tr><td>Route works, endpoint choice surprises</td><td>InferencePool, picker profile and per-pod cache counters</td><td>Which backends were eligible?</td></tr>
+        <tr><td>Missing node assignment</td><td>Can the members and device claims fit?</td><td><details><summary>Reveal check</summary><code>kubectl describe pod</code>, group events, claim allocation</details><span class="print-only"><code>kubectl describe pod</code>, group events, claim allocation</span></td></tr>
+        <tr><td>Node assigned, pod unready</td><td>Did the runtime load the weights?</td><td><details><summary>Reveal check</summary>Model mount, vLLM logs and readiness probe</details><span class="print-only">Model mount, vLLM logs and readiness probe</span></td></tr>
+        <tr><td>Direct request succeeds, gateway fails</td><td>Did the route attach and resolve?</td><td><details><summary>Reveal check</summary><code>HTTPRoute</code> Accepted / ResolvedRefs and Gateway Programmed</details><span class="print-only"><code>HTTPRoute</code> Accepted / ResolvedRefs and Gateway Programmed</span></td></tr>
+        <tr><td>Route works, endpoint choice surprises</td><td>Which backends were eligible?</td><td><details><summary>Reveal check</summary>InferencePool, picker profile and per-pod cache counters</details><span class="print-only">InferencePool, picker profile and per-pod cache counters</span></td></tr>
       </tbody>
     </table>
   </section>
@@ -1999,13 +2005,13 @@ spec:
   <section id="dynamo" hidden>
     <p class="chapter">Optional · Dynamo v1.7.1 architecture</p>
     <h2>From a Dynamo graph to scheduled pods</h2>
-    <p class="graph-question">Three alternative providers. Trace one at a time. <a href="https://github.com/ai-dynamo/dynamo/blob/v1.7.1/deploy/operator/internal/controller/dgd_workload_provider.go">Versioned provider selection</a></p>
-    <figure><div class="object-graph" data-object-graph="dynamo" aria-label="DynamoGraphDeployment components and conditional Grove reconciliation"></div></figure>
+    <p class="graph-question">Grove if enabled and allowed. Otherwise an explicit DisaggregatedSet opt-in must pass validation. Component is the default. <a href="https://github.com/ai-dynamo/dynamo/blob/v1.7.1/deploy/operator/internal/controller/dgd_workload_provider.go">Versioned provider selection</a></p>
+    <figure><div class="object-graph" data-object-graph="dynamo" aria-label="Three possible DynamoGraphDeployment providers. With DisaggregatedSet, the frontend follows the Component path."></div></figure>
   </section>
 
   <section id="scaling" hidden>
     <p class="chapter">Optional · GPU follow-up</p>
-    <h2>What would KEDA scale?</h2>
+    <h2>How KEDA scales a standalone DisaggregatedSet</h2>
     <div class="stack">
       <div class="flow"><div class="box">Prefill queue backlog<span>Example Prometheus signal</span></div><div class="arrow">→</div><div class="box good">KEDA + HPA<span>HPA scales from 1 to N</span></div><div class="arrow">→</div><div class="box">Prefill RoleScaler <code>/scale</code></div></div>
       <div class="split">
@@ -2017,7 +2023,7 @@ spec:
     apiVersion: disaggregatedset.x-k8s.io/v1
     kind: DisaggregatedSetRoleScaler
     name: inference-prefill</code></pre>
-        <div class="stack"><p>Enable <code>scaling.mode: External</code> for prefill with <code>slices: 1</code>. The DisaggregatedSet controller reconciles the desired LeaderWorkerSet replicas.</p><p class="small">Observe the RoleScaler, ready groups and eligible endpoints. During scale-down, follow endpoint drain before Pods leave.</p></div>
+        <div class="stack"><p>Set <code>spec.slices: 1</code> and the prefill role’s <code>spec.roles[].scaling.mode: External</code>. The DisaggregatedSet controller reconciles the desired LeaderWorkerSet replicas.</p><p class="small">Observe the RoleScaler, ready groups and eligible endpoints. During scale-down, follow endpoint drain before Pods leave.</p></div>
       </div>
       <p class="small"><a href="#disaggregatedset-objects">Trace the role scaler</a> · <a href="https://lws.sigs.k8s.io/v0.11/docs/concepts/disaggregatedset/role-scaler/">Independent role autoscaling</a></p>
     </div>
@@ -2055,7 +2061,8 @@ spec:
   const fullscreen = document.getElementById('fullscreen');
   const chapterStarts = new Map([
     ['cover', 'Start'], ['llm-architecture', 'Foundations'], ['vllm-pod', 'Lab 1'], ['tokens', 'Serving'],
-    ['model-parallelism', 'Parallelism'], ['cache', 'Serving'], ['capacity', 'Scheduling'], ['dra-inventory', 'DRA'],
+    ['model-parallelism', 'Parallelism'], ['cache', 'Serving'], ['serve', 'KServe'], ['routing', 'Routing'],
+    ['capacity', 'Scheduling'], ['dra-inventory', 'DRA'],
     ['node-device-setup', 'GPU node'], ['hierarchy-manifests', 'Workload APIs'],
     ['diagnostics', 'Diagnosis'], ['dynamo', 'Optional'], ['closing', 'Closing'],
   ]);
@@ -2120,8 +2127,8 @@ spec:
   showHash();
 </script>
 <script defer src="slide-interactions.js?v=pd-batch-2"></script>
-<script defer src="object-graphs.js?v=presentation-1"></script>
-<script defer src="object-yaml.js?v=inference-pool"></script>
+<script defer src="object-graphs.js?v=review"></script>
+<script defer src="object-yaml.js?v=review"></script>
 <script>
   document.addEventListener('DOMContentLoaded', () => {
     const demos = ['mountObjectGraphs', 'mountYamlInspector', 'mountTokenDemo',

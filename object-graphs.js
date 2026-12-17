@@ -52,7 +52,7 @@ const objectGraphs = {
       ['route:e', 'pool:w', 'ref', 'backendRef for inference'],
       ['gateway:s', 'envoy:n', 'act', 'Envoy controller reconciles'],
       ['gateway:w', 'proxy:n', 'ref', 'parametersRef', [[238, 34], [238, 93], [116, 93]]],
-      ['route:s', 'svc:n', 'ref', 'Service backendRef'],
+      ['route:s', 'svc:n', 'ref', 'catch-all (e.g. /health)'],
       ['pool:s', 'eppsvc:n', 'ref', 'endpointPickerRef'],
       ['pool:e', 'pod:e', 'ref', 'selector.matchLabels', [[1090, 34], [1090, 425]]],
       ['envoy:s', 'envoyrs:n', 'own', 'owns', [[352, 240], [115, 240]]],
@@ -89,7 +89,7 @@ const objectGraphs = {
       ['tkrs:s', 'tkpod:n', 'own', 'owns'],
       ['eppsvc:s', 'epppod:w', 'ref', 'selector', [[150, 433]]],
       ['tksvc:s', 'tkpod:e', 'ref', 'selector', [[968, 433]]],
-      ['epppod:e', 'tkpod:w', 'data', 'optional render via token-producer'],
+      ['epppod:e', 'tkpod:w', 'data', 'optional render via Service'],
       ['epp:e', 'sa:w', 'ref', 'pod serviceAccountName'],
     ],
   },
@@ -282,27 +282,31 @@ const objectGraphs = {
   },
   dynamo: {
     nodes: {
-      dgd: [560, 36, 'DynamoGraphDeployment', 'operator chooses a provider', 'dynamo-graph', 245],
-      pcs: [184, 141, 'One PodCliqueSet', 'Grove provider', 'dynamo-pcs', 218],
-      cliques: [184, 273, 'PodCliques', 'frontend · prefill · decode', 'dynamo-clique', 218],
-      grovepods: [184, 403, 'Pods', 'Grove reconciles cliques'],
-      dcd: [560, 141, 'DynamoComponentDeployment', 'Component provider · per role', 'dynamo-component', 269],
-      components: [560, 273, 'Deployments or LWS', 'per-component workload'],
-      componentpods: [560, 403, 'Pods', 'workload controllers reconcile'],
-      ds: [935, 141, 'One DisaggregatedSet', 'DisaggregatedSet provider', 'dynamo-disagg', 225],
-      rolelws: [935, 273, 'Role LeaderWorkerSets', 'per slice and revision', 'role-lws', 229],
-      dspods: [935, 403, 'Pods', 'role groups'],
+      dgd: [560, 34, 'DynamoGraphDeployment', 'operator selects a provider', 'dynamo-graph', 252],
+      pcs: [152, 145, 'PodCliqueSet', 'Grove · all roles', 'dynamo-pcs', 215],
+      cliques: [152, 278, 'PodCliques', 'frontend · prefill · decode', 'dynamo-clique', 215],
+      grovepods: [152, 440, 'Pods', 'Grove reconciles cliques', 'dynamo-clique-pod'],
+      dcd: [560, 145, 'DynamoComponentDeployment', 'per role · frontend for DS', 'dynamo-component', 268],
+      deployment: [560, 245, 'Deployment', 'single-node component', 'dynamo-frontend-deploy'],
+      rs: [560, 343, 'ReplicaSet', 'Deployment revision', 'dynamo-frontend-rs'],
+      componentpods: [560, 440, 'Pods', 'e.g. frontend', 'dynamo-frontend-pod'],
+      ds: [966, 145, 'DisaggregatedSet', 'DS · multi-node roles', 'dynamo-disagg', 220],
+      rolelws: [966, 245, 'Role LeaderWorkerSets', 'per slice and revision', 'dynamo-role-lws', 227],
+      roleSets: [966, 343, 'StatefulSets', 'leaders and workers', 'dynamo-role-sts'],
+      dspods: [966, 440, 'Pods', 'e.g. prefill and decode', 'dynamo-role-pod'],
     },
     edges: [
-      ['dgd:w', 'pcs:n', 'act', 'Grove selected', [[184, 36]]],
-      ['dgd:s', 'dcd:n', 'act', 'Component selected'],
-      ['dgd:e', 'ds:n', 'act', 'DisaggregatedSet selected', [[935, 36]]],
-      ['pcs:s', 'cliques:n', 'act', 'Grove renders roles'],
+      ['dgd:w', 'pcs:n', 'own', 'Grove selected', [[152, 34]], [294, 34]],
+      ['dgd:s', 'dcd:n', 'own', 'Component roles or DS frontend'],
+      ['dgd:e', 'ds:n', 'own', 'DS selected', [[966, 34]], [817, 34]],
+      ['pcs:s', 'cliques:n', 'own', 'owns rendered cliques'],
       ['cliques:s', 'grovepods:n', 'own', 'owns'],
-      ['dcd:s', 'components:n', 'act', 'reconciles child workload'],
-      ['components:s', 'componentpods:n', 'act', 'reconciles workload'],
+      ['dcd:s', 'deployment:n', 'act', 'reconciles child workload'],
+      ['deployment:s', 'rs:n', 'own', 'owns'],
+      ['rs:s', 'componentpods:n', 'own', 'owns'],
       ['ds:s', 'rolelws:n', 'own', 'owns role groups'],
-      ['rolelws:s', 'dspods:n', 'act', 'reconciles group'],
+      ['rolelws:s', 'roleSets:n', 'act', 'reconciles group'],
+      ['roleSets:s', 'dspods:n', 'own', 'owns'],
     ],
   },
 };
@@ -334,7 +338,7 @@ const graphTraces = {
   ],
   gateway: [
     ['Send the completion request', 'curl posts to localhost:18080. The Service-targeted port-forward tunnels to an Envoy Pod selected by the Service.', ['client>envoysvc', 'envoysvc>envoypod']],
-    ['Match the HTTP route', 'Envoy matches the HTTPRoute and resolves its InferencePool backend.', ['route>gateway', 'route>pool']],
+    ['Read route configuration', 'Envoy matches the chat path, rewrites it to /v1/chat/completions and resolves the InferencePool backend.', ['route>gateway', 'route>pool']],
     ['Ask the Endpoint Picker', 'Envoy holds the inference payload and sends the picker query over gRPC.', ['pool>eppsvc', 'eppsvc>epppod', 'envoypod>epppod']],
     ['Receive the selection', 'The picker returns the chosen endpoint to Envoy.', ['envoypod>epppod'], true],
     ['Forward the request', 'Envoy sends the HTTP payload to the selected vLLM pod.', ['envoypod>pod']],
@@ -342,7 +346,7 @@ const graphTraces = {
   picker: [
     ['Create separate workloads', 'KServe manages separate Deployments for selection and the configured tokenizer.', ['isvc>epp', 'isvc>tk', 'isvc>sa']],
     ['Publish their pods', 'KServe owns the Services. ReplicaSets bring up the Pods, and the Service selectors identify their endpoints.', ['epprs>epppod', 'tkrs>tkpod', 'isvc>eppsvc', 'isvc>tksvc', 'eppsvc>epppod', 'tksvc>tkpod']],
-    ['Inspect the picker profile', 'A render-backed token producer can call the tokenizer Service. Check the effective profile before treating it as part of the request path.', ['eppsvc>epppod', 'epp>sa']],
+    ['Optional render request', 'With a render-backed token producer, the EPP calls the tokenizer through its Service. Lab 20 scores text prefixes directly.', ['epppod>tkpod', 'tksvc>tkpod']],
   ],
   native: [
     ['Create the scheduling objects', 'With optional WorkloadWithJob and an explicit Job gang policy, the Job owns its Workload, PodGroup and member Pods.', ['job>workload', 'job>group', 'job>pod']],
@@ -378,8 +382,8 @@ const graphTraces = {
   ],
   dynamo: [
     ['Grove provider', 'One PodCliqueSet covers the graph, including the frontend clique in this versioned example.', ['dgd>pcs', 'pcs>cliques', 'cliques>grovepods']],
-    ['Component provider', 'The component path reconciles child DCDs into per-component workloads.', ['dgd>dcd', 'dcd>components', 'components>componentpods']],
-    ['DisaggregatedSet provider', 'When selected, the operator lowers the graph to one DisaggregatedSet and its role groups.', ['dgd>ds', 'ds>rolelws', 'rolelws>dspods']],
+    ['Component provider', 'A single-node component uses a Deployment and ReplicaSet as shown. A multi-node component uses a LeaderWorkerSet.', ['dgd>dcd', 'dcd>deployment', 'deployment>rs', 'rs>componentpods']],
+    ['DisaggregatedSet provider', 'At least two eligible multi-node worker roles go into the DisaggregatedSet. The frontend keeps its own DCD and Deployment.', ['dgd>ds', 'ds>rolelws', 'rolelws>roleSets', 'roleSets>dspods', 'dgd>dcd', 'dcd>deployment', 'deployment>rs', 'rs>componentpods']],
   ],
 };
 
@@ -449,7 +453,7 @@ function drawGraph(canvas, definition, activeEdges, reverse) {
     const active = activeEdges?.has(edgeKey(from, to));
     const alpha = !activeEdges || active ? 1 : 0.28;
     if (active && reverse) points.reverse();
-    if (active) activePaths.push({ points, color: style.color });
+    if (active) activePaths.push({ points, color: style.color, type });
     context.globalAlpha = alpha;
     context.strokeStyle = context.fillStyle = style.color;
     context.lineWidth = active ? 3 : 1.65;
@@ -573,8 +577,8 @@ function mountGraphTrace(graph, canvas, definition, nodes) {
   const trace = graphTraces[graph.dataset.objectGraph];
   const scenarios = graph.dataset.objectGraph === 'dra';
   const gateway = graph.dataset.objectGraph === 'gateway';
-  if (gateway) {
-    const modes = document.createElement('select');
+  const modes = gateway ? document.createElement('select') : null;
+  if (modes) {
     modes.setAttribute('aria-label', 'Gateway trace');
     modes.add(new Option('Request path', 'request'));
     modes.add(new Option('Object wiring', 'objects'));
@@ -596,7 +600,8 @@ function mountGraphTrace(graph, canvas, definition, nodes) {
     graph.dataset.tracing = String(Boolean(phase));
     for (const [key, node] of nodes) node.classList.toggle('graph-node-active', activeNodes.has(key));
     stopTrail();
-    pulse(drawGraph(canvas, definition, activeEdges, backwards));
+    const paths = drawGraph(canvas, definition, activeEdges, backwards);
+    pulse(modes?.value === 'request' ? paths.filter(path => path.type === 'data') : paths);
     status.value = phase ? `${step + 1}/${total} · ${phase[0]}. ${phase[1]}` : 'Play the trace or step through it. Select any object to inspect its YAML.';
   }, { name: 'trace', resetLabel: 'Overview' });
   outcome?.addEventListener('change', () => {

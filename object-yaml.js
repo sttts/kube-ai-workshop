@@ -191,11 +191,27 @@ spec:
   parentRefs:
     - {name: kserve-ingress-gateway, namespace: kserve}
   rules:
-    - backendRefs:
+    - name: v1-chat-completions-path
+      matches:
+        - path: {type: PathPrefix, value: /workshop/qwen/v1/chat/completions}
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path: {type: ReplacePrefixMatch, replacePrefixMatch: /v1/chat/completions}
+      backendRefs:
         - group: inference.networking.k8s.io
           kind: InferencePool
           name: qwen-inference-pool
-          port: 8000`],
+          port: 8000
+    - name: v1-catch-all-path
+      matches:
+        - path: {type: PathPrefix, value: /workshop/qwen}
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path: {type: ReplacePrefixMatch, replacePrefixMatch: /}
+      backendRefs:
+        - {kind: Service, name: qwen-kserve-workload-svc, port: 8000}`],
     ['pool', 'InferencePool', `apiVersion: inference.networking.k8s.io/v1
 kind: InferencePool
 metadata: {name: qwen-inference-pool, namespace: workshop}
@@ -279,14 +295,18 @@ spec:
     schedulingPolicy:
       gang:
         minCount: 2
+  template:
+    spec:
+      # containers and restartPolicy omitted
   # Requires the WorkloadWithJob feature gate.`],
     ['workload', 'Workload with inline PodGroupTemplate', `apiVersion: scheduling.k8s.io/v1beta1
 kind: Workload
-metadata: {name: train-scheduling}
+# Schematic name with a controller-generated suffix.
+metadata: {name: train-GENERATED}
 spec:
   controllerRef: {apiGroup: batch, kind: Job, name: train}
   podGroupTemplates:
-    - name: workers
+    - name: train-pgt-0
       schedulingPolicy: {gang: {minCount: 2}}`],
     ['native-group', 'PodGroup applied in Lab 30', `apiVersion: scheduling.k8s.io/v1beta1
 kind: PodGroup
@@ -619,22 +639,28 @@ spec:
   ['dynamo', 'Dynamo graph resources', [
     ['dynamo-graph', 'DynamoGraphDeployment', `apiVersion: nvidia.com/v1beta1
 kind: DynamoGraphDeployment
-metadata: {name: text-generation}
+metadata:
+  name: text-generation
+  annotations:
+    nvidia.com/enable-grove: 'false'
+    nvidia.com/enable-disaggregatedset: 'true'
 spec:
   backendFramework: vllm
-  # Illustrative excerpt from the Dynamo v1.7.1 API.
   components:
     - {name: frontend, type: frontend}
-    - {name: prefill, type: prefill}
-    - {name: decode, type: decode}`],
+    - {name: prefill, type: prefill, multinode: {nodeCount: 2}}
+    - {name: decode, type: decode, multinode: {nodeCount: 2}}
+  # DisaggregatedSet opt-in example. Component Pod templates omitted.`],
     ['dynamo-component', 'Generated DynamoComponentDeployment', `apiVersion: nvidia.com/v1beta1
 kind: DynamoComponentDeployment
 metadata:
   ownerReferences:
     - {apiVersion: nvidia.com/v1beta1, kind: DynamoGraphDeployment, name: text-generation}
 spec:
-  type: prefill
-  replicas: 1`],
+  name: frontend
+  type: frontend
+  replicas: 1
+  # Aux frontend for the DisaggregatedSet provider. Pod template omitted.`],
   ]],
   ['generated-owners', 'Generated objects on the graph paths', [
     ['envoy-rs', 'Envoy ReplicaSet', `apiVersion: apps/v1
@@ -880,7 +906,7 @@ metadata:
     grove.io/podcliqueset-replica-index: '0'
   ownerReferences:
     - {apiVersion: grove.io/v1beta1, kind: PodClique, name: inference-0-worker-pair-0-worker}`],
-    ['dynamo-pcs', 'Dynamo Grove provider · graph-wide PodCliqueSet', `apiVersion: grove.io/v1beta1
+    ['dynamo-pcs', 'Dynamo Grove provider · graph-wide PodCliqueSet', `apiVersion: grove.io/v1alpha1
 kind: PodCliqueSet
 metadata: {name: text-generation}
 spec:
@@ -890,11 +916,56 @@ spec:
       - name: prefill
       - name: decode
   # Illustrative provider excerpt. Additional fields omitted.`],
-    ['dynamo-clique', 'Dynamo Grove provider · frontend clique', `apiVersion: grove.io/v1beta1
+    ['dynamo-clique', 'Dynamo Grove provider · frontend clique', `apiVersion: grove.io/v1alpha1
 kind: PodClique
 metadata: {name: text-generation-0-frontend}
 spec:
   roleName: frontend`],
+    ['dynamo-frontend-deploy', 'Dynamo frontend Deployment · excerpt', `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  ownerReferences:
+    - {apiVersion: nvidia.com/v1beta1, kind: DynamoComponentDeployment, name: text-generation-frontend}
+spec:
+  template:
+    spec:
+      containers:
+        - name: main # frontend image and args omitted`],
+    ['dynamo-frontend-rs', 'Dynamo frontend ReplicaSet · excerpt', `apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: Deployment, name: text-generation-frontend}`],
+    ['dynamo-frontend-pod', 'Dynamo frontend Pod · excerpt', `apiVersion: v1
+kind: Pod
+metadata:
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: ReplicaSet, name: text-generation-frontend-REVISION}
+  # REVISION represents the Deployment's pod template hash.`],
+    ['dynamo-clique-pod', 'Dynamo Grove frontend Pod · excerpt', `apiVersion: v1
+kind: Pod
+metadata:
+  ownerReferences:
+    - {apiVersion: grove.io/v1alpha1, kind: PodClique, name: text-generation-0-frontend}`],
+    ['dynamo-role-lws', 'Generated prefill LeaderWorkerSet · excerpt', `apiVersion: leaderworkerset.x-k8s.io/v1
+kind: LeaderWorkerSet
+metadata:
+  ownerReferences:
+    - {apiVersion: disaggregatedset.x-k8s.io/v1, kind: DisaggregatedSet, name: text-generation}
+  labels:
+    disaggregatedset.x-k8s.io/name: text-generation
+    disaggregatedset.x-k8s.io/role: prefill`],
+    ['dynamo-role-sts', 'Prefill leader StatefulSet · excerpt', `apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  ownerReferences:
+    - {apiVersion: leaderworkerset.x-k8s.io/v1, kind: LeaderWorkerSet, name: text-generation-0-REVISION-prefill}
+  # The worker StatefulSet is owned by a leader Pod.`],
+    ['dynamo-role-pod', 'Prefill leader Pod · excerpt', `apiVersion: v1
+kind: Pod
+metadata:
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: StatefulSet, name: text-generation-0-REVISION-prefill}`],
     ['dynamo-disagg', 'Dynamo DisaggregatedSet provider · role layout', `apiVersion: disaggregatedset.x-k8s.io/v1
 kind: DisaggregatedSet
 metadata: {name: text-generation}

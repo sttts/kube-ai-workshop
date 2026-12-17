@@ -312,11 +312,27 @@ spec:
   parentRefs:
     - {name: kserve-ingress-gateway, namespace: kserve}
   rules:
-    - backendRefs:
+    - name: v1-chat-completions-path
+      matches:
+        - path: {type: PathPrefix, value: /workshop/qwen/v1/chat/completions}
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path: {type: ReplacePrefixMatch, replacePrefixMatch: /v1/chat/completions}
+      backendRefs:
         - group: inference.networking.k8s.io
           kind: InferencePool
           name: qwen-inference-pool
           port: 8000
+    - name: v1-catch-all-path
+      matches:
+        - path: {type: PathPrefix, value: /workshop/qwen}
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path: {type: ReplacePrefixMatch, replacePrefixMatch: /}
+      backendRefs:
+        - {kind: Service, name: qwen-kserve-workload-svc, port: 8000}
 ```
 
 <a name="yaml-pool"></a>
@@ -456,6 +472,9 @@ spec:
     schedulingPolicy:
       gang:
         minCount: 2
+  template:
+    spec:
+      # containers and restartPolicy omitted
   # Requires the WorkloadWithJob feature gate.
 ```
 
@@ -466,11 +485,12 @@ spec:
 ```yaml
 apiVersion: scheduling.k8s.io/v1beta1
 kind: Workload
-metadata: {name: train-scheduling}
+# Schematic name with a controller-generated suffix.
+metadata: {name: train-GENERATED}
 spec:
   controllerRef: {apiGroup: batch, kind: Job, name: train}
   podGroupTemplates:
-    - name: workers
+    - name: train-pgt-0
       schedulingPolicy: {gang: {minCount: 2}}
 ```
 
@@ -1062,14 +1082,18 @@ spec:
 ```yaml
 apiVersion: nvidia.com/v1beta1
 kind: DynamoGraphDeployment
-metadata: {name: text-generation}
+metadata:
+  name: text-generation
+  annotations:
+    nvidia.com/enable-grove: 'false'
+    nvidia.com/enable-disaggregatedset: 'true'
 spec:
   backendFramework: vllm
-  # Illustrative excerpt from the Dynamo v1.7.1 API.
   components:
     - {name: frontend, type: frontend}
-    - {name: prefill, type: prefill}
-    - {name: decode, type: decode}
+    - {name: prefill, type: prefill, multinode: {nodeCount: 2}}
+    - {name: decode, type: decode, multinode: {nodeCount: 2}}
+  # DisaggregatedSet opt-in example. Component Pod templates omitted.
 ```
 
 <a name="yaml-dynamo-component"></a>
@@ -1083,8 +1107,10 @@ metadata:
   ownerReferences:
     - {apiVersion: nvidia.com/v1beta1, kind: DynamoGraphDeployment, name: text-generation}
 spec:
-  type: prefill
+  name: frontend
+  type: frontend
   replicas: 1
+  # Aux frontend for the DisaggregatedSet provider. Pod template omitted.
 ```
 
 ## Generated objects on the graph paths
@@ -1526,7 +1552,7 @@ metadata:
 ### Dynamo Grove provider · graph-wide PodCliqueSet
 
 ```yaml
-apiVersion: grove.io/v1beta1
+apiVersion: grove.io/v1alpha1
 kind: PodCliqueSet
 metadata: {name: text-generation}
 spec:
@@ -1543,11 +1569,105 @@ spec:
 ### Dynamo Grove provider · frontend clique
 
 ```yaml
-apiVersion: grove.io/v1beta1
+apiVersion: grove.io/v1alpha1
 kind: PodClique
 metadata: {name: text-generation-0-frontend}
 spec:
   roleName: frontend
+```
+
+<a name="yaml-dynamo-frontend-deploy"></a>
+
+### Dynamo frontend Deployment · excerpt
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  ownerReferences:
+    - {apiVersion: nvidia.com/v1beta1, kind: DynamoComponentDeployment, name: text-generation-frontend}
+spec:
+  template:
+    spec:
+      containers:
+        - name: main # frontend image and args omitted
+```
+
+<a name="yaml-dynamo-frontend-rs"></a>
+
+### Dynamo frontend ReplicaSet · excerpt
+
+```yaml
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: Deployment, name: text-generation-frontend}
+```
+
+<a name="yaml-dynamo-frontend-pod"></a>
+
+### Dynamo frontend Pod · excerpt
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: ReplicaSet, name: text-generation-frontend-REVISION}
+  # REVISION represents the Deployment's pod template hash.
+```
+
+<a name="yaml-dynamo-clique-pod"></a>
+
+### Dynamo Grove frontend Pod · excerpt
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  ownerReferences:
+    - {apiVersion: grove.io/v1alpha1, kind: PodClique, name: text-generation-0-frontend}
+```
+
+<a name="yaml-dynamo-role-lws"></a>
+
+### Generated prefill LeaderWorkerSet · excerpt
+
+```yaml
+apiVersion: leaderworkerset.x-k8s.io/v1
+kind: LeaderWorkerSet
+metadata:
+  ownerReferences:
+    - {apiVersion: disaggregatedset.x-k8s.io/v1, kind: DisaggregatedSet, name: text-generation}
+  labels:
+    disaggregatedset.x-k8s.io/name: text-generation
+    disaggregatedset.x-k8s.io/role: prefill
+```
+
+<a name="yaml-dynamo-role-sts"></a>
+
+### Prefill leader StatefulSet · excerpt
+
+```yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  ownerReferences:
+    - {apiVersion: leaderworkerset.x-k8s.io/v1, kind: LeaderWorkerSet, name: text-generation-0-REVISION-prefill}
+  # The worker StatefulSet is owned by a leader Pod.
+```
+
+<a name="yaml-dynamo-role-pod"></a>
+
+### Prefill leader Pod · excerpt
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  ownerReferences:
+    - {apiVersion: apps/v1, kind: StatefulSet, name: text-generation-0-REVISION-prefill}
 ```
 
 <a name="yaml-dynamo-disagg"></a>
