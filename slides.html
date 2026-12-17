@@ -40,6 +40,20 @@
   .blue { color: #a9cbff; }
   .split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 3cqw; align-items: start; }
   .stack { display: grid; gap: 1.35cqw; }
+  .launch-slide { display: grid; gap: .8cqw; }
+  .launch-slide h3 { font-size: 1.62cqw; }
+  .launch-slide pre { padding: .8cqw .92cqw; font-size: 1.28cqw; line-height: 1.27; }
+  .launch-slide .tight { display: grid; gap: .42cqw; }
+  .launch-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.3cqw; align-items: start; }
+  .launch-pod { display: grid; gap: .35cqw; padding: .55cqw; border: 1px dashed #9caebb; }
+  .launch-pod strong { font-size: 1.25cqw; }
+  .launch-flow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: .48cqw; }
+  .launch-flow .arrow { align-self: center; }
+  .launch-source { padding: .6cqw .68cqw; border: 1px solid #688292; background: #19313e; }
+  .launch-source strong { display: block; font-size: 1.36cqw; }
+  .launch-source span { display: block; font-size: 1.13cqw; line-height: 1.23; }
+  .apply-boundary { display: grid; grid-template-columns: 1fr auto 1fr; gap: .65cqw; align-items: center; padding-bottom: .65cqw; border-bottom: 1px solid #536e81; }
+  .apply-boundary p { font-size: 1.28cqw; line-height: 1.23; }
   .flow { display: flex; align-items: center; gap: .75cqw; }
   .flow > .box { flex: 1; }
   .arrow { color: #69e1ca; font-size: 2.5cqw; line-height: 1; flex: none; }
@@ -430,6 +444,82 @@
       </div>
       <p class="small muted">Token blocks are schematic. vLLM reuses full matching blocks from the start and prefills the remaining prompt tokens. Timeline values are in ms.</p>
       <p class="small"><a href="https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/">vLLM prefix caching</a> · <a href="labs/20-route/README.md">Run both requests in the routing lab</a></p>
+    </div>
+  </section>
+
+  <section id="vllm-command">
+    <h2>Start vLLM, then add ranks</h2>
+    <div class="launch-slide">
+      <div class="tight">
+        <h3>One model server</h3>
+        <pre><code>vllm serve /mnt/models --host 0.0.0.0 --port 8000 --max-model-len 1024</code></pre>
+      </div>
+      <div class="launch-split">
+        <div class="tight">
+          <h3>GPU example · common flags on both Pods</h3>
+          <pre><code>common=(
+  --host 0.0.0.0 --port 8000 --max-model-len 1024
+  <span class="blue">--tensor-parallel-size 2</span>
+  <span class="blue">--data-parallel-size 2</span>
+  <span class="blue">--data-parallel-size-local 1</span>
+  <span class="blue">--data-parallel-address 10.244.1.20</span>
+  <span class="blue">--data-parallel-rpc-port 5555</span>
+)</code></pre>
+        </div>
+        <div class="tight">
+          <div class="launch-pod">
+            <strong>Pod A · API server · DP rank 0 by default</strong>
+            <pre><code>vllm serve /mnt/models "${common[@]}"</code></pre>
+          </div>
+          <div class="launch-pod">
+            <strong>Pod B · headless engine · DP rank 1</strong>
+            <pre><code>vllm serve /mnt/models "${common[@]}" \
+  <span class="gold">--data-parallel-start-rank 1 --headless</span></code></pre>
+          </div>
+          <p class="small">Use Pod A’s reachable IP for the DP address. Each DP rank starts two local TP workers, one per GPU.</p>
+        </div>
+      </div>
+      <p class="small"><a href="https://docs.vllm.ai/en/v0.31.0/serving/data_parallel_deployment/#internal-load-balancing">vLLM v0.31.0 · internal DP load balancing</a></p>
+    </div>
+  </section>
+
+  <section id="kserve-overlays">
+    <h2>KServe overlays to vLLM argv</h2>
+    <div class="launch-slide">
+      <div class="apply-boundary">
+        <p><strong>Kustomize · Lab 20</strong><br><code>../10-serve + routing.yaml</code> renders API objects before apply.</p>
+        <span class="arrow" aria-hidden="true">→</span>
+        <p><strong>Kubernetes API · optional SSA</strong><br><code>--server-side</code> tracks ownership in <code>managedFields</code> and detects field conflicts. The lab’s plain <code>apply -k</code> is client-side.</p>
+      </div>
+      <div class="tight">
+        <h3>KServe v0.21.0 · strategic merge, later overrides win</h3>
+        <div class="launch-flow">
+          <div class="launch-source"><strong>Built-in presets</strong><span><code>kserve-config-llm-template</code><br>Supplies the main container and start script</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="launch-source"><strong><code>baseRefs[]</code> in order</strong><span><code>workshop-cpu</code><br>Sets the CPU image and extra flags</span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="launch-source"><strong><code>LLMInferenceService.spec</code></strong><span>Sets model name and replicas<br>Can override container fields</span></div>
+        </div>
+        <p class="small">Merged by name: <code>containers[name=main]</code> and each <code>env</code> entry. An env override replaces the entire value.</p>
+      </div>
+      <div class="launch-split">
+        <div class="tight">
+          <h3>Rendered Pod command and environment</h3>
+          <pre><code>Go template → /bin/bash -c …
+  {{ .Spec.Model.Name }} → Qwen/…
+  VLLM_ADDITIONAL_ARGS="--enforce-eager …"</code></pre>
+          <p class="small">KServe creates or updates the Deployment or LWS. Bash expands the env and container args, then runs <code>exec vllm serve</code>.</p>
+        </div>
+        <div class="tight">
+          <h3>Running CPU Pod · argv excerpt</h3>
+          <pre><code>vllm serve /mnt/models \
+  --served-model-name Qwen/Qwen2.5-0.5B-Instruct … \
+  --port 8000 --enforce-eager --dtype float16 \
+  --max-model-len 1024 --max-num-seqs 4</code></pre>
+          <p class="small">In the LWS DP preset, TP comes from <code>spec.parallelism.tensor</code>. Worker DP start rank is <code>LWS_WORKER_INDEX × dataLocal</code>.</p>
+        </div>
+      </div>
+      <p class="small"><a href="labs/10-serve/README.md#trace-the-launch-command">Inspect applied configs, managed fields and PID 1</a> · <a href="https://github.com/kserve/kserve/blob/v0.21.0/pkg/controller/v1alpha2/llmisvc/config_merge.go">KServe merge code</a></p>
     </div>
   </section>
 
