@@ -42,6 +42,31 @@ kubectl -n workshop describe pod dra-no-match
 
 The second template requires at least 1 TiB of device memory. The pod waits with no node assignment and the scheduler event reports that it cannot allocate all claims. Compare what changed in the CEL selector with the inventory you saw earlier.
 
+## GPU node follow-up
+
+The local kind lab verifies allocation, node preparation and CDI injection with its mock driver. The following comparisons are for an existing NVIDIA GPU node and a running GPU Pod. Use a container that already has the required tools and a CUDA-enabled PyTorch build for the last command.
+
+On the GPU node, inspect the driver and the CDI inventory.
+
+```sh
+nvidia-smi -L
+lsmod | grep -E '^nvidia(_uvm)?[[:space:]]'
+nvidia-ctk cdi list
+```
+
+In the GPU Pod, inspect what the container can see. Replace the namespace and Pod name with the running workload.
+
+```sh
+GPU_NAMESPACE=workshop
+GPU_POD=your-gpu-pod
+kubectl -n "$GPU_NAMESPACE" exec "$GPU_POD" -- sh -c 'ls -l /dev/nvidia*'
+kubectl -n "$GPU_NAMESPACE" exec "$GPU_POD" -- nvidia-smi -L
+kubectl -n "$GPU_NAMESPACE" exec "$GPU_POD" -- python3 -c \
+  'import torch; x = torch.arange(4, device="cuda").square().sum(); torch.cuda.synchronize(); print(x.item())'
+```
+
+The final command should print `14`. A successful `nvidia-smi` shows that NVML can query the GPU. The final command verifies that this framework can allocate GPU memory, launch kernels and synchronize.
+
 ## Cleanup
 
 ```sh

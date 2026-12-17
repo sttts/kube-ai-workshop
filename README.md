@@ -15,7 +15,7 @@ The [PDF deck](slides.pdf) shows the explanations and the short excerpts from th
 5. [Workshop verification](WORKSHOP.md#workshop-verification)
 6. [Object YAML reference](YAML-REFERENCE.md)
 
-## Start the workshop cluster
+## Before the workshop
 
 Use Docker, kind v0.33.0, kubectl v1.37, Helm 3, yq 4, curl and jq. The full serving exercise is sized for a Docker VM with 8 CPU cores and 16 GiB RAM. Run the following from the repository directory. The dedicated kubeconfig keeps workshop commands scoped to this cluster.
 
@@ -28,6 +28,12 @@ kubectl api-resources --api-group=scheduling.k8s.io
 
 Expect three Ready nodes and `podgroups` in `scheduling.k8s.io/v1beta1`. Open another terminal with the same `KUBECONFIG` for port forwarding or watches.
 
+Complete the serving bootstrap, cache the runtime image, apply the first serving stage, and confirm one response directly from Qwen. Prepare the KAI installation and the DRA driver inventory before the clock starts. For a live fallback, bring up the two-replica routing stage on the instructor cluster and verify a gateway request. Participant nodes may still need time to download weights for a new replica.
+
+- [Serving preparation and direct request](labs/10-serve/README.md#prepare-before-the-session)
+- [KAI installation and default queue](labs/40-kai/README.md)
+- [DRA driver readiness and worker inventory](labs/50-dra/README.md#driver-inventory)
+
 ## Labs
 
 - [Serve Qwen on CPU with KServe](labs/10-serve/README.md) applies a model and confirms a real completion by calling the runtime directly.
@@ -36,5 +42,7 @@ Expect three Ready nodes and `podgroups` in `scheduling.k8s.io/v1beta1`. Open an
 - [KAI Scheduler](labs/40-kai/README.md) repeats the exercise with a queue and a minimum gang size.
 - [Dynamic Resource Allocation](labs/50-dra/README.md) follows device inventory, matching, allocation and container injection, then contrasts an unsatisfiable request.
 - [Inspect controller hierarchies](labs/60-hierarchies/README.md) walks down the live LWS, DisaggregatedSet and Grove object trees to Pods.
+
+The 105-minute path follows one LeaderWorkerSet hierarchy live and ends with a diagnosis exercise. The remaining hierarchies, [GPU node checks](labs/50-dra/README.md#gpu-node-follow-up), Dynamo and KEDA are optional follow-ups.
 
 To remove the workshop cluster after the labs, run `kind delete cluster --name kube-ai-workshop` with the workshop kubeconfig still selected.
