@@ -563,6 +563,9 @@ apiVersion: v1
 kind: Pod
 metadata:
   name: engine-0
+  labels:
+    leaderworkerset.sigs.k8s.io/name: engine
+    leaderworkerset.sigs.k8s.io/group-index: '0'
   ownerReferences:
     - {apiVersion: apps/v1, kind: StatefulSet, name: engine}
 ```
@@ -576,6 +579,9 @@ apiVersion: v1
 kind: Pod
 metadata:
   name: engine-0-1
+  labels:
+    leaderworkerset.sigs.k8s.io/name: engine
+    leaderworkerset.sigs.k8s.io/group-index: '0'
   ownerReferences:
     - {apiVersion: apps/v1, kind: StatefulSet, name: engine-0}
 ```
@@ -722,6 +728,10 @@ spec:
 apiVersion: v1
 kind: Pod
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: grove-operator
+    app.kubernetes.io/part-of: inference
+    grove.io/podcliqueset-replica-index: '0'
   ownerReferences:
     - {apiVersion: grove.io/v1beta1, kind: PodClique, name: inference-0-frontend}
 spec:
@@ -773,6 +783,8 @@ spec:
   clusterIP: None
   publishNotReadyAddresses: true
   selector:
+    app.kubernetes.io/managed-by: grove-operator
+    app.kubernetes.io/part-of: inference
     grove.io/podcliqueset-replica-index: '0'
 ```
 
@@ -1110,6 +1122,9 @@ kind: Pod
 metadata:
   name: engine-1
   namespace: hierarchy-lab
+  labels:
+    leaderworkerset.sigs.k8s.io/name: engine
+    leaderworkerset.sigs.k8s.io/group-index: '1'
   ownerReferences:
     - {apiVersion: apps/v1, kind: StatefulSet, name: engine}
 ```
@@ -1138,6 +1153,9 @@ kind: Pod
 metadata:
   name: engine-1-1
   namespace: hierarchy-lab
+  labels:
+    leaderworkerset.sigs.k8s.io/name: engine
+    leaderworkerset.sigs.k8s.io/group-index: '1'
   ownerReferences:
     - {apiVersion: apps/v1, kind: StatefulSet, name: engine-1}
 ```
@@ -1185,6 +1203,11 @@ kind: Pod
 metadata:
   name: inference-0-9726aca6-prefill-0
   namespace: hierarchy-lab
+  labels:
+    disaggregatedset.x-k8s.io/name: inference
+    disaggregatedset.x-k8s.io/role: prefill
+    disaggregatedset.x-k8s.io/slice: '0'
+    disaggregatedset.x-k8s.io/revision: 9726aca6
   ownerReferences:
     - {apiVersion: apps/v1, kind: StatefulSet, name: inference-0-9726aca6-prefill}
 ```
@@ -1213,6 +1236,11 @@ kind: Pod
 metadata:
   name: inference-0-9726aca6-prefill-0-1
   namespace: hierarchy-lab
+  labels:
+    disaggregatedset.x-k8s.io/name: inference
+    disaggregatedset.x-k8s.io/role: prefill
+    disaggregatedset.x-k8s.io/slice: '0'
+    disaggregatedset.x-k8s.io/revision: 9726aca6
   ownerReferences:
     - {apiVersion: apps/v1, kind: StatefulSet, name: inference-0-9726aca6-prefill-0}
 ```
@@ -1241,6 +1269,11 @@ kind: Pod
 metadata:
   name: inference-0-9726aca6-decode-0
   namespace: hierarchy-lab
+  labels:
+    disaggregatedset.x-k8s.io/name: inference
+    disaggregatedset.x-k8s.io/role: decode
+    disaggregatedset.x-k8s.io/slice: '0'
+    disaggregatedset.x-k8s.io/revision: 9726aca6
   ownerReferences:
     - {apiVersion: apps/v1, kind: StatefulSet, name: inference-0-9726aca6-decode}
 ```
@@ -1269,6 +1302,11 @@ kind: Pod
 metadata:
   name: inference-0-9726aca6-decode-0-1
   namespace: hierarchy-lab
+  labels:
+    disaggregatedset.x-k8s.io/name: inference
+    disaggregatedset.x-k8s.io/role: decode
+    disaggregatedset.x-k8s.io/slice: '0'
+    disaggregatedset.x-k8s.io/revision: 9726aca6
   ownerReferences:
     - {apiVersion: apps/v1, kind: StatefulSet, name: inference-0-9726aca6-decode-0}
 ```
@@ -1331,6 +1369,10 @@ kind: Pod
 metadata:
   name: inference-0-worker-pair-0-leader-8bmnf
   namespace: hierarchy-lab
+  labels:
+    app.kubernetes.io/managed-by: grove-operator
+    app.kubernetes.io/part-of: inference
+    grove.io/podcliqueset-replica-index: '0'
   ownerReferences:
     - {apiVersion: grove.io/v1beta1, kind: PodClique, name: inference-0-worker-pair-0-leader}
 ```
@@ -1359,6 +1401,10 @@ kind: Pod
 metadata:
   name: inference-0-worker-pair-0-worker-9js97
   namespace: hierarchy-lab
+  labels:
+    app.kubernetes.io/managed-by: grove-operator
+    app.kubernetes.io/part-of: inference
+    grove.io/podcliqueset-replica-index: '0'
   ownerReferences:
     - {apiVersion: grove.io/v1beta1, kind: PodClique, name: inference-0-worker-pair-0-worker}
 ```

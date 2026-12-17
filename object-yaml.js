@@ -309,12 +309,18 @@ spec:
 kind: Pod
 metadata:
   name: engine-0
+  labels:
+    leaderworkerset.sigs.k8s.io/name: engine
+    leaderworkerset.sigs.k8s.io/group-index: '0'
   ownerReferences:
     - {apiVersion: apps/v1, kind: StatefulSet, name: engine}`],
     ['worker-pod', 'Worker Pod', `apiVersion: v1
 kind: Pod
 metadata:
   name: engine-0-1
+  labels:
+    leaderworkerset.sigs.k8s.io/name: engine
+    leaderworkerset.sigs.k8s.io/group-index: '0'
   ownerReferences:
     - {apiVersion: apps/v1, kind: StatefulSet, name: engine-0}`],
     ['role-lws', 'Child LeaderWorkerSet', `apiVersion: leaderworkerset.x-k8s.io/v1
@@ -398,6 +404,10 @@ spec:
     ['grove-pod', 'Grove-managed Pod', `apiVersion: v1
 kind: Pod
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: grove-operator
+    app.kubernetes.io/part-of: inference
+    grove.io/podcliqueset-replica-index: '0'
   ownerReferences:
     - {apiVersion: grove.io/v1beta1, kind: PodClique, name: inference-0-frontend}
 spec:
@@ -428,6 +438,8 @@ spec:
   clusterIP: None
   publishNotReadyAddresses: true
   selector:
+    app.kubernetes.io/managed-by: grove-operator
+    app.kubernetes.io/part-of: inference
     grove.io/podcliqueset-replica-index: '0'`],
     ['grove-kai-group', 'Grove-generated KAI PodGroup', `apiVersion: scheduling.run.ai/v2alpha2
 kind: PodGroup
@@ -618,6 +630,9 @@ kind: Pod
 metadata:
   name: engine-1
   namespace: hierarchy-lab
+  labels:
+    leaderworkerset.sigs.k8s.io/name: engine
+    leaderworkerset.sigs.k8s.io/group-index: '1'
   ownerReferences:
     - {apiVersion: apps/v1, kind: StatefulSet, name: engine}`],
     ['worker-sts-1', 'Second worker StatefulSet', `apiVersion: apps/v1
@@ -632,6 +647,9 @@ kind: Pod
 metadata:
   name: engine-1-1
   namespace: hierarchy-lab
+  labels:
+    leaderworkerset.sigs.k8s.io/name: engine
+    leaderworkerset.sigs.k8s.io/group-index: '1'
   ownerReferences:
     - {apiVersion: apps/v1, kind: StatefulSet, name: engine-1}`],
     ['headless-service-1', 'Headless Service for replica 1', `apiVersion: v1
@@ -658,6 +676,11 @@ kind: Pod
 metadata:
   name: inference-0-9726aca6-prefill-0
   namespace: hierarchy-lab
+  labels:
+    disaggregatedset.x-k8s.io/name: inference
+    disaggregatedset.x-k8s.io/role: prefill
+    disaggregatedset.x-k8s.io/slice: '0'
+    disaggregatedset.x-k8s.io/revision: 9726aca6
   ownerReferences:
     - {apiVersion: apps/v1, kind: StatefulSet, name: inference-0-9726aca6-prefill}`],
     ['prefill-worker-sts', 'Prefill worker StatefulSet', `apiVersion: apps/v1
@@ -672,6 +695,11 @@ kind: Pod
 metadata:
   name: inference-0-9726aca6-prefill-0-1
   namespace: hierarchy-lab
+  labels:
+    disaggregatedset.x-k8s.io/name: inference
+    disaggregatedset.x-k8s.io/role: prefill
+    disaggregatedset.x-k8s.io/slice: '0'
+    disaggregatedset.x-k8s.io/revision: 9726aca6
   ownerReferences:
     - {apiVersion: apps/v1, kind: StatefulSet, name: inference-0-9726aca6-prefill-0}`],
     ['decode-leader-sts', 'Decode leader StatefulSet', `apiVersion: apps/v1
@@ -686,6 +714,11 @@ kind: Pod
 metadata:
   name: inference-0-9726aca6-decode-0
   namespace: hierarchy-lab
+  labels:
+    disaggregatedset.x-k8s.io/name: inference
+    disaggregatedset.x-k8s.io/role: decode
+    disaggregatedset.x-k8s.io/slice: '0'
+    disaggregatedset.x-k8s.io/revision: 9726aca6
   ownerReferences:
     - {apiVersion: apps/v1, kind: StatefulSet, name: inference-0-9726aca6-decode}`],
     ['decode-worker-sts', 'Decode worker StatefulSet', `apiVersion: apps/v1
@@ -700,6 +733,11 @@ kind: Pod
 metadata:
   name: inference-0-9726aca6-decode-0-1
   namespace: hierarchy-lab
+  labels:
+    disaggregatedset.x-k8s.io/name: inference
+    disaggregatedset.x-k8s.io/role: decode
+    disaggregatedset.x-k8s.io/slice: '0'
+    disaggregatedset.x-k8s.io/revision: 9726aca6
   ownerReferences:
     - {apiVersion: apps/v1, kind: StatefulSet, name: inference-0-9726aca6-decode-0}`],
     ['decode-lws', 'Decode LeaderWorkerSet', `apiVersion: leaderworkerset.x-k8s.io/v1
@@ -734,6 +772,10 @@ kind: Pod
 metadata:
   name: inference-0-worker-pair-0-leader-8bmnf
   namespace: hierarchy-lab
+  labels:
+    app.kubernetes.io/managed-by: grove-operator
+    app.kubernetes.io/part-of: inference
+    grove.io/podcliqueset-replica-index: '0'
   ownerReferences:
     - {apiVersion: grove.io/v1beta1, kind: PodClique, name: inference-0-worker-pair-0-leader}`],
     ['grove-worker-clique', 'Grove worker clique', `apiVersion: grove.io/v1beta1
@@ -748,6 +790,10 @@ kind: Pod
 metadata:
   name: inference-0-worker-pair-0-worker-9js97
   namespace: hierarchy-lab
+  labels:
+    app.kubernetes.io/managed-by: grove-operator
+    app.kubernetes.io/part-of: inference
+    grove.io/podcliqueset-replica-index: '0'
   ownerReferences:
     - {apiVersion: grove.io/v1beta1, kind: PodClique, name: inference-0-worker-pair-0-worker}`],
     ['dynamo-pcs', 'Dynamo Grove provider · graph-wide PodCliqueSet', `apiVersion: grove.io/v1beta1
