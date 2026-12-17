@@ -90,7 +90,7 @@
   </section>
 
   <section id="control-planes">
-    <h2>What each controller decides</h2>
+    <h2>Who makes each decision</h2>
     <div class="lanes">
       <div class="lane"><p>Reconciliation</p><div class="flow"><div class="box">LLMInferenceService</div><div class="arrow">→</div><div class="box good">KServe</div><div class="arrow">→</div><div class="box">Deployment and Service</div></div></div>
       <div class="lane"><p>Request routing</p><div class="flow"><div class="box">Incoming chat request</div><div class="arrow">→</div><div class="box good">llm-d Endpoint Picker</div><div class="arrow">→</div><div class="box">Backend selection</div></div></div>
@@ -247,10 +247,27 @@ spec:
   <section id="dynamo">
     <h2>From a Dynamo graph to scheduled pods</h2>
     <div class="stack">
-      <div class="flow"><div class="box">DynamoGraphDeployment<span>Frontend, Prefill, Decode</span></div><div class="arrow">→</div><div class="box good">Dynamo operator</div><div class="arrow">→</div><div class="box">Grove PodCliqueSet<span>When Grove is configured</span></div></div>
-      <div class="flow"><div class="box">Grove role groups</div><div class="arrow">→</div><div class="box good">Compatible scheduling backend</div><div class="arrow">→</div><div class="box">Placement</div></div>
+      <div class="split">
+        <pre><code># Graph excerpt
+apiVersion: nvidia.com/v1beta1
+kind: DynamoGraphDeployment
+spec:
+  backendFramework: vllm
+  components:
+    - name: frontend
+      type: frontend
+    - name: prefill
+      type: prefill
+    - name: decode
+      type: decode</code></pre>
+        <div class="stack">
+          <div class="box">Dynamo operator<span>Reconciles component roles</span></div>
+          <div class="box good">Grove PodCliqueSet<span>When configured as the orchestrator</span></div>
+          <div class="box">Scheduling backend<span>Places the required groups of pods</span></div>
+        </div>
+      </div>
       <p class="note">A bound group can still wait for ranks to rendezvous, communicate and become ready.</p>
-      <p class="small"><a href="https://docs.nvidia.com/dynamo/dev/knowledge-base/modular-components/orchestration">Dynamo orchestration</a></p>
+      <p class="small"><a href="https://docs.nvidia.com/dynamo/dev/kubernetes/model-deployment/deploy-with-dgd">DynamoGraphDeployment roles</a></p>
     </div>
   </section>
 
@@ -259,10 +276,15 @@ spec:
     <div class="stack">
       <div class="flow"><div class="box">Watched metric</div><div class="arrow">→</div><div class="box good">KEDA ScaledObject<span>Explicit scaleTargetRef</span></div><div class="arrow">→</div><div class="box">Role capacity<span>Ready endpoints become eligible</span></div></div>
       <div class="split">
-        <p>Compare a prompt-heavy workload with a generation-heavy workload. Measure which phase contributes to the delay.</p>
-        <p>Observe readiness, route membership and drain when a role scales. Check the effect of KV transfer.</p>
+        <pre><code># DisaggregatedSet example
+spec:
+  scaleTargetRef:
+    apiVersion: disaggregatedset.x-k8s.io/v1
+    kind: DisaggregatedSetRoleScaler
+    name: llm-serving-prefill</code></pre>
+        <p>Compare a prompt-heavy workload with a generation-heavy workload. Observe queue time, readiness, route membership and drain.</p>
       </div>
-      <p class="small">Optional GPU follow-up with a verified prefill/decode topology.</p>
+      <p class="small">GPU follow-up · <a href="https://lws.sigs.k8s.io/v0.11/docs/concepts/disaggregatedset/role-scaler/">Independent role autoscaling</a></p>
     </div>
   </section>
 </main>

@@ -34,7 +34,7 @@ Use the same placement constraint in the independent and grouped runs. The local
 | --- | --- | --- |
 | 1 | Building Distributed AI Workloads on Kubernetes | One model service on a two-worker cluster and the three live outcomes. |
 | 2 | Workshop agenda | Terminal task and observable checkpoint for each block. |
-| 3 | What each controller decides | Reconciliation, request routing and pod placement in three lanes. |
+| 3 | Who makes each decision | Reconciliation, request routing and pod placement in three lanes. |
 | 4 | From prompt to streamed tokens | Prefill, first token and repeated decode with TTFT and inter-token latency on the timeline. |
 | 5 | Prefix locality can change the best endpoint | Two prompts share a cached prefix. Queue depth gives the picker another reason to favor an endpoint. |
 | 6 | Serve a real model on CPU | Model reference, runtime preset and replica count next to the startup sequence. |
@@ -52,7 +52,7 @@ Slides show the fields that change next to the resource or status those fields a
 ## Optional extensions
 
 - **Grove and Dynamo.** Read a concrete `DynamoGraphDeployment` together with its generated Grove resources. Discuss minimum viable role groups, startup ordering, and the difference between binding pods and establishing distributed rank or rendezvous. A live local version needs a verified CPU or mocked workload path.
-- **Prefill/decode scaling with KEDA and LeaderWorkerSet.** Show the actual metric, the object behind `scaleTargetRef`, which role grows, when the new pods become eligible for traffic, and what happens while old pods drain. Drive a prefill-heavy and a decode-heavy request mix and observe how queue time, TTFT and inter-token latency change. This needs a dedicated environment with a tested role-aware route and metrics source.
+- **Prefill/decode scaling with KEDA and LeaderWorkerSet.** Show the actual metric, the object behind `scaleTargetRef`, which role grows, when the new pods become eligible for traffic, and what happens while old pods drain. A standalone LeaderWorkerSet can expose its own group count through `/scale`. For a role owned by a DisaggregatedSet with external scaling enabled, use the generated `DisaggregatedSetRoleScaler` as the stable target across child revisions. Drive prompt-heavy and generation-heavy request mixes and observe queue time, TTFT and inter-token latency before choosing a scaling signal. This needs a dedicated environment with a tested role-aware route and metrics source. [LeaderWorkerSet autoscaling](https://lws.sigs.k8s.io/v0.11/docs/examples/leaderworkerset/autoscaling/), [DisaggregatedSet role scaling](https://lws.sigs.k8s.io/v0.11/docs/concepts/disaggregatedset/role-scaler/)
 - **Production transfer.** Model staging and cold starts, GPU allocation and topology, and compatible rollout across prefill/decode roles. Fleet provisioning, hardware management and governance belong in a follow-up session.
 
 ## Workshop verification
