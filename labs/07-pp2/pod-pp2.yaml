@@ -9,7 +9,8 @@ spec:
   automountServiceAccountToken: false
   containers:
   - args:
-    - Qwen/Qwen2.5-0.5B-Instruct
+    - /mnt/models
+    - --served-model-name=Qwen/Qwen2.5-0.5B-Instruct
     - --host=0.0.0.0
     - --port=8000
     - --compilation-config={"mode":2,"backend":"eager"}
@@ -27,8 +28,8 @@ spec:
     - name: OMP_NUM_THREADS
       value: "1"
     - name: XDG_CACHE_HOME
-      value: /model-cache
-    - name: HF_HUB_DISABLE_XET
+      value: /tmp/cache
+    - name: HF_HUB_OFFLINE
       value: "1"
     - name: VLLM_CPU_OMP_THREADS_BIND
       value: nobind
@@ -53,8 +54,9 @@ spec:
       runAsGroup: 1000
       runAsUser: 1000
     volumeMounts:
-    - mountPath: /model-cache
+    - mountPath: /mnt/models
       name: model-cache
+      readOnly: true
     - mountPath: /dev/shm
       name: shared-memory
   securityContext:
@@ -64,5 +66,7 @@ spec:
       medium: Memory
       sizeLimit: 512Mi
     name: shared-memory
-  - emptyDir: {}
+  - hostPath:
+      path: /opt/workshop/models/qwen2.5-0.5b-instruct
+      type: Directory
     name: model-cache

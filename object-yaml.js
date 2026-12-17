@@ -6,8 +6,9 @@ metadata: {name: qwen, namespace: workshop}
 spec:
   baseRefs: [{name: workshop-cpu}]
   model:
-    uri: hf://Qwen/Qwen2.5-0.5B-Instruct
+    uri: file:///mnt/models
     name: Qwen/Qwen2.5-0.5B-Instruct
+  storageInitializer: {enabled: false}
   replicas: 2`],
     ['runtime-preset', 'LLMInferenceServiceConfig', `apiVersion: serving.kserve.io/v1alpha2
 kind: LLMInferenceServiceConfig
@@ -45,9 +46,15 @@ metadata:
     app.kubernetes.io/part-of: llminferenceservice
     kserve.io/component: workload
 spec:
-  initContainers: [{name: storage-initializer}]
+  volumes:
+    - name: workshop-model
+      hostPath:
+        path: /opt/workshop/models/qwen2.5-0.5b-instruct
+        type: Directory
   containers:
     - name: main
+      volumeMounts:
+        - {name: workshop-model, mountPath: /mnt/models, readOnly: true}
       ports: [{containerPort: 8000}]`],
     ['workload-service', 'Model Service', `apiVersion: v1
 kind: Service
@@ -173,7 +180,9 @@ spec:
     spec:
       containers:
         - name: main
-          command: [/bin/bash, -c, 'exec vllm launch render /mnt/models/base --port=8000']`],
+          command: [/bin/bash, -c, 'exec vllm launch render /mnt/models/base --port=8000']
+          volumeMounts:
+            - {name: workshop-model, mountPath: /mnt/models/base, readOnly: true}`],
     ['tokenizer-service', 'Tokenizer Service', `apiVersion: v1
 kind: Service
 metadata: {name: qwen-tokenizer}

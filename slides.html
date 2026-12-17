@@ -73,9 +73,9 @@
   .annotated-code {
     --code-line: 1.75cqw;
     --code-padding: .85cqw;
-    display: grid; grid-template-columns: minmax(0, 38cqw) minmax(0, 1fr); gap: .65cqw;
+    display: grid; grid-template-columns: minmax(0, 39cqw) minmax(0, 1fr); gap: .65cqw;
   }
-  .annotated-code pre { font-size: 1.16cqw; line-height: var(--code-line); padding: var(--code-padding); white-space: pre; }
+  .annotated-code pre { font-size: 1.08cqw; line-height: var(--code-line); padding: var(--code-padding); white-space: pre; }
   .code-notes { display: grid; grid-auto-rows: var(--code-line); align-items: center; padding-block: var(--code-padding); white-space: nowrap; }
   .marker-note {
     display: flex; align-items: center; gap: .38cqw; color: var(--ink, #ffe287);
@@ -471,7 +471,7 @@
 
   <section id="agenda" hidden>
     <h2>Workshop agenda</h2>
-    <p class="small"><strong>Before the clock</strong> · Run <code>scripts/bootstrap-kind.sh</code> for three nodes, the controllers and mock device inventory. <a href="README.md#before-the-workshop">Ready check</a></p>
+    <p class="small"><strong>Before the clock</strong> · Run <code>scripts/bootstrap-kind.sh</code> for three nodes, controllers, the preloaded Qwen snapshot and mock device inventory. <a href="README.md#before-the-workshop">Ready check</a></p>
     <table>
       <thead><tr><th>Time</th><th>At the terminal</th><th>Checkpoint</th></tr></thead>
       <tbody>
@@ -517,7 +517,8 @@ spec:
       image: docker.io/vllm/vllm-openai-cpu:v0.31.0
       command: [vllm, serve]
       args:
-        - Qwen/Qwen2.5-0.5B-Instruct
+        - /mnt/models
+        - --served-model-name=Qwen/Qwen2.5-0.5B-Instruct
         - --host=0.0.0.0
         - --port=8000
         - --enforce-eager
@@ -527,14 +528,15 @@ spec:
         - --kv-cache-memory-bytes=268435456</code></pre>
           <div class="code-notes" role="group" aria-label="What the vLLM arguments do">
             <div class="marker-note" style="grid-row:10"><span>Starts the HTTP server</span></div>
-            <div class="marker-note" style="grid-row:12"><span>Loads this Qwen model</span></div>
-            <div class="marker-note" style="grid-row:13" data-ink="network"><span>Binds all Pod interfaces</span></div>
-            <div class="marker-note" style="grid-row:14" data-ink="network"><span>Listens on port 8000</span></div>
-            <div class="marker-note" style="grid-row:15" data-ink="execution"><span>Skips compilation and graphs</span></div>
-            <div class="marker-note" style="grid-row:16" data-ink="execution"><span>FP16 weights and activations</span></div>
-            <div class="marker-note" style="grid-row:17" data-ink="capacity"><span>1024 tokens, prompt + reply</span></div>
-            <div class="marker-note" style="grid-row:18" data-ink="capacity"><span>Up to 4 sequences per step</span></div>
-            <div class="marker-note" style="grid-row:19" data-ink="memory"><span>256 MiB for KV cache</span></div>
+            <div class="marker-note" style="grid-row:12"><span>Loads the prewarmed model</span></div>
+            <div class="marker-note" style="grid-row:13"><span>Model name in the API request</span></div>
+            <div class="marker-note" style="grid-row:14" data-ink="network"><span>Binds all Pod interfaces</span></div>
+            <div class="marker-note" style="grid-row:15" data-ink="network"><span>Listens on port 8000</span></div>
+            <div class="marker-note" style="grid-row:16" data-ink="execution"><span>Skips compilation and graphs</span></div>
+            <div class="marker-note" style="grid-row:17" data-ink="execution"><span>FP16 weights and activations</span></div>
+            <div class="marker-note" style="grid-row:18" data-ink="capacity"><span>1024 tokens, prompt + reply</span></div>
+            <div class="marker-note" style="grid-row:19" data-ink="capacity"><span>Up to 4 sequences per step</span></div>
+            <div class="marker-note" style="grid-row:20" data-ink="memory"><span>256 MiB for KV cache</span></div>
           </div>
         </div>
       </div>
@@ -553,7 +555,7 @@ kubectl -n workshop wait \
           <pre><code>kubectl -n workshop port-forward \
   pod/qwen-direct 18000:8000</code></pre>
         </div>
-        <p>Watch the first model download with <code>kubectl -n workshop logs -f qwen-direct</code>.</p>
+        <p>The Pod reads the <a href="#serve">preloaded snapshot</a> at <code>/mnt/models</code>. Watch startup with <code>kubectl -n workshop logs -f qwen-direct</code>.</p>
         <p><a href="labs/05-vllm/README.md#precision-and-kv-cache">FP8 weights and FP8 KV storage</a> have separate flags and hardware requirements. This lab uses FP16.</p>
       </div>
     </div>
@@ -935,13 +937,17 @@ spec:
   baseRefs:
     - name: workshop-cpu
   model:
-    uri: hf://Qwen/Qwen2.5-0.5B-Instruct
+    uri: file:///mnt/models
     name: Qwen/Qwen2.5-0.5B-Instruct
+  storageInitializer:
+    enabled: false
   replicas: 1</code></pre>
-      <div class="stack">
-        <div class="box">KServe resolves the CPU preset</div>
-        <div class="box">Storage initializer downloads model weights</div>
-        <div class="box good">vLLM loads the model and reports ready</div>
+      <div class="stack epp-steps">
+        <div class="box"><strong>Host · one verified download</strong><span><code>bash scripts/prefetch-model.sh</code> → <code>.workshop-models/</code></span></div>
+        <div class="arrow" aria-hidden="true">↓ <span class="small">kind extraMounts</span></div>
+        <div class="box"><strong>Both kind workers · same files</strong><span><code>/opt/workshop/models</code></span></div>
+        <div class="arrow" aria-hidden="true">↓ <span class="small">read-only hostPath</span></div>
+        <div class="box good"><strong>vLLM Pod</strong><span>Reads Qwen weights from <code>/mnt/models</code>.</span></div>
         <pre><code>kubectl apply -k labs/10-serve</code></pre>
         <p class="small"><a href="labs/10-serve/README.md#send-a-request-directly-to-the-model">Terminal checkpoint · generate one answer directly</a></p>
       </div>
@@ -1407,7 +1413,7 @@ spec:
       <thead><tr><th>Observation</th><th>Inspect</th><th>Question</th></tr></thead>
       <tbody>
         <tr><td>Missing node assignment</td><td><code>kubectl describe pod</code>, group events, claim allocation</td><td>Can the members and device claims fit?</td></tr>
-        <tr><td>Node assigned, pod unready</td><td>Initializer logs and readiness probe</td><td>Did the runtime load the weights?</td></tr>
+        <tr><td>Node assigned, pod unready</td><td>Model mount, vLLM logs and readiness probe</td><td>Did the runtime load the weights?</td></tr>
         <tr><td>Direct request succeeds, gateway fails</td><td><code>HTTPRoute</code> Accepted / ResolvedRefs and Gateway Programmed</td><td>Did the route attach and resolve?</td></tr>
         <tr><td>Route works, endpoint choice surprises</td><td>InferencePool, picker profile and per-pod cache counters</td><td>Which backends were eligible?</td></tr>
       </tbody>

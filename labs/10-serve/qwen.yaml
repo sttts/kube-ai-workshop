@@ -7,6 +7,8 @@ spec:
   baseRefs:
     - name: workshop-cpu
   model:
-    uri: hf://Qwen/Qwen2.5-0.5B-Instruct
+    uri: file:///mnt/models
     name: Qwen/Qwen2.5-0.5B-Instruct
+  storageInitializer:
+    enabled: false
   replicas: 1

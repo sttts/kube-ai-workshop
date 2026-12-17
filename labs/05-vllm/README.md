@@ -1,6 +1,6 @@
 # Lab 1 · Serve Qwen directly from a vLLM Pod
 
-Run this from the repository root with the workshop kubeconfig selected. The Pod runs Qwen2.5-0.5B-Instruct on CPU and downloads its weights from Hugging Face on first start. It uses the Kubernetes Pod API and needs internet access to pull the runtime image and download the model unless those downloads are already cached.
+Run this from the repository root with the workshop kubeconfig selected. The [bootstrap](../../README.md#before-the-workshop) prepares a local Qwen2.5-0.5B-Instruct snapshot. The Pod mounts those files read-only at `/mnt/models` and keeps `Qwen/Qwen2.5-0.5B-Instruct` as its API model name. Run the bootstrap before applying the Pod.
 
 ## Start the Pod
 
@@ -9,7 +9,7 @@ kubectl apply -f labs/00-namespace.yaml -f labs/05-vllm/pod.yaml
 kubectl -n workshop wait --for=condition=Ready pod/qwen-direct --timeout=10m
 ```
 
-The readiness probe checks vLLM's `/health` endpoint. If the Pod is still starting, use `kubectl -n workshop describe pod qwen-direct` to check scheduling and image pulls and `kubectl -n workshop logs -f qwen-direct` to watch vLLM download and load the weights.
+The readiness probe checks vLLM's `/health` endpoint. If the Pod is still starting, use `kubectl -n workshop describe pod qwen-direct` to check scheduling and image pulls and `kubectl -n workshop logs -f qwen-direct` to watch vLLM load the weights from disk.
 
 ## Send a chat completion request
 

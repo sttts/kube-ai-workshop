@@ -18,7 +18,7 @@ Participants should already know Deployments, Services, container resource reque
 
 ## Lab sequence
 
-[Before the clock](README.md#before-the-workshop), run `bash scripts/bootstrap-kind.sh` to prepare three nodes, the model image, the controllers and the mock DRA inventory. A warmed instructor routing endpoint provides a fallback when a new replica is still downloading weights. The live path includes one hierarchy. TP=2, static DRA inventory, and the other hierarchy labs run on kind as extensions. Dynamo and KEDA are architecture walkthroughs. Apply one numbered phase at a time and inspect the checkpoint before moving on. Each live phase should have a complete YAML file, a copyable apply command and a reset or cleanup command. Keep installer manifests versioned and expose waits for CRD establishment, controller availability, and model readiness.
+[Before the clock](README.md#before-the-workshop), run `bash scripts/bootstrap-kind.sh` to prepare three nodes, the model image, a shared Qwen snapshot, the controllers and the mock DRA inventory. For the live serving labs, all Pods read the snapshot from the workers. The live path includes one hierarchy. TP=2, static DRA inventory, and the other hierarchy labs run on kind as extensions. Dynamo and KEDA are architecture walkthroughs. Apply one numbered phase at a time and inspect the checkpoint before moving on. Each live phase should have a complete YAML file, a copyable apply command and a reset or cleanup command. Keep installer manifests versioned and expose waits for CRD establishment, controller availability, and model readiness.
 
 | Phase | Change in YAML | What to inspect |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ Participants should already know Deployments, Services, container resource reque
 | 05 | CPU-only vLLM `Pod` with Qwen2.5-0.5B-Instruct | Inspect readiness, then send a chat completion through a Pod port-forward. Delete the Pod before the KServe lab. |
 | 06 | Optional CPU vLLM `pod-tp2.yaml` | Shard each layer across two local Gloo ranks and send a real completion. |
 | 07 | Optional CPU vLLM `pod-pp2.yaml` | Split the layer stack across two pipeline stages in one Pod and send a real completion. |
-| 10 | CPU model preset and a single `LLMInferenceService` | Requested CR, applied configs, rendered container spec, running vLLM argv and a real response. Follow image pull, weight download, load and readiness in order. |
+| 10 | CPU model preset and a single `LLMInferenceService` | Requested CR, applied configs, rendered container spec, running vLLM argv and a real response. Follow the hostPath mount, local weight loading and readiness in order. |
 | 20 | `replicas: 2` and a managed route and picker | Inspect the generated route, pool and effective picker profile. Stream the two shared-prefix requests from the slides. Identify the selected pods and compare their vLLM cache counters. |
 | 30 | One worker slot blocker and two independent pods | With one slot left, one pod gets a node and its peer waits. Delete the independent pods before the next phase. |
 | 31 | `PodGroup` with `minCount: 2` and two pods referencing it | With one slot left, both `spec.nodeName` fields stay empty. Release the blocker and watch both pods receive node assignments. Check application readiness separately. |
@@ -44,7 +44,7 @@ Use the same placement constraint in the independent and grouped runs. The local
 | 1 | Building Distributed AI Workloads on Kubernetes | Karaoke cover and workshop title. |
 | 2 | Workshop agenda | Preflight, live checkpoints, optional paths and a three-minute diagnosis. |
 | 3 | Who makes each decision | Workload reconciliation, request routing, Pod placement and vLLM request execution. |
-| 4 | Start vLLM in a Pod | Annotated Lab 1 Pod command and arguments, readiness and a direct Pod port-forward. |
+| 4 | Start vLLM in a Pod | Annotated Lab 1 Pod command, local model path, readiness and a direct Pod port-forward. |
 | 5 | Generate a chat completion | HTTP `POST`, request JSON and the response field displayed by `jq`. |
 | 6 | From prompt to streamed tokens | Play one cold request. Watch prefill build KV layer by layer, follow the arrival-to-first-token bracket, and trace how each decode step uses the previous token. |
 | 7 | Continuous batching reshapes each step | Step through a three-request batch. See one token per decoding request, a short prompt joining, and a completed request leaving. |
@@ -53,7 +53,7 @@ Use the same placement constraint in the independent and grouped runs. The local
 | 10 | Start vLLM, then add ranks | Compare a plain server with the GPU example and run TP=2 and PP=2 in separate CPU Pod exercises. |
 | 11 | KServe overlays to vLLM argv | Separate local Kustomize overlays, optional Server-Side Apply and KServe strategic merge. Follow the CPU preset’s image and env overrides. |
 | 12 | Where the vLLM launch script comes from | Locate the installed script and trace the merged spec, service metadata and controller configuration into Go template rendering. Compare it with the running vLLM argv. |
-| 13 | Serve a real model on CPU | Model reference, runtime preset and replica count next to the startup sequence. |
+| 13 | Serve a real model on CPU | Trace the preloaded Qwen snapshot from the host through kind and the Pod mount to vLLM. |
 | 14 | Trace the route and the picker callback | Trace the picker’s endpoint selection and the model pod’s local KV lookup. Check the effective picker profile and the runtime cache counters in the lab. |
 | 15 | LLM parallelism across Pods | Read the transformer stack from embeddings to logits. Trace model copies, tensor shards, vertical pipeline stages and a four-rank expert group over two two-rank attention groups. |
 | 16 | KServe and llm-d down to the pods | Model Deployment, ReplicaSet, Pods, preset, Service, EndpointSlice and TLS Secret. |

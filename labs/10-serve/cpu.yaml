@@ -7,30 +7,25 @@ spec:
   template:
     securityContext:
       fsGroup: 1000
-    initContainers:
-      - name: storage-initializer
-        env:
-          - name: TOKIO_WORKER_THREADS
-            value: "1"
-          - name: HF_XET_HIGH_PERFORMANCE
-            value: "0"
-          - name: HF_XET_NUM_CONCURRENT_RANGE_GETS
-            value: "2"
-        resources:
-          requests:
-            cpu: 250m
-            memory: 256Mi
-          limits:
-            cpu: "1"
-            memory: 3Gi
+    volumes:
+      - name: workshop-model
+        hostPath:
+          path: /opt/workshop/models/qwen2.5-0.5b-instruct
+          type: Directory
     containers:
       - name: main
         image: docker.io/vllm/vllm-openai-cpu:v0.31.0
+        volumeMounts:
+          - name: workshop-model
+            mountPath: /mnt/models
+            readOnly: true
         securityContext:
           runAsUser: 1000
         env:
           - name: USER
             value: nonroot
+          - name: HF_HUB_OFFLINE
+            value: "1"
           - name: TORCHINDUCTOR_CACHE_DIR
             value: /tmp/torchinductor-cache
           - name: VLLM_ADDITIONAL_ARGS

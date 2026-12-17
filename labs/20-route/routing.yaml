@@ -12,19 +12,25 @@ spec:
         template:
           securityContext:
             fsGroup: 1000
-          initContainers:
-            - name: storage-initializer
-              env:
-                - name: STORAGE_ALLOW_PATTERNS
-                  value: '["*.json", "merges.txt", "chat_template.jinja", "tokenizer.model"]'
+          volumes:
+            - name: workshop-model
+              hostPath:
+                path: /opt/workshop/models/qwen2.5-0.5b-instruct
+                type: Directory
           containers:
             - name: main
               image: docker.io/vllm/vllm-openai-cpu:v0.31.0
+              volumeMounts:
+                - name: workshop-model
+                  mountPath: /mnt/models/base
+                  readOnly: true
               securityContext:
                 runAsUser: 1000
               env:
                 - name: USER
                   value: nonroot
+                - name: HF_HUB_OFFLINE
+                  value: "1"
                 - name: XDG_CACHE_HOME
                   value: /tmp/cache
               resources:

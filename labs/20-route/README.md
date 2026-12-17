@@ -1,6 +1,6 @@
 # Route across replicas with llm-d
 
-Keep the Qwen service from the preceding lab. The routing overlay reapplies the same model with two replicas, a managed route and an Endpoint Picker with a CPU tokenizer.
+Keep the Qwen service from the preceding lab. The routing overlay reapplies the same model with two replicas, a managed route and an Endpoint Picker with a CPU tokenizer. The model Pods and the tokenizer read the same preloaded snapshot from their worker’s read-only model mount.
 
 ```sh
 kubectl apply -k labs/20-route

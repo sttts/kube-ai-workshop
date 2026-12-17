@@ -22,6 +22,8 @@ if [[ -s "$KUBECONFIG" && "$(kubectl config current-context)" != "$context" ]]; 
   exit 1
 fi
 
+bash scripts/prefetch-model.sh
+
 clusters=$(kind get clusters)
 if printf '%s\n' "$clusters" | grep -Fxq "$WORKSHOP_CLUSTER_NAME"; then
   kind export kubeconfig --name "$WORKSHOP_CLUSTER_NAME" --kubeconfig "$KUBECONFIG"
@@ -42,6 +44,22 @@ fi
 if ! jq -e 'all(.items[]; (.status.declaredFeatures // []) | index("DRAOptionalNodeOperations"))' <<< "$workers" >/dev/null; then
   printf 'The static DRA variant requires DRAOptionalNodeOperations. Create a new cluster from kind.yaml to use it.\n' >&2
 fi
+# Existing kind workers cannot acquire new Docker bind mounts. Seed their local storage once.
+model=qwen2.5-0.5b-instruct
+host_model="$repo/.workshop-models/$model"
+node_model="/opt/workshop/models/$model"
+revision=$(cat "$host_model/.workshop-revision")
+for worker in $(jq -r '.items[].metadata.name' <<< "$workers"); do
+  node_revision=$(docker exec "$worker" cat "$node_model/.workshop-revision" 2>/dev/null || true)
+  if [[ "$node_revision" == "$revision" ]] && docker exec "$worker" test -s "$node_model/model.safetensors"; then
+    continue
+  fi
+  printf 'Copying the cached Qwen model to existing worker %s\n' "$worker"
+  docker exec "$worker" mkdir -p "$node_model"
+  COPYFILE_DISABLE=1 tar -C "$host_model" --no-xattrs --exclude .workshop-revision --exclude '._*' -cf - . \
+    | docker exec -i "$worker" tar -C "$node_model" -xf -
+  docker cp "$host_model/.workshop-revision" "$worker:$node_model/.workshop-revision"
+done
 kubectl get --raw /apis/scheduling.k8s.io/v1beta1 | jq -e 'any(.resources[]; .name == "podgroups")' >/dev/null
 kubectl apply -f labs/00-namespace.yaml -f labs/60-hierarchies/00-namespace.yaml
 kubectl get nodes -o wide

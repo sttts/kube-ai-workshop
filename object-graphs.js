@@ -8,7 +8,7 @@ const objectGraphs = {
       secret: [925, 160, 'Secret', 'qwen-kserve-self-signed-certs', 'serving-secret', 222],
       rs: [190, 298, 'ReplicaSet', 'current Deployment revision', 'replicaset'],
       slice: [565, 298, 'EndpointSlice', 'ready backing addresses', 'endpoint-slice'],
-      pod: [190, 424, 'Pod', 'vLLM + storage initializer', 'model-pod'],
+      pod: [190, 424, 'Pod', 'vLLM · hostPath mount', 'model-pod'],
     },
     edges: [
       ['isvc:e', 'cpu:w', 'ref', 'baseRefs'],

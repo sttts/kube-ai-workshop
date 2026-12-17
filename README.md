@@ -25,7 +25,13 @@ export KUBECONFIG="$PWD/.workshop-kubeconfig"
 kubectl get nodes -o wide
 ```
 
-Expect one control-plane node, two labeled workers and a `PodGroup` API in `scheduling.k8s.io/v1beta1`. The bootstrap installs the pinned Gateway, KServe, LWS/DisaggregatedSet, KAI and Grove dependencies. It puts the mock DRA driver on both workers, waits for inventory and caches the vLLM CPU image. The Pods download Qwen weights on first start. Rerun the same bootstrap to reconcile an existing workshop cluster. Open each lab terminal with the dedicated kubeconfig.
+Expect one control-plane node, two labeled workers and a `PodGroup` API in `scheduling.k8s.io/v1beta1`. The bootstrap installs the pinned Gateway, KServe, LWS/DisaggregatedSet, KAI and Grove dependencies. It puts the mock DRA driver on both workers, waits for inventory and caches the vLLM CPU image. Rerun the same bootstrap to reconcile an existing workshop cluster. Open each lab terminal with the dedicated kubeconfig.
+
+### Preload the model before using workshop Wi-Fi
+
+Run `bash scripts/prefetch-model.sh` ahead of time. The bootstrap also runs it automatically. It fetches and verifies one pinned Qwen snapshot (about 1 GB) in `.workshop-models/` beside `kind.yaml`. You can copy that complete directory to other checkouts or workstations before running bootstrap.
+
+Both new kind workers bind-mount this same host directory read-only through `extraMounts`. The standalone, TP, PP and KServe model Pods mount the snapshot under `/mnt/models`. The separate llm-d tokenizer mounts it under `/mnt/models/base`. All serving Pods read local files. For an existing cluster without the bind mount, bootstrap copies the snapshot from the host into each worker once. Run bootstrap before reapplying any model manifests. The model weights stay on the workstation when you delete the cluster. Container images and controller packages are separate first-time downloads.
 
 Use `bash scripts/bootstrap-kind.sh --cluster-only` for a quicker setup of the standalone vLLM and native scheduling labs. The same cluster also supports the [static DRA inventory lab](labs/50-dra/README.md#static-inventory-without-a-node-plugin). A newly created workshop cluster includes the Kubernetes 1.37 `DRAOptionalNodeOperations` gate for that variant. Existing clusters keep their original feature gates. `WORKSHOP_CLUSTER_NAME` and `WORKSHOP_KUBECONFIG` select a separate named workshop cluster and kubeconfig file when needed.
 

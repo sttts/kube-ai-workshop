@@ -13,7 +13,7 @@ kubectl rollout status -n workshop deployment/qwen-kserve --timeout=10m
 kubectl wait -n workshop --for=condition=Ready llmisvc/qwen --timeout=2m
 ```
 
-If the workload is still initializing, watch the model download with `kubectl logs -n workshop deployment/qwen-kserve -c storage-initializer -f`. Once the initializer finishes, check the vLLM startup with `kubectl logs -n workshop deployment/qwen-kserve -c main`. The preset controls both the initializer's download budget and the model server's CPU and cache budget.
+The CPU preset mounts the local Qwen snapshot read-only at `/mnt/models`. The service sets `storageInitializer.enabled: false` and uses `file:///mnt/models`. Watch vLLM load the prewarmed model with `kubectl logs -n workshop deployment/qwen-kserve -c main -f`. If a Pod reports a missing hostPath directory, rerun the workshop bootstrap with the same cluster selected.
 
 ## Trace the launch command
 
@@ -57,7 +57,7 @@ kubectl -n workshop get deployment qwen-kserve -o json \
        extraArgs: (.env[] | select(.name == "VLLM_ADDITIONAL_ARGS") | .value)}'
 ```
 
-The storage initializer stages the model at `/mnt/models`. Read the running vLLM process’s final argument vector, one argument per line.
+The generated Pod mounts the worker’s prefilled `hostPath` at `/mnt/models`. Read the running vLLM process’s final argument vector, one argument per line.
 
 ```sh
 MODEL_POD=$(kubectl -n workshop get pods \
