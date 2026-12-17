@@ -135,6 +135,54 @@ function mountTokenDemo() {
   }, { name: 'request', pace: stage => stage.duration * slowdown });
 }
 
+function mountBatchingDemo() {
+  const slide = document.getElementById('continuous-batching');
+  const controls = slide.querySelector('.demo-controls');
+  const cells = slide.querySelectorAll('[data-iteration]');
+  const status = slide.querySelector('.demo-status');
+  const iterations = [
+    'A and B each emit token 2. C arrives during this iteration.',
+    'A and B each emit token 3. B finishes. The same iteration prefills C and samples its first token.',
+    'B leaves the batch. A emits token 4 while C starts decoding and emits token 2.',
+    'A and C keep decoding. The scheduler can add more requests as capacity frees up.',
+  ];
+
+  mountSlidePlayer(slide, controls, iterations, (description, step, total) => {
+    for (const cell of cells) cell.dataset.active = String(Number(cell.dataset.iteration) === step + 1);
+    status.value = description ? `${step + 1}/${total} · ${description}` : 'Step through one engine’s evolving batch.';
+  }, { name: 'the batch' });
+}
+
+function mountDisaggregationDemo() {
+  const slide = document.getElementById('pd-disaggregation');
+  const controls = slide.querySelector('.demo-controls');
+  const roles = slide.querySelector('.pd-roles');
+  const prefillGrid = slide.querySelector('.prefill-grid');
+  const arrivingHistory = slide.querySelector('[data-request="a"]');
+  const newEntries = slide.querySelectorAll('[data-append-at]');
+  const status = slide.querySelector('.demo-status');
+  const stages = [
+    { phase: 'prefill', duration: 2300, text: 'Prefill builds A’s prompt KV from the bottom model layer up and samples A1.' },
+    { phase: 'handoff', duration: 1950, text: 'The connector moves A’s prompt KV to the Decode Pod. B already has its own KV there.' },
+    { phase: 'decode', duration: 2700, text: 'A reads its prompt KV, appends KV for A1, and predicts A2. B advances using its own history.' },
+    { phase: 'decode', duration: 2400, text: 'The next step reads the enlarged histories and appends KV for A2 and B8. These reads use local GPU bandwidth.' },
+  ];
+
+  mountSlidePlayer(slide, controls, stages, (stage, step, total) => {
+    const shownStep = step < 0 ? 2 : step;
+    roles.dataset.phase = stage?.phase ?? 'overview';
+    prefillGrid.dataset.state = shownStep === 0 ? 'active' : 'done';
+    prefillGrid.dataset.animated = controls.dataset.playing;
+    arrivingHistory.dataset.pending = String(shownStep < 2);
+    for (const entry of newEntries) {
+      const appendAt = Number(entry.dataset.appendAt);
+      entry.dataset.new = String(appendAt === shownStep);
+      entry.dataset.upcoming = String(appendAt > shownStep);
+    }
+    status.value = stage ? `${step + 1}/${total} · ${stage.text}` : 'Play the prompt KV handoff and two decode steps.';
+  }, { name: 'KV flow', pace: stage => stage.duration });
+}
+
 function mountPrefixDemo() {
   const slide = document.getElementById('cache');
   const controls = slide.querySelector('.demo-controls');

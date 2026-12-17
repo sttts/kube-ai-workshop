@@ -228,6 +228,51 @@
   .stream-tick.first .stream-token[data-current='true'] { color: #302006; background: #ffcd7d; }
   .token-ttft { grid-column: 1 / span 2; border: solid #ffcd7d; border-width: 0 1px 1px; color: #ffcd7d; padding: .28cqw .65cqw; font-size: 1.35cqw; font-weight: 650; align-self: start; }
   .token-demo .demo-status { min-height: 1.9cqw; }
+  .batching-demo, .pd-demo { gap: .9cqw; }
+  .batch-timeline { table-layout: fixed; }
+  .batch-timeline :is(th, td) { padding: .68cqw; }
+  .batch-timeline thead th { background: #19313e; font-size: 1.45cqw; }
+  .batch-timeline tbody td { color: #b7c8d3; font-size: 1.37cqw; }
+  .batch-timeline tbody th { color: #eef5f8; }
+  .batch-timeline th small { display: block; color: #b7c8d3; font-size: 1.24cqw; font-weight: 400; }
+  .batch-timeline td span { display: inline-block; padding: .46cqw .59cqw; border: 1px solid currentColor; line-height: 1.12; }
+  .batch-decode { color: #99eedc; background: #183a39; }
+  .batch-prefill { color: #ffcd7d; background: #3c3028; }
+  .batch-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75cqw; }
+  .batch-summary div { padding: .56cqw .72cqw; border-left: 1px solid #536e81; font-size: 1.39cqw; }
+  .batch-summary strong { display: block; margin-bottom: .28cqw; }
+  #pd-disaggregation h2 { margin-bottom: 1.35cqw; }
+  .pd-roles { display: grid; grid-template-columns: minmax(0, 1fr) 11cqw minmax(0, 1.2fr); gap: .7cqw; align-items: stretch; }
+  .pd-card { display: grid; align-content: start; gap: .55cqw; padding: .8cqw; border: 1px dashed #9caebb; background: #101c27; }
+  .pd-card h3 { font-size: 1.85cqw; }
+  .pd-card h3 small { color: #b7c8d3; font-size: 1.22cqw; font-weight: 500; }
+  .pd-card .kv-column { height: 9.1cqw; }
+  .pd-card .layer-grid { --layer-time: 2s; grid-template-columns: 5.2cqw repeat(3, 1fr); }
+  .pd-card .prefill-layers { font-size: 1.15cqw; }
+  .pd-handoff { display: grid; gap: .5cqw; align-content: center; text-align: center; color: #a9cbff; font-size: 1.22cqw; line-height: 1.18; }
+  .pd-transfer { position: relative; display: block; height: .85cqw; margin: 0 .28cqw; background: currentColor; clip-path: polygon(0 41%, 91% 41%, 91% 0, 100% 50%, 91% 100%, 91% 59%, 0 59%); }
+  .pd-attention { padding: .4cqw .47cqw; border: 1px solid #69e1ca; background: #183a39; font-size: 1.22cqw; font-weight: 620; text-align: center; }
+  .pd-memory-link { display: flex; justify-content: space-around; gap: .4cqw; font-size: 1.14cqw; line-height: 1.15; }
+  .pd-memory-link span:first-child { color: #a9cbff; }
+  .pd-memory-link span:last-child { color: #99eedc; }
+  .pd-hbm { display: grid; gap: .23cqw; padding: .43cqw; border: 1px solid #688292; color: #d3e0e5; font-size: 1.15cqw; }
+  .pd-history { --history-width: 56%; display: grid; grid-template-columns: 1.45cqw var(--history-width) 3.15cqw 3.15cqw; gap: .32cqw; align-items: center; }
+  .pd-history[data-request="b"] { --history-width: 73%; }
+  .pd-history span { padding: .18cqw .21cqw; border: 1px solid #a9cbff; background: #203450; text-align: center; }
+  .pd-history [data-new='true'] { color: #99eedc; border-color: #69e1ca; background: #183a39; }
+  .pd-history [data-upcoming='true'] { visibility: hidden; }
+  .pd-history[data-pending='true'] { opacity: .43; }
+  @media screen {
+    .batch-timeline [data-active='true'] { background: #22504a; box-shadow: inset 1px 0 #69e1ca, inset -1px 0 #69e1ca; }
+    .batch-timeline td[data-active='true'] span { animation: token-enter 200ms ease-out both; }
+    .pd-card .prefill-grid[data-state='active'][data-animated='false'] .kv-column::before { transform: scaleY(1); }
+    .demo-controls[data-playing='false'] ~ .pd-roles .kv-column::before,
+    .demo-controls[data-playing='false'] ~ .pd-roles .pd-transfer { animation-play-state: paused; }
+    .pd-roles[data-phase='handoff'] .pd-handoff { color: #ffcd7d; }
+    .pd-roles[data-phase='handoff'] .pd-transfer { background: linear-gradient(90deg, currentColor 50%, #fff0c7 58%, currentColor 66%); background-size: 250% auto; animation: pd-transfer 1.8s linear both; }
+    .pd-roles[data-phase='decode'] .pd-history [data-new='true'] { animation: token-enter 230ms ease-out both; }
+  }
+  @keyframes pd-transfer { from { background-position: 100% 0; } to { background-position: 0 0; } }
   #cache h2 { margin-bottom: 1.5cqw; }
   .prefix-demo { gap: .8cqw; }
   .prefix-prompts { display: grid; grid-template-columns: 9.4cqw 1.04fr 1.38fr 1fr 1.15fr; gap: .32cqw; align-items: stretch; }
@@ -283,7 +328,7 @@
   @keyframes token-enter { from { opacity: 0; transform: translateY(28%); } to { opacity: 1; transform: translateY(0); } }
   @media (prefers-reduced-motion: reduce) {
     .graph-node, .sim-pod, .slot-blocker { transition: none; }
-    .layer-grid .kv-column::before, .stream-token { animation: none !important; }
+    .layer-grid .kv-column::before, .stream-token, .pd-transfer, .pd-history [data-new='true'], .batch-timeline td[data-active='true'] span { animation: none !important; }
     .prefill-grid[data-state='active'] .kv-column::before, .decode-grid .kv-column[data-state='active']::before { transform: scaleY(1); }
   }
   table { width: 100%; border-collapse: collapse; }
@@ -308,6 +353,10 @@
     .print-only.stack { display: grid; }
     .token-demo .layer-grid .kv-column::before { transform: scaleY(1); animation: none !important; }
     .decode-grid .kv-column[data-state='active'] { border-color: #688292; }
+    .pd-card .kv-column::before { transform: scaleY(1); animation: none !important; }
+    .pd-history[data-pending='true'] { opacity: 1; }
+    .pd-history [data-append-at='2'] { visibility: visible; color: #99eedc; border-color: #69e1ca; background: #183a39; }
+    .pd-history [data-append-at='3'] { visibility: hidden; }
     .stream-token[hidden] { visibility: visible; }
     .stream-token { animation: none; }
     .stream-token[data-current='true'] { color: #99eedc; background: #183a39; }
@@ -487,6 +536,83 @@ kubectl -n workshop wait pod/qwen-direct \
       </div>
       <output class="demo-status screen-only" aria-live="polite"></output>
       <p class="small"><a href="https://docs.vllm.ai/en/v0.31.0/design/metrics/">vLLM latency metrics</a></p>
+    </div>
+  </section>
+
+  <section id="continuous-batching">
+    <h2>Continuous batching reshapes each step</h2>
+    <div class="stack batching-demo">
+      <p>The engine rebuilds the batch each iteration. In this example each decoding request emits one token per step.</p>
+      <div class="demo-controls screen-only">
+        <p class="small muted demo-note">One engine · time runs left to right</p>
+      </div>
+      <table class="batch-timeline" aria-label="Four engine iterations for three requests">
+        <thead>
+          <tr><th scope="col">Request</th><th scope="col" data-iteration="1">Iteration 1</th><th scope="col" data-iteration="2">Iteration 2</th><th scope="col" data-iteration="3">Iteration 3</th><th scope="col" data-iteration="4">Iteration 4</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">A <small>Long answer</small></th>
+            <td data-iteration="1"><span class="batch-decode">#2</span></td><td data-iteration="2"><span class="batch-decode">#3</span></td><td data-iteration="3"><span class="batch-decode">#4</span></td><td data-iteration="4"><span class="batch-decode">#5</span></td>
+          </tr>
+          <tr>
+            <th scope="row">B <small>Short answer</small></th>
+            <td data-iteration="1"><span class="batch-decode">#2</span></td><td data-iteration="2"><span class="batch-decode">#3 · finish</span></td><td data-iteration="3">—</td><td data-iteration="4">—</td>
+          </tr>
+          <tr>
+            <th scope="row">C <small>New arrival</small></th>
+            <td data-iteration="1">Arrives</td><td data-iteration="2"><span class="batch-prefill">Prefill → #1</span></td><td data-iteration="3"><span class="batch-decode">#2</span></td><td data-iteration="4"><span class="batch-decode">#3</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="batch-summary">
+        <div><strong class="accent">Decode</strong><span>Each active request reads its own KV history and appends KV for the token it just processed.</span></div>
+        <div><strong class="gold">Chunked prefill</strong><span>vLLM can spend the remaining token budget on prompt work. C’s short prompt fits in one step here.</span></div>
+      </div>
+      <output class="demo-status screen-only" aria-live="polite"></output>
+      <p class="small"><a href="https://www.usenix.org/conference/osdi22/presentation/yu">Iteration-level scheduling</a> · <a href="https://docs.vllm.ai/en/v0.31.0/configuration/optimization/#chunked-prefill">vLLM chunked prefill</a></p>
+    </div>
+  </section>
+
+  <section id="pd-disaggregation">
+    <h2>Why separate prefill and decode?</h2>
+    <div class="stack pd-demo">
+      <div class="demo-controls screen-only">
+        <p class="small muted demo-note">Request A joins request B on the Decode Pod</p>
+      </div>
+      <figure class="pd-roles" aria-label="A Prefill Pod builds prompt KV, hands it off to a Decode Pod, then the Decode Pod reads and extends its resident KV every step">
+        <div class="pd-card">
+          <h3>Prefill Pod <small>Request A</small></h3>
+          <div class="layer-grid prefill-grid" aria-label="Build one prompt KV history from the bottom model layer to the top">
+            <span aria-hidden="true"></span><span class="prompt-piece">P1</span><span class="prompt-piece">P2</span><span class="prompt-piece">P3</span>
+            <span class="prefill-layers">Model<br>layers ↑</span><div class="kv-column"></div><div class="kv-column"></div><div class="kv-column"></div>
+          </div>
+          <p class="small">Build one KV history for the prompt, layer by layer. Work across prompt positions in parallel within a chunk.</p>
+          <strong class="small gold">Often limited by compute</strong>
+        </div>
+        <div class="pd-handoff">
+          <strong>A’s prompt KV</strong>
+          <span class="pd-transfer" aria-hidden="true"></span>
+          <span>KV connector<br>phase handoff</span>
+        </div>
+        <div class="pd-card">
+          <h3>Decode Pod <small>Requests A + B</small></h3>
+          <div class="pd-attention">Attention · one input token per request at this layer</div>
+          <div class="pd-memory-link"><span>↑ Read existing KV</span><span>↓ Append input token’s KV</span></div>
+          <div class="pd-hbm" aria-label="The histories for two separate requests are stored in the Decode Pod's GPU memory">
+            <strong>GPU memory (HBM)</strong>
+            <div class="pd-history" data-request="a"><b>A</b><span>Prompt KV</span><span data-append-at="2">A1</span><span data-append-at="3">A2</span></div>
+            <div class="pd-history" data-request="b"><b>B</b><span>Prompt KV + history</span><span data-append-at="2">B7</span><span data-append-at="3">B8</span></div>
+          </div>
+          <p class="small">Repeat at every layer and every decode step. Longer contexts and more active requests mean more KV bytes to read. Model weights also use memory bandwidth.</p>
+          <strong class="small blue">Often limited by memory bandwidth</strong>
+        </div>
+      </figure>
+      <div class="pd-why note">
+        <p class="small"><strong>Why split?</strong> On a shared engine, a heavy prefill iteration can widen gaps between output tokens. Separate pools isolate that work and scale independently. Budget for transferring prompt KV.</p>
+      </div>
+      <output class="demo-status screen-only" aria-live="polite"></output>
+      <p class="small"><a href="https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin">DistServe</a> · <a href="https://docs.vllm.ai/en/v0.31.0/features/disagg_prefill/">vLLM KV connectors</a> · <a href="#disaggregatedset-objects">DisaggregatedSet object graph</a></p>
     </div>
   </section>
 
@@ -1135,6 +1261,8 @@ spec:
   mountObjectGraphs();
   mountYamlInspector();
   mountTokenDemo();
+  mountBatchingDemo();
+  mountDisaggregationDemo();
   mountPrefixDemo();
   mountGangDemo();
   const slides = [...document.querySelectorAll('main section')];
